@@ -18,7 +18,29 @@ The project is under active development. This README describes the target design
 | [Hetionet v1.0](https://github.com/hetio/hetionet) | 11 node types and 24 relationship types integrated from 29 public resources | CC0 1.0 |
 | [ChEMBL](https://www.ebi.ac.uk/chembl/) | Chemical structures, bioactivity measurements and mechanisms of action | CC BY-SA 3.0 |
 
-Molecule images are rendered locally from ChEMBL structures with RDKit. Raw datasets are not versioned; download and import scripts will document how to rebuild the graph.
+Molecule images are rendered locally from ChEMBL structures with RDKit (*planned*). Raw datasets are not versioned: `biograph-ingest` downloads Hetionet, verifies its SHA-256 checksum and rebuilds the graph from scratch.
+
+## Graph model
+
+The imported graph holds 47,031 nodes and 2,250,197 relationships across 11 labels and 24 relationship patterns.
+
+| Label | Nodes | Label | Nodes |
+|---|---:|---|---:|
+| Gene | 20,945 | Compound | 1,552 |
+| BiologicalProcess | 11,381 | CellularComponent | 1,391 |
+| SideEffect | 5,734 | Symptom | 438 |
+| MolecularFunction | 2,884 | Anatomy | 402 |
+| Pathway | 1,822 | PharmacologicClass | 345 |
+| | | Disease | 137 |
+
+Modeling decisions:
+
+- **Stable identity.** Every node is keyed by `id`, the identifier of its source ontology (`DOID:9352`, `DB00331`, an Entrez gene id). A uniqueness constraint per label makes the import idempotent: `MERGE` on `id` either finds the node or creates it, so running the import twice yields the same graph.
+- **Derived label.** A gene bound by at least one compound also carries `DrugTarget` (1,689 genes). Multiple labels let a query target a subset without duplicating nodes or adding a boolean property to filter on.
+- **Symmetric relationships stored once.** `INTERACTS`, `RESEMBLES` and `COVARIES` describe symmetric facts; they are written in a single direction and read with an undirected pattern. `REGULATES` is genuinely directed and read with an arrow.
+- **Qualified relationships.** Evidence lives on the relationship: `similarity` on `RESEMBLES`, `actions` on `BINDS`, `z_score` on compound-gene regulation. Provenance is normalized to a `sources` list on every node and relationship, since the source data alternates between `source` and `sources`.
+
+Indexes: one uniqueness constraint per label on `id`, range indexes on the names people search by (`Compound.name`, `Disease.name`, `Gene.name`) and on `Compound.inchikey`, plus a full-text index over the names of all 11 labels for the search bar and the agent's search tool.
 
 ## Architecture (planned)
 
@@ -57,8 +79,8 @@ Two design rules shape the system:
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Repository setup and Neo4j in Docker Compose | Done |
-| 1 | Graph model, constraints, indexes and a first data subset | In progress |
-| 2 | Full import and graph algorithms | Planned |
+| 1 | Graph model, constraints, indexes and the Hetionet import | Done |
+| 2 | Graph algorithms with Graph Data Science | In progress |
 | 3 | Read API with integration tests | Planned |
 | 4 | Authentication, roles and service account | Planned |
 | 5 | Angular application: search, entity pages, graph explorer | Planned |
@@ -71,7 +93,7 @@ Two design rules shape the system:
 
 ## Getting started
 
-Requirements: [Docker Desktop](https://www.docker.com/products/docker-desktop/) with Docker Compose v2, and about 4 GB of free memory. Neo4j downloads the APOC and Graph Data Science plugins on first start, so the first run needs internet access.
+Requirements: [Docker Desktop](https://www.docker.com/products/docker-desktop/) with Docker Compose v2, [uv](https://docs.astral.sh/uv/), Python 3.12, and about 3 GB of free memory. Neo4j downloads the APOC and Graph Data Science plugins on first start, so the first run needs internet access.
 
 Create the local environment file and set your own password (Windows PowerShell):
 
@@ -92,4 +114,38 @@ Open Neo4j Browser at <http://localhost:7474>, log in as `neo4j` with the passwo
 RETURN apoc.version() AS apoc, gds.version() AS gds;
 ```
 
-Stop the stack with `docker compose down`. Data is kept in Docker volumes; `docker compose down -v` deletes it.
+Install the Python environment and import the graph. The dataset is 16 MB compressed; the import streams it and takes about 12 minutes:
+
+```powershell
+uv sync
+uv run biograph-ingest
+```
+
+The import is idempotent and self-checking: it ends by comparing, for every label and every relationship pattern, the rows read from the dataset against the rows stored in Neo4j, and exits non-zero on any mismatch. Running it again changes nothing.
+
+Explore the result in the notebook, which covers the graph vocabulary, the schema, degree, direction, paths, metapaths and index behaviour:
+
+```powershell
+uv run jupyter lab notebooks/01_graph_fundamentals.ipynb
+```
+
+Run the tests and the linter:
+
+```powershell
+uv run pytest
+uv run ruff check .
+```
+
+Stop Neo4j with `docker compose stop`, which frees its memory and keeps the data. `docker compose down -v` deletes the volumes, after which the import has to run again.
+
+### Memory
+
+Neo4j is capped at 1 GB of heap and 512 MB of page cache in `docker-compose.yml`, which fits the dataset on a machine with 8 GB of RAM. On Windows, Docker runs inside a WSL virtual machine whose own limit is set in `%USERPROFILE%\.wslconfig`, not by Compose:
+
+```ini
+[wsl2]
+memory=3GB
+
+[experimental]
+autoMemoryReclaim=dropCache
+```
