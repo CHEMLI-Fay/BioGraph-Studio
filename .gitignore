@@ -1,0 +1,41 @@
+# Local planning and agent instructions
+AGENTS.md
+PROJECT_PLAN.md
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Node and Angular
+node_modules/
+.angular/
+coverage/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Downloaded datasets, generated files and container volumes
+data/raw/
+data/processed/
+volumes/
+*.log
+
+# Local editor settings and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
