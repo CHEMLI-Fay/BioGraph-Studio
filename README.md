@@ -56,8 +56,8 @@ Two design rules shape the system:
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Repository setup and Neo4j in Docker Compose | In progress |
-| 1 | Graph model, constraints, indexes and a first data subset | Planned |
+| 0 | Repository setup and Neo4j in Docker Compose | Done |
+| 1 | Graph model, constraints, indexes and a first data subset | In progress |
 | 2 | Full import and graph algorithms | Planned |
 | 3 | Read API with integration tests | Planned |
 | 4 | Authentication, roles and service account | Planned |
@@ -71,4 +71,25 @@ Two design rules shape the system:
 
 ## Getting started
 
-Installation and run instructions will be added with phase 0, once the local stack has been validated.
+Requirements: [Docker Desktop](https://www.docker.com/products/docker-desktop/) with Docker Compose v2, and about 4 GB of free memory. Neo4j downloads the APOC and Graph Data Science plugins on first start, so the first run needs internet access.
+
+Create the local environment file and set your own password (Windows PowerShell):
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Start Neo4j and wait until the service is reported as `healthy`:
+
+```powershell
+docker compose up -d
+docker compose ps
+```
+
+Open Neo4j Browser at <http://localhost:7474>, log in as `neo4j` with the password from `.env`, and check that both plugins are loaded:
+
+```cypher
+RETURN apoc.version() AS apoc, gds.version() AS gds;
+```
+
+Stop the stack with `docker compose down`. Data is kept in Docker volumes; `docker compose down -v` deletes it.

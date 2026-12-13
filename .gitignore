@@ -28,10 +28,9 @@ coverage/
 # Jupyter checkpoints
 .ipynb_checkpoints/
 
-# Downloaded datasets, generated files and container volumes
+# Downloaded datasets and generated files
 data/raw/
 data/processed/
-volumes/
 *.log
 
 # Local editor settings and operating-system files
