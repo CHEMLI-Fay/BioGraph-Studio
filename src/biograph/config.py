@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     neo4j_user: str = "neo4j"
     neo4j_password: SecretStr
     neo4j_database: str = "neo4j"
+    # Upper bound for any query the API runs: a path search through a hub can
+    # otherwise expand millions of walks and hold the database.
+    api_query_timeout_seconds: float = 10.0
 
 
 @lru_cache

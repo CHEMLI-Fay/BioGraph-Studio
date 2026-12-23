@@ -59,7 +59,34 @@ GDS computes on a projection, an in-memory copy of the graph. Two decisions shap
 
 The second notebook shows the main lesson. Over every relationship type, PageRank ranks organs first, because 402 anatomy nodes carry 726,000 expression relationships: it measures how much data exists about a node (Spearman correlation with degree: 0.97). On a projection restricted to compounds, genes and diseases, the same algorithm ranks diseases first. The projection defines the question.
 
-## Architecture (planned)
+## HTTP API
+
+A read-only FastAPI service serves the graph to the web application and, later, to the agent. Interactive documentation is generated at `/docs`.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /health` | API and database status (503 when Neo4j is unreachable) |
+| `GET /api/schema` | Node counts per label and relationship counts per pattern |
+| `GET /api/search?q=` | Entities whose name matches every word as a prefix |
+| `GET /api/entities/{label}/{id}` | An entity, its properties and a summary of its relationships |
+| `GET /api/entities/{label}/{id}/neighbors` | One page of neighbours, most important first, filterable by type, direction and label |
+| `GET /api/paths` | Every shortest path between two entities, up to four hops |
+| `GET /api/rankings` | Entities ranked by PageRank, optionally for one label |
+
+Design decisions:
+
+- **Layers.** Routes validate input, `GraphRepository` holds every Cypher query, Pydantic models define the response contract.
+- **Allow-listed identifiers.** Labels and relationship types cannot be Cypher parameters, so they are interpolated into queries. They arrive as enumerations generated from the import mapping: FastAPI rejects any other value with a 422 before a query is built, and lists the valid values in the documentation.
+- **Bounded queries.** Every query runs in a read transaction with a server-side timeout (10 s by default, `API_QUERY_TIMEOUT_SECONDS`). A timeout becomes a 504, an unreachable database a 503. Path searches are capped at four hops.
+- **Stable pagination.** Neighbours are ordered by PageRank, then id, so consecutive pages never skip or repeat a row.
+- **Honest direction.** For symmetric relationships (`INTERACTS`, `RESEMBLES`, `COVARIES`) the API reports the direction as `both`, since their stored arrow is arbitrary.
+- **Search input.** Free text becomes a Lucene query where each word must match as a prefix (`breast canc` finds "breast cancer"); Lucene operators typed by a user are escaped instead of raising a parse error.
+
+Measured on the full graph with a warm cache: searches, entity pages, paths and rankings answer in 0.04 to 0.9 s, and a page of neighbours of the densest node (23,879 relationships) in 0.33 s. The schema endpoint scans every relationship on its first call (about 6 s) and is cached for the life of the process.
+
+## Architecture
+
+Neo4j, the import, the graph algorithms and the read API exist today; the other components are planned.
 
 ```mermaid
 flowchart LR
@@ -98,8 +125,8 @@ Two design rules shape the system:
 | 0 | Repository setup and Neo4j in Docker Compose | Done |
 | 1 | Graph model, constraints, indexes and the Hetionet import | Done |
 | 2 | Graph algorithms with Graph Data Science | Done |
-| 3 | Read API with integration tests | In progress |
-| 4 | Authentication, roles and service account | Planned |
+| 3 | Read API with integration tests | Done |
+| 4 | Authentication, roles and service account | In progress |
 | 5 | Angular application: search, entity pages, graph explorer | Planned |
 | 6 | Molecule images and file storage | Planned |
 | 7 | Write workflow: change proposals, review and audit | Planned |
@@ -157,14 +184,29 @@ Open them in VS Code with the `.venv` interpreter as kernel, or execute one head
 uv run jupyter execute --inplace notebooks/02_graph_algorithms.ipynb
 ```
 
-Run the tests and the linter:
+Run the API locally, then open <http://127.0.0.1:8000/docs>:
+
+```powershell
+uv run biograph serve
+```
+
+Or run it as a container next to Neo4j. The `app` profile keeps `docker compose up` alone limited to Neo4j:
+
+```powershell
+docker compose --profile app up -d --build
+```
+
+The image is built in two stages from `uv.lock`, runs as a non-root user and reports its health through `/health`. `.dockerignore` keeps `.env` and local data out of every layer.
+
+Run the tests and the linter. Integration tests start a throwaway Neo4j container through Testcontainers, so they need Docker; the second command runs only the tests that do not:
 
 ```powershell
 uv run pytest
+uv run pytest -m "not integration"
 uv run ruff check .
 ```
 
-Stop Neo4j with `docker compose stop`, which frees its memory and keeps the data. `docker compose down -v` deletes the volumes, after which the import has to run again.
+Stop everything with `docker compose --profile app stop`, which frees the memory and keeps the data. `docker compose down -v` deletes the volumes, after which the import has to run again.
 
 ### Memory
 

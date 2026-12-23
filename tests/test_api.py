@@ -1,0 +1,211 @@
+"""Integration tests: the API against a throwaway Neo4j holding a small known graph.
+
+The graph is loaded with the project's own import code, so these tests also cover
+the schema and the loader. Test graph:
+
+    Alphamycin -BINDS-> GENEA <-BINDS- Betamycin -BINDS-> GENEB
+    Alphamycin -TREATS-> test disease -ASSOCIATES-> GENEA
+    Alphamycin -RESEMBLES- Betamycin          (symmetric)
+    GENEA -INTERACTS- GENEB                  (symmetric)
+    GENEB -REGULATES-> GENEC                 (directed)
+    GENED                                     (isolated)
+"""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from biograph.api.app import create_app
+from biograph.config import Settings
+from biograph.ingest import loader
+from biograph.ingest.hetionet import Metaedge
+
+pytestmark = pytest.mark.integration
+
+# Same image as docker-compose.yml, without plugins: the API needs neither.
+NEO4J_IMAGE = "neo4j:5.26.35-community"
+PASSWORD = "integration-test"
+
+
+def node(node_id: str, name: str, pagerank: float | None = None) -> dict:
+    properties = {"id": node_id, "name": name}
+    if pagerank is not None:
+        properties["pagerank"] = pagerank
+    return {"id": node_id, "properties": properties}
+
+
+def edge(source: str, target: str, **properties) -> dict:
+    return {"source": source, "target": target, "properties": properties}
+
+
+NODES = [
+    ("Compound", node("DB01", "Alphamycin", 1.0)),
+    ("Compound", node("DB02", "Betamycin", 1.5)),
+    ("Gene", node("1", "GENEA", 3.0)),
+    ("Gene", node("2", "GENEB", 2.0)),
+    ("Gene", node("3", "GENEC", 0.5)),
+    ("Gene", node("4", "GENED")),
+    ("Disease", node("DOID:1", "test disease", 0.8)),
+]
+
+EDGES = [
+    (Metaedge("Compound", "BINDS", "Gene"), edge("DB01", "1", actions=["inhibitor"])),
+    (Metaedge("Compound", "BINDS", "Gene"), edge("DB02", "1")),
+    (Metaedge("Compound", "BINDS", "Gene"), edge("DB02", "2")),
+    (Metaedge("Disease", "ASSOCIATES", "Gene"), edge("DOID:1", "1")),
+    (Metaedge("Compound", "TREATS", "Disease"), edge("DB01", "DOID:1")),
+    (Metaedge("Compound", "RESEMBLES", "Compound"), edge("DB01", "DB02", similarity=0.8)),
+    (Metaedge("Gene", "INTERACTS", "Gene"), edge("1", "2")),
+    (Metaedge("Gene", "REGULATES", "Gene"), edge("2", "3")),
+]
+
+
+@pytest.fixture(scope="module")
+def client():
+    docker = pytest.importorskip("docker")
+    try:
+        docker.from_env().ping()
+    except docker.errors.DockerException as error:
+        pytest.skip(f"Docker is not reachable: {error}")
+
+    from testcontainers.community.neo4j import Neo4jContainer
+
+    container = (
+        Neo4jContainer(NEO4J_IMAGE, password=PASSWORD)
+        .with_env("NEO4J_server_memory_heap_max__size", "512M")
+        .with_env("NEO4J_server_memory_pagecache_size", "128M")
+    )
+    with container:
+        settings = Settings(
+            neo4j_uri=container.get_connection_url(),
+            neo4j_user="neo4j",
+            neo4j_password=PASSWORD,
+            neo4j_database="neo4j",
+            api_query_timeout_seconds=5,
+        )
+        with container.get_driver() as driver:
+            loader.apply_schema(driver, "neo4j")
+            loader.load(driver, NODES, loader.node_query, "neo4j", batch_size=100)
+            loader.load(driver, EDGES, loader.edge_query, "neo4j", batch_size=100)
+            loader.add_derived_labels(driver, "neo4j")
+            # The full-text index is populated asynchronously after writes.
+            driver.execute_query("CALL db.awaitIndexes(60)")
+        with TestClient(create_app(settings)) as test_client:
+            yield test_client
+
+
+def names(items: list[dict]) -> list[str]:
+    return [item["name"] for item in items]
+
+
+def test_health(client):
+    assert client.get("/health").json() == {"status": "ok", "neo4j": "up"}
+
+
+def test_schema_counts_labels_and_metaedges(client):
+    schema = client.get("/api/schema").json()
+    labels = {row["label"]: row["count"] for row in schema["labels"]}
+    assert labels["Gene"] == 4 and labels["Compound"] == 2 and labels["Symptom"] == 0
+    assert {"source": "Compound", "type": "BINDS", "target": "Gene", "count": 3} in schema[
+        "metaedges"
+    ]
+
+
+def test_search_matches_word_prefixes(client):
+    hits = client.get("/api/search", params={"q": "alpha"}).json()
+    assert names(hits) == ["Alphamycin"]
+    assert hits[0]["label"] == "Compound" and hits[0]["id"] == "DB01"
+
+
+def test_search_filters_by_label_and_escapes_special_characters(client):
+    genes = client.get("/api/search", params={"q": "gene", "label": "Gene"}).json()
+    assert sorted(names(genes)) == ["GENEA", "GENEB", "GENEC", "GENED"]
+    response = client.get("/api/search", params={"q": "gene( [a"})
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize(
+    "params", [{"q": "a"}, {"q": "  "}, {"q": "gene", "label": "Protein"}, {"q": "x", "limit": 0}]
+)
+def test_search_rejects_invalid_input(client, params):
+    assert client.get("/api/search", params=params).status_code == 422
+
+
+def test_entity_summarizes_relationships(client):
+    gene = client.get("/api/entities/Gene/1").json()
+    assert gene["name"] == "GENEA"
+    assert gene["label"] == "Gene" and "DrugTarget" in gene["labels"]
+    assert gene["degree"] == 4
+    summary = {
+        (r["type"], r["direction"], r["neighbor_label"]): r["count"] for r in gene["relationships"]
+    }
+    assert summary == {
+        ("BINDS", "in", "Compound"): 2,
+        ("ASSOCIATES", "in", "Disease"): 1,
+        ("INTERACTS", "both", "Gene"): 1,
+    }
+
+
+def test_entity_errors(client):
+    assert client.get("/api/entities/Gene/999").status_code == 404
+    assert client.get("/api/entities/Protein/1").status_code == 422
+
+
+def test_neighbors_are_paginated_by_importance(client):
+    page = client.get("/api/entities/Gene/2/neighbors").json()
+    assert page["total"] == 3
+    assert names([item["entity"] for item in page["items"]]) == ["GENEA", "Betamycin", "GENEC"]
+
+    first = client.get("/api/entities/Gene/2/neighbors", params={"limit": 1}).json()
+    second = client.get("/api/entities/Gene/2/neighbors", params={"limit": 1, "offset": 1}).json()
+    assert first["items"][0]["entity"]["name"] == "GENEA"
+    assert second["items"][0]["entity"]["name"] == "Betamycin"
+
+
+def test_neighbors_respect_direction_semantics(client):
+    outgoing = client.get("/api/entities/Gene/2/neighbors", params={"direction": "out"}).json()
+    assert [(i["relationship_type"], i["entity"]["name"]) for i in outgoing["items"]] == [
+        ("REGULATES", "GENEC")
+    ]
+    interacts = client.get(
+        "/api/entities/Gene/2/neighbors", params={"rel_type": "INTERACTS"}
+    ).json()
+    assert interacts["items"][0]["direction"] == "both"
+
+
+def test_neighbors_expose_relationship_properties(client):
+    page = client.get("/api/entities/Compound/DB01/neighbors", params={"rel_type": "BINDS"}).json()
+    assert page["items"][0]["relationship_properties"] == {"actions": ["inhibitor"]}
+
+
+def test_paths_return_every_shortest_path(client):
+    params = {
+        "source_label": "Compound",
+        "source_id": "DB01",
+        "target_label": "Gene",
+        "target_id": "2",
+    }
+    paths = client.get("/api/paths", params=params).json()
+    assert {p["length"] for p in paths} == {2}
+    assert sorted(tuple(p["relationships"]) for p in paths) == [
+        ("BINDS", "INTERACTS"),
+        ("RESEMBLES", "BINDS"),
+    ]
+    assert client.get("/api/paths", params={**params, "max_hops": 1}).json() == []
+
+
+def test_paths_distinguish_missing_entities_from_missing_paths(client):
+    base = {"source_label": "Compound", "source_id": "DB01", "target_label": "Gene"}
+    assert client.get("/api/paths", params={**base, "target_id": "4"}).json() == []
+    assert client.get("/api/paths", params={**base, "target_id": "999"}).status_code == 404
+    same = {**base, "target_label": "Compound", "target_id": "DB01"}
+    assert client.get("/api/paths", params=same).status_code == 422
+    assert (
+        client.get("/api/paths", params={**base, "target_id": "2", "max_hops": 5}).status_code
+        == 422
+    )
+
+
+def test_rankings_order_by_pagerank(client):
+    genes = client.get("/api/rankings", params={"label": "Gene"}).json()
+    assert names(genes) == ["GENEA", "GENEB", "GENEC"]
+    assert genes[0]["score"] == 3.0

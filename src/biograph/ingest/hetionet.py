@@ -55,6 +55,11 @@ RELATIONSHIP_TYPES = {
     "upregulates": "UPREGULATES",
 }
 
+# Same-label relationships describing a symmetric fact (if A interacts with B, B
+# interacts with A). Each is stored once in an arbitrary direction, so its arrow
+# means nothing and it must be read without one.
+SYMMETRIC_TYPES = frozenset({"COVARIES", "INTERACTS", "RESEMBLES"})
+
 Row = dict[str, Any]
 
 

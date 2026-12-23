@@ -25,6 +25,21 @@ services:
       start_period: 30s
     restart: unless-stopped
 
+  # Started only with `--profile app`, so `docker compose up` keeps running Neo4j alone.
+  api:
+    profiles: ["app"]
+    build: .
+    image: biograph-api:local
+    environment:
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   neo4j-data:
   neo4j-logs:

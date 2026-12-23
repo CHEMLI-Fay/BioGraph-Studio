@@ -1,0 +1,14 @@
+# Only pyproject.toml, uv.lock, README.md and src/ are needed to build the image.
+# Secrets and local data must never reach a layer.
+.env
+.env.*
+.git
+.venv
+data
+notebooks
+tests
+**/__pycache__
+.pytest_cache
+.ruff_cache
+PROJECT_PLAN.md
+AGENTS.md

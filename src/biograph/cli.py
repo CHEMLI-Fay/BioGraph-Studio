@@ -1,4 +1,4 @@
-"""Command line entry point: `biograph ingest` and `biograph analyze`."""
+"""Command line entry point: `biograph ingest`, `biograph analyze` and `biograph serve`."""
 
 import argparse
 import logging
@@ -34,9 +34,16 @@ def main(argv: list[str] | None = None) -> int:
     analyze = commands.add_parser("analyze", help="run graph algorithms and store the results")
     analyze.set_defaults(run=run_analyze)
 
+    serve = commands.add_parser("serve", help="run the HTTP API")
+    serve.add_argument("--host", default="127.0.0.1", help="interface (default: 127.0.0.1)")
+    serve.add_argument("--port", type=int, default=8000, help="port (default: 8000)")
+    serve.add_argument("--reload", action="store_true", help="restart on code changes")
+
     args = parser.parse_args(argv)
     if args.command == "ingest" and args.batch_size < 1:
         parser.error("--batch-size must be a positive integer")
+    if args.command == "serve":
+        return run_serve(args)
 
     configure_logging()
     start = time.perf_counter()
@@ -48,6 +55,20 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     logger.info("Finished in %.0fs", time.perf_counter() - start)
     return status
+
+
+def run_serve(args: argparse.Namespace) -> int:
+    # Imported here so the ingest and analyze commands do not load the web stack.
+    import uvicorn
+
+    uvicorn.run(
+        "biograph.api.app:create_app",
+        factory=True,
+        host=args.host,
+        port=args.port,
+        reload=args.reload,
+    )
+    return 0
 
 
 def run_ingest(driver, args: argparse.Namespace) -> int:

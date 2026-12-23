@@ -1,0 +1,120 @@
+"""HTTP endpoints. Validation lives in the signatures, queries in the repository.
+
+Endpoints are plain `def` functions on purpose: the Neo4j driver used here is
+blocking, and FastAPI runs synchronous endpoints in a thread pool, so a slow
+query never blocks the event loop serving other requests.
+"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+
+from biograph.api.models import (
+    Direction,
+    Entity,
+    Label,
+    Metric,
+    NeighborPage,
+    Path,
+    RankedEntity,
+    RelationshipType,
+    Schema,
+    SearchHit,
+)
+from biograph.api.repository import GraphRepository
+
+router = APIRouter(prefix="/api")
+
+
+def get_repository(request: Request) -> GraphRepository:
+    return request.app.state.repository
+
+
+Repository = Annotated[GraphRepository, Depends(get_repository)]
+Limit = Annotated[int, Query(ge=1, le=100, description="Maximum number of results")]
+
+
+def not_found(label: Label, entity_id: str) -> HTTPException:
+    return HTTPException(status_code=404, detail=f"No {label} with id {entity_id!r}")
+
+
+@router.get("/schema", response_model=Schema, summary="Labels and relationship patterns")
+def schema(repository: Repository) -> dict:
+    return repository.schema()
+
+
+@router.get("/search", response_model=list[SearchHit], summary="Search entities by name")
+def search(
+    repository: Repository,
+    q: Annotated[str, Query(min_length=2, max_length=100, description="Words to match")],
+    label: Label | None = None,
+    limit: Limit = 20,
+) -> list[dict]:
+    if not q.split():
+        raise HTTPException(status_code=422, detail="The query must contain a word")
+    return repository.search(q, label, limit)
+
+
+@router.get(
+    "/entities/{label}/{entity_id}",
+    response_model=Entity,
+    summary="An entity with a summary of its relationships",
+)
+def entity(repository: Repository, label: Label, entity_id: str) -> dict:
+    result = repository.entity(label, entity_id)
+    if result is None:
+        raise not_found(label, entity_id)
+    return result
+
+
+@router.get(
+    "/entities/{label}/{entity_id}/neighbors",
+    response_model=NeighborPage,
+    summary="One page of an entity's neighbours, most important first",
+)
+def neighbors(
+    repository: Repository,
+    label: Label,
+    entity_id: str,
+    direction: Direction = Direction.BOTH,
+    rel_type: RelationshipType | None = None,
+    neighbor_label: Label | None = None,
+    limit: Limit = 25,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+) -> dict:
+    result = repository.neighbors(
+        label, entity_id, direction, rel_type, neighbor_label, limit, offset
+    )
+    if result is None:
+        raise not_found(label, entity_id)
+    return result
+
+
+@router.get("/paths", response_model=list[Path], summary="Shortest paths between two entities")
+def paths(
+    repository: Repository,
+    source_label: Label,
+    source_id: str,
+    target_label: Label,
+    target_id: str,
+    max_hops: Annotated[int, Query(ge=1, le=4, description="Longest path to consider")] = 3,
+    limit: Limit = 10,
+) -> list[dict]:
+    if (source_label, source_id) == (target_label, target_id):
+        raise HTTPException(status_code=422, detail="Source and target must differ")
+    result = repository.paths((source_label, source_id), (target_label, target_id), max_hops, limit)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Source or target entity not found")
+    return result
+
+
+@router.get(
+    "/rankings", response_model=list[RankedEntity], summary="Entities ranked by a graph metric"
+)
+def rankings(
+    repository: Repository,
+    metric: Metric = Metric.PAGERANK,
+    label: Label | None = None,
+    limit: Limit = 20,
+) -> list[dict]:
+    return repository.rankings(metric, label, limit)

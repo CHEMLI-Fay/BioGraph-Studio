@@ -1,0 +1,98 @@
+"""Request enumerations and response models: the contract of the HTTP API."""
+
+from enum import StrEnum
+from typing import Any
+
+from pydantic import BaseModel
+
+from biograph.ingest.hetionet import LABELS, RELATIONSHIP_TYPES
+
+# Built from the import allow-lists, so the API accepts exactly the labels and
+# relationship types that exist in the graph. FastAPI rejects any other value
+# with a 422 before a query is built, and lists the valid ones in the OpenAPI docs.
+Label = StrEnum("Label", {label: label for label in sorted(LABELS.values())})
+RelationshipType = StrEnum(
+    "RelationshipType", {rel: rel for rel in sorted(RELATIONSHIP_TYPES.values())}
+)
+
+
+class Direction(StrEnum):
+    OUTGOING = "out"
+    INCOMING = "in"
+    BOTH = "both"
+
+
+class Metric(StrEnum):
+    PAGERANK = "pagerank"
+
+
+class EntityRef(BaseModel):
+    """The minimum needed to display an entity and link to it."""
+
+    label: str
+    id: str
+    name: str
+
+
+class RelationshipSummary(BaseModel):
+    type: str
+    direction: Direction
+    neighbor_label: str
+    count: int
+
+
+class Entity(EntityRef):
+    labels: list[str]
+    properties: dict[str, Any]
+    degree: int
+    relationships: list[RelationshipSummary]
+
+
+class Neighbor(BaseModel):
+    relationship_type: str
+    direction: Direction
+    relationship_properties: dict[str, Any]
+    entity: EntityRef
+
+
+class NeighborPage(BaseModel):
+    total: int
+    limit: int
+    offset: int
+    items: list[Neighbor]
+
+
+class SearchHit(EntityRef):
+    score: float
+
+
+class Path(BaseModel):
+    length: int
+    nodes: list[EntityRef]
+    relationships: list[str]
+
+
+class RankedEntity(EntityRef):
+    score: float
+
+
+class LabelCount(BaseModel):
+    label: str
+    count: int
+
+
+class MetaedgeCount(BaseModel):
+    source: str
+    type: str
+    target: str
+    count: int
+
+
+class Schema(BaseModel):
+    labels: list[LabelCount]
+    metaedges: list[MetaedgeCount]
+
+
+class Health(BaseModel):
+    status: str
+    neo4j: str
