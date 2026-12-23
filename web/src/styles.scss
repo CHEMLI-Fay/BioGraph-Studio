@@ -66,3 +66,14 @@ a {
 .page-header {
   margin-bottom: 8px;
 }
+
+// Cytoscape draws on a canvas and cannot read CSS variables: graph views read these
+// properties back as computed colours and build their stylesheet from them (graph-style.ts).
+.graph-canvas {
+  width: 100%;
+  height: 100%;
+  background: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface);
+  accent-color: var(--mat-sys-primary);
+  border-color: var(--mat-sys-outline);
+}

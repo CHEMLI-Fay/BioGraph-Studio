@@ -21,5 +21,10 @@ export const routes: Routes = [
     title: 'Explorer - BioGraph Studio',
     loadComponent: () => import('./features/explorer/explorer-page').then((m) => m.ExplorerPage),
   },
+  {
+    path: 'paths',
+    title: 'Path finder - BioGraph Studio',
+    loadComponent: () => import('./features/paths/paths-page').then((m) => m.PathsPage),
+  },
   { path: '**', redirectTo: '' },
 ];

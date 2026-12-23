@@ -64,7 +64,7 @@
     @if (loading()) {
       <mat-progress-bar mode="indeterminate" class="progress" aria-label="Loading neighbours" />
     }
-    <div #canvas class="canvas" aria-label="Graph canvas" role="img"></div>
+    <div #canvas class="graph-canvas" aria-label="Graph canvas" role="img"></div>
     <div class="stats muted">
       {{ counts().nodes | number }} nodes · {{ counts().edges | number }} relationships
     </div>
@@ -117,17 +117,7 @@
     }
 
     @if (legend().length) {
-      <h3 class="legend-title">Legend</h3>
-      <ul class="legend">
-        @for (entry of legend(); track entry[0]) {
-          <li>
-            <app-shape-icon [shape]="entry[1].shape" [color]="entry[1].color" />
-            {{ entry[1].title }}
-          </li>
-        }
-        <li><span class="arrow">→</span> directed relationship</li>
-        <li><span class="arrow">—</span> symmetric relationship</li>
-      </ul>
+      <app-graph-legend class="legend" [labels]="legend()" />
     }
   </aside>
 </div>

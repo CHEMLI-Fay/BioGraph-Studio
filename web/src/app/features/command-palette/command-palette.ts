@@ -9,17 +9,14 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router } from '@angular/router';
-import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 
-import { GraphApi } from '../../core/graph-api';
-import { SearchHit } from '../../core/models';
 import { NAV_ITEMS } from '../../core/navigation';
 import { Theme } from '../../core/theme';
+import { entitySearch } from '../../shared/entity-search';
 import { LabelBadge } from '../../shared/label-badge';
 
 export interface PaletteItem {
@@ -31,14 +28,6 @@ export interface PaletteItem {
   run: () => void;
 }
 
-interface SearchState {
-  query: string;
-  hits: SearchHit[];
-  failed: boolean;
-}
-
-const MIN_QUERY = 2;
-
 /** Ctrl+K palette: jump to a page, run an action or open an entity, from the keyboard. */
 @Component({
   selector: 'app-command-palette',
@@ -47,7 +36,6 @@ const MIN_QUERY = 2;
   styleUrl: './command-palette.scss',
 })
 export class CommandPalette {
-  private readonly api = inject(GraphApi);
   private readonly router = inject(Router);
   private readonly theme = inject(Theme);
   private readonly dialog = inject(MatDialogRef<CommandPalette>);
@@ -56,27 +44,9 @@ export class CommandPalette {
   private readonly input = viewChild.required<ElementRef<HTMLInputElement>>('input');
   private readonly text = computed(() => this.query().trim());
 
-  private readonly search = toSignal(
-    toObservable(this.text).pipe(
-      debounceTime(200),
-      distinctUntilChanged(),
-      // switchMap cancels the request in flight when the query changes.
-      switchMap((query) =>
-        query.length < MIN_QUERY
-          ? of({ query, hits: [], failed: false })
-          : this.api.search(query, undefined, 8).pipe(
-              map((hits) => ({ query, hits, failed: false })),
-              catchError(() => of({ query, hits: [], failed: true })),
-            ),
-      ),
-    ),
-    { initialValue: { query: '', hits: [], failed: false } as SearchState },
-  );
-
-  protected readonly searching = computed(
-    () => this.text().length >= MIN_QUERY && this.search().query !== this.text(),
-  );
-  protected readonly searchFailed = computed(() => this.search().failed);
+  private readonly search = entitySearch(this.query);
+  protected readonly searching = this.search.searching;
+  protected readonly searchFailed = this.search.failed;
 
   protected readonly items = computed<PaletteItem[]>(() => {
     const needle = this.text().toLowerCase();
@@ -94,7 +64,7 @@ export class CommandPalette {
         run: () => this.theme.toggle(),
       },
     ];
-    const entities: PaletteItem[] = this.search().hits.map((hit) => ({
+    const entities: PaletteItem[] = this.search.hits().map((hit) => ({
       group: 'Entities',
       icon: 'description',
       title: hit.name,

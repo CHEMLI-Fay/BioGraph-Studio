@@ -22,6 +22,7 @@ import {
   formatValue,
   isLink,
 } from '../../shared/format';
+import { nodeId } from '../../shared/graph/graph-elements';
 import { LabelBadge } from '../../shared/label-badge';
 
 /** Properties already shown in the page header. */
@@ -66,6 +67,10 @@ export class EntityPage {
   });
 
   protected readonly style = computed(() => labelStyle(this.label()));
+  /** Opens the path finder with this entity as the source. */
+  protected readonly pathsQuery = computed(() => ({
+    from: nodeId({ label: this.label(), id: this.id() }),
+  }));
   protected readonly properties = computed(() =>
     Object.fromEntries(
       Object.entries(this.entity.value()?.properties ?? {}).filter(

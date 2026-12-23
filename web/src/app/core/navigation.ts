@@ -10,4 +10,5 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { path: '/', icon: 'space_dashboard', title: 'Overview', exact: true },
   { path: '/explore', icon: 'hub', title: 'Graph explorer' },
+  { path: '/paths', icon: 'route', title: 'Path finder' },
 ];

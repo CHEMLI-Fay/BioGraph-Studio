@@ -71,7 +71,7 @@ A read-only FastAPI service serves the graph to the web application and, later, 
 | `GET /api/search?q=` | Entities whose name matches every word as a prefix |
 | `GET /api/entities/{label}/{id}` | An entity, its properties and a summary of its relationships |
 | `GET /api/entities/{label}/{id}/neighbors` | One page of neighbours, most important first, filterable by type, direction and label |
-| `GET /api/paths` | Every shortest path between two entities, up to four hops |
+| `GET /api/paths` | Every shortest path between two entities, up to four hops, each step with its relationship type and direction |
 | `GET /api/rankings` | Entities ranked by PageRank, optionally for one label |
 
 Design decisions:
@@ -80,7 +80,7 @@ Design decisions:
 - **Allow-listed identifiers.** Labels and relationship types cannot be Cypher parameters, so they are interpolated into queries. They arrive as enumerations generated from the import mapping: FastAPI rejects any other value with a 422 before a query is built, and lists the valid values in the documentation.
 - **Bounded queries.** Every query runs in a read transaction with a server-side timeout (10 s by default, `API_QUERY_TIMEOUT_SECONDS`). A timeout becomes a 504, an unreachable database a 503. Path searches are capped at four hops.
 - **Stable pagination.** Neighbours are ordered by PageRank, then id, so consecutive pages never skip or repeat a row.
-- **Honest direction.** For symmetric relationships (`INTERACTS`, `RESEMBLES`, `COVARIES`) the API reports the direction as `both`, since their stored arrow is arbitrary.
+- **Honest direction.** For symmetric relationships (`INTERACTS`, `RESEMBLES`, `COVARIES`) the API reports the direction as `both`, since their stored arrow is arbitrary. A path step reports the direction as read from the source: `out` when the relationship points along the path, `in` when it points back.
 - **Search input.** Free text becomes a Lucene query where each word must match as a prefix (`breast canc` finds "breast cancer"); Lucene operators typed by a user are escaped instead of raising a parse error.
 
 - **Counts without scans.** The schema endpoint reads label and relationship counts from Neo4j's count store (`db.stats.retrieve('GRAPH COUNTS')`). The store only keeps counts with one end labelled, so each `(source, type, target)` count is derived from the side that has a single label (every `PARTICIPATES` starts from a gene); a type with several labels on both ends would fall back to scanning that type alone. Scanning all 2.25 million relationships took 5 to 6 s and exceeded the timeout on a cold cache.
@@ -123,6 +123,7 @@ An Angular application, served by nginx, gives access to the graph after a Keycl
 | Overview | Node counts per label and the entities with the highest PageRank, filterable by label |
 | Entity | Properties, a summary of relationships by type, direction and neighbour label, and a paginated table of neighbours; selecting a summary row filters the table |
 | Graph explorer | A start page with the most central compounds, diseases and genes, then an interactive Cytoscape view centred on an entity: double-clicking a node adds the next page of its neighbours, a side panel shows details, nodes can be removed |
+| Path finder | Two entity fields with suggestions and a limit of one to four hops; the shortest paths are drawn as a graph and listed step by step, and selecting a path or a node highlights it. Entity pages open it with the entity as the source, and a start page offers example questions |
 
 Design decisions:
 
@@ -131,11 +132,13 @@ Design decisions:
 - **One origin.** nginx serves the application and forwards `/api` to the API container; in development the Angular dev server does the same through `proxy.conf.json`. The browser never makes a cross-origin call to the API, so no CORS configuration is needed.
 - **Strict content security policy.** nginx allows scripts from the application's own origin only, with no inline script; the build's critical CSS inlining is turned off because it injects one. Icons and fonts are bundled rather than loaded from a CDN.
 - **Bounded explorer.** Each expansion loads one page of neighbours ordered by PageRank, and the view stops growing at 400 nodes. New nodes are placed around the node they came from before the force-directed layout runs, so the picture stays stable.
-- **Readable encoding.** Each label has a fixed colour and a distinct shape, so labels stay distinguishable for colour-blind readers and in greyscale. Relationship names appear when hovering over an edge.
-- **Two themes from one definition.** Every colour of the Material theme and of the labels is a CSS `light-dark()` pair, so switching theme only changes `color-scheme` on the page. The label hues are stepped separately for the light and the dark surface, each set checked for lightness, contrast and colour-blind separation. The graph canvas cannot read CSS variables, so the explorer reads the computed colours back and restyles the graph when the theme changes.
+- **Readable encoding.** Each label has a fixed colour and a distinct shape, so labels stay distinguishable for colour-blind readers and in greyscale. Relationship names appear when hovering over an edge and on the edges of a selected path.
+- **Paths read from left to right.** On a shortest path, a node's position is its distance from the source, so every node of the union of paths belongs to one column. The path finder places nodes in one column per hop instead of running a force-directed layout: the picture reads from source to target and is the same on every visit.
+- **Searches in the URL.** A path search is part of the address (`/paths?from=Compound:DB00331&to=Disease:DOID:1612&hops=3`), so it can be bookmarked, shared and replayed with the back button. The names in the fields come from the paths found; an entity is looked up only when no path brings its name.
+- **Two themes from one definition.** Every colour of the Material theme and of the labels is a CSS `light-dark()` pair, so switching theme only changes `color-scheme` on the page. The label hues are stepped separately for the light and the dark surface, each set checked for lightness, contrast and colour-blind separation. The graph canvas cannot read CSS variables, so both graph views read the computed colours back and restyle the graph when the theme changes.
 - **Keyboard first.** The palette is an ARIA combobox: arrow keys move the highlighted option, `Enter` opens it, `Escape` closes it, and the input takes focus as soon as it renders so no keystroke typed after `Ctrl+K` is lost.
 
-Verified in a headless browser against the running stack: the login redirect with PKCE, the overview, the command palette from the keyboard, both themes, the collapsed and the mobile navigation, entity filters and pagination, expanding the explorer, a 401 for a request without a token, and no content security policy violation.
+Verified in a headless browser against the running stack: the login redirect with PKCE, the overview, the command palette from the keyboard, both themes, the collapsed and the mobile navigation, entity filters and pagination, expanding the explorer, the path finder (examples, typed entities, swapping the ends, an empty result followed by a longer search, focusing a path and a node, opening it from an entity page and from a shared URL), a 401 for a request without a token, and no content security policy violation.
 
 ## Architecture
 

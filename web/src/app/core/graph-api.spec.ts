@@ -39,4 +39,19 @@ describe('GraphApi', () => {
     expect(request.request.params.toString()).toBe('direction=out&limit=25&offset=50');
     request.flush({ total: 0, limit: 25, offset: 50, items: [] });
   });
+
+  it('sends both path endpoints and the hop limit', () => {
+    api
+      .paths({
+        source: { label: 'Compound', id: 'DB00331' },
+        target: { label: 'Disease', id: 'DOID:9352' },
+        maxHops: 3,
+      })
+      .subscribe();
+    const request = http.expectOne((req) => req.url === '/api/paths');
+    expect(request.request.params.toString()).toBe(
+      'source_label=Compound&source_id=DB00331&target_label=Disease&target_id=DOID:9352&max_hops=3',
+    );
+    request.flush([]);
+  });
 });

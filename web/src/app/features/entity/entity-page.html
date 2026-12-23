@@ -12,10 +12,16 @@
         <code>{{ item.id }}</code> · {{ item.degree | number }} relationships
       </p>
     </div>
-    <a mat-flat-button [routerLink]="['/explore', item.label, item.id]">
-      <mat-icon>hub</mat-icon>
-      Explore graph
-    </a>
+    <div class="header-actions">
+      <a mat-stroked-button routerLink="/paths" [queryParams]="pathsQuery()">
+        <mat-icon>route</mat-icon>
+        Find paths
+      </a>
+      <a mat-flat-button [routerLink]="['/explore', item.label, item.id]">
+        <mat-icon>hub</mat-icon>
+        Explore graph
+      </a>
+    </div>
   </header>
 
   <div class="columns">

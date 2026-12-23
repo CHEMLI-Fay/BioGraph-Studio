@@ -211,8 +211,11 @@ class GraphRepository:
         """All shortest paths up to `max_hops`, ignoring direction.
 
         Returns None when an endpoint does not exist and an empty list when both
-        exist but no path of that length connects them.
+        exist but no path of that length connects them. Each step carries the
+        direction of its relationship as read from the source towards the target.
         """
+        # When no path exists, OPTIONAL MATCH still returns one row with p = null:
+        # it tells a missing path apart from a missing endpoint (no row at all).
         rows = self._read(
             f"MATCH (a:{source[0]} {{id: $source}}) "
             f"MATCH (b:{target[0]} {{id: $target}}) "
@@ -220,11 +223,14 @@ class GraphRepository:
             f"WITH p LIMIT $limit "
             f"RETURN length(p) AS length, "
             f"[x IN nodes(p) | {ENTITY_REF.format(var='x')}] AS nodes, "
-            f"[r IN relationships(p) | type(r)] AS relationships",
+            f"[i IN range(0, coalesce(length(p), 0) - 1) | {{type: type(relationships(p)[i]), "
+            f"direction: {DIRECTION.format(rel='relationships(p)[i]', node='nodes(p)[i]')}}}] "
+            f"AS relationships",
             source=source[1],
             target=target[1],
             limit=limit,
             known=KNOWN_LABELS,
+            symmetric=sorted(SYMMETRIC_TYPES),
         )
         if not rows:
             return None

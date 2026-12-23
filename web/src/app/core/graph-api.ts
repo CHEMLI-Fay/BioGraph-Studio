@@ -7,6 +7,8 @@ import {
   Entity,
   NeighborPage,
   NeighborQuery,
+  Path,
+  PathQuery,
   Principal,
   RankedEntity,
   Schema,
@@ -54,6 +56,19 @@ export class GraphApi {
       `${API_PREFIX}/entities/${label}/${encodeURIComponent(id)}/neighbors`,
       { params: toParams({ ...query }) },
     );
+  }
+
+  paths({ source, target, maxHops, limit }: PathQuery): Observable<Path[]> {
+    return this.http.get<Path[]>(`${API_PREFIX}/paths`, {
+      params: toParams({
+        source_label: source.label,
+        source_id: source.id,
+        target_label: target.label,
+        target_id: target.id,
+        max_hops: maxHops,
+        limit,
+      }),
+    });
   }
 
   rankings(label?: string, limit = 10): Observable<RankedEntity[]> {

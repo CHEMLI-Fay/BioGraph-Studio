@@ -1,0 +1,167 @@
+<header class="page-header">
+  <h1>Path finder</h1>
+  <p class="muted">
+    How are two entities connected? The shortest chains of relationships between them, whatever the
+    direction of each relationship.
+  </p>
+</header>
+
+<form class="query" aria-label="Path search" (submit)="submit($event)">
+  <app-entity-picker label="From" [(value)]="source" />
+  <button
+    mat-icon-button
+    type="button"
+    class="swap"
+    matTooltip="Swap"
+    aria-label="Swap the two entities"
+    (click)="swap()"
+  >
+    <mat-icon>swap_horiz</mat-icon>
+  </button>
+  <app-entity-picker label="To" [(value)]="target" />
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Max hops</mat-label>
+    <mat-select [value]="maxHops()" (valueChange)="maxHops.set($event)">
+      @for (hops of hopChoices; track hops) {
+        <mat-option [value]="hops">{{ hops }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <button mat-flat-button type="submit" [disabled]="!canSearch()">
+    <mat-icon>route</mat-icon>
+    Find paths
+  </button>
+</form>
+
+@if (query(); as current) {
+  @if (result.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Searching paths" />
+  } @else if (result.error(); as error) {
+    <p class="error" role="alert">
+      {{ describeError(error) }}
+      @if (timedOut(error)) {
+        Try fewer hops.
+      }
+    </p>
+  } @else if (paths(); as found) {
+    @if (found.length === 0) {
+      <div class="empty" role="status">
+        <mat-icon aria-hidden="true">link_off</mat-icon>
+        <p>
+          No path of {{ current.maxHops }} {{ current.maxHops === 1 ? 'hop' : 'hops' }} or fewer
+          connects these entities.
+        </p>
+        @if (current.maxHops < longestSearch) {
+          <button mat-stroked-button type="button" (click)="searchFurther()">
+            Search up to {{ current.maxHops + 1 }} hops
+          </button>
+        }
+      </div>
+    } @else {
+      <p class="summary" role="status">
+        <strong>{{ found.length }}</strong>
+        shortest {{ found.length === 1 ? 'path' : 'paths' }} of {{ found[0].length }}
+        {{ found[0].length === 1 ? 'hop' : 'hops' }}
+        @if (found.length === pathLimit) {
+          <span class="muted">· the first {{ pathLimit }} found</span>
+        }
+      </p>
+
+      <div class="workspace">
+        <div class="canvas-frame">
+          <div
+            #canvas
+            class="graph-canvas"
+            role="img"
+            [attr.aria-label]="'Graph of the ' + found.length + ' paths, listed beside it'"
+          ></div>
+          <button
+            mat-icon-button
+            class="fit"
+            matTooltip="Fit to screen"
+            aria-label="Fit to screen"
+            (click)="fit()"
+          >
+            <mat-icon>fit_screen</mat-icon>
+          </button>
+          <p class="hint muted">Select a path or a node to focus on it.</p>
+        </div>
+
+        <aside class="panel">
+          @if (focusedNode(); as node) {
+            <section class="node-card" aria-label="Selected entity">
+              <app-label-badge [label]="node.label" />
+              <h2>{{ node.name }}</h2>
+              <p class="muted">
+                <code>{{ node.entityId }}</code> · on {{ focusedPaths()?.size }} of
+                {{ found.length }} paths
+              </p>
+              <div class="actions">
+                <a mat-stroked-button [routerLink]="['/entities', node.label, node.entityId]">
+                  <mat-icon>open_in_new</mat-icon>
+                  Open page
+                </a>
+                <a mat-button [routerLink]="['/explore', node.label, node.entityId]">
+                  <mat-icon>hub</mat-icon>
+                  Explore
+                </a>
+              </div>
+            </section>
+          }
+
+          <h2>Paths</h2>
+          <ol class="paths">
+            @for (path of found; track $index; let index = $index) {
+              <li>
+                <button
+                  type="button"
+                  class="path"
+                  [class.focused]="focusedPaths()?.has(index)"
+                  [attr.aria-pressed]="focusedPath() === index"
+                  (click)="togglePath(index)"
+                >
+                  <span class="index" aria-hidden="true">{{ index + 1 }}</span>
+                  <span class="steps">
+                    @for (node of path.nodes; track $index; let position = $index) {
+                      <span class="node">
+                        <span class="dot" [style.background]="color(node.label)"></span>
+                        {{ node.name }}
+                      </span>
+                      @if (path.relationships[position]; as step) {
+                        <span class="relationship">{{ stepText(step) }}</span>
+                      }
+                    }
+                  </span>
+                </button>
+              </li>
+            }
+          </ol>
+
+          <app-graph-legend class="legend" [labels]="labels()" />
+        </aside>
+      </div>
+    }
+  }
+} @else {
+  <section class="examples" aria-labelledby="examples-title">
+    <h2 id="examples-title">Examples</h2>
+    <div class="example-grid">
+      @for (example of examples; track example.question) {
+        <button type="button" class="example" (click)="runExample(example)">
+          <span class="question">{{ example.question }}</span>
+          <span class="ends">
+            <span class="end">
+              <span class="dot" [style.background]="color(example.source.label)"></span>
+              {{ example.source.name }}
+            </span>
+            <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+            <span class="end">
+              <span class="dot" [style.background]="color(example.target.label)"></span>
+              {{ example.target.name }}
+            </span>
+          </span>
+        </button>
+      }
+    </div>
+  </section>
+}

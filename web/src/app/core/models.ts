@@ -48,6 +48,29 @@ export interface SearchHit extends EntityRef {
   score: number;
 }
 
+/** The relationship between two consecutive path nodes, read from the first one. */
+export interface PathStep {
+  type: string;
+  direction: Direction;
+}
+
+export interface Path {
+  length: number;
+  nodes: EntityRef[];
+  /** relationships[i] links nodes[i] to nodes[i + 1]. */
+  relationships: PathStep[];
+}
+
+/** What identifies an entity: ids are unique per label only. */
+export type EntityKey = Pick<EntityRef, 'label' | 'id'>;
+
+export interface PathQuery {
+  source: EntityKey;
+  target: EntityKey;
+  maxHops: number;
+  limit?: number;
+}
+
 export interface RankedEntity extends EntityRef {
   score: number;
 }

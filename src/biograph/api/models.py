@@ -3,7 +3,7 @@
 from enum import StrEnum
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from biograph.ingest.hetionet import LABELS, RELATIONSHIP_TYPES
 
@@ -66,10 +66,19 @@ class SearchHit(EntityRef):
     score: float
 
 
+class PathStep(BaseModel):
+    """The relationship between two consecutive nodes of a path, read from the first one."""
+
+    type: str
+    direction: Direction
+
+
 class Path(BaseModel):
     length: int
     nodes: list[EntityRef]
-    relationships: list[str]
+    relationships: list[PathStep] = Field(
+        description="relationships[i] links nodes[i] to nodes[i + 1]"
+    )
 
 
 class RankedEntity(EntityRef):

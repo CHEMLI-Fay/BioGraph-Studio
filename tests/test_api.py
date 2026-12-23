@@ -98,6 +98,11 @@ def names(items: list[dict]) -> list[str]:
     return [item["name"] for item in items]
 
 
+def steps(path: dict) -> tuple:
+    """A path's relationships as (type, direction) pairs, easy to compare."""
+    return tuple((step["type"], step["direction"]) for step in path["relationships"])
+
+
 def test_health(client):
     assert client.get("/health").json() == {"status": "ok", "neo4j": "up"}
 
@@ -187,11 +192,26 @@ def test_paths_return_every_shortest_path(client):
     }
     paths = client.get("/api/paths", params=params).json()
     assert {p["length"] for p in paths} == {2}
-    assert sorted(tuple(p["relationships"]) for p in paths) == [
-        ("BINDS", "INTERACTS"),
-        ("RESEMBLES", "BINDS"),
+    assert sorted(steps(p) for p in paths) == [
+        (("BINDS", "out"), ("INTERACTS", "both")),
+        (("RESEMBLES", "both"), ("BINDS", "out")),
     ]
     assert client.get("/api/paths", params={**params, "max_hops": 1}).json() == []
+
+
+def test_path_steps_are_read_from_the_source(client):
+    params = {
+        "source_label": "Gene",
+        "source_id": "2",
+        "target_label": "Compound",
+        "target_id": "DB01",
+    }
+    paths = client.get("/api/paths", params=params).json()
+    assert names(paths[0]["nodes"])[0] == "GENEB"
+    assert sorted(steps(p) for p in paths) == [
+        (("BINDS", "in"), ("RESEMBLES", "both")),
+        (("INTERACTS", "both"), ("BINDS", "in")),
+    ]
 
 
 def test_paths_distinguish_missing_entities_from_missing_paths(client):
