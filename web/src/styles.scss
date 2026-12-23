@@ -1,11 +1,14 @@
 @use '@angular/material' as mat;
 @use 'material-symbols/outlined';
 
+// Every system colour is a light-dark() pair, so switching color-scheme on <html>
+// (done by the Theme service) restyles the whole application.
 html {
-  color-scheme: light;
+  color-scheme: light dark;
   @include mat.theme(
     (
       color: (
+        theme-type: color-scheme,
         primary: mat.$azure-palette,
         tertiary: mat.$violet-palette,
       ),

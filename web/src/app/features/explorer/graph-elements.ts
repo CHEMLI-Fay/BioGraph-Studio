@@ -6,7 +6,6 @@ export interface NodeData {
   label: string;
   entityId: string;
   name: string;
-  color: string;
   shape: string;
 }
 
@@ -35,7 +34,6 @@ export function toNode(entity: EntityRef): NodeData {
     label: entity.label,
     entityId: entity.id,
     name: entity.name,
-    color: style.color,
     shape: style.shape,
   };
 }

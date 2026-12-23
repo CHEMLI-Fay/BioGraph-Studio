@@ -1,23 +1,47 @@
 <mat-toolbar class="topbar">
+  <button
+    mat-icon-button
+    type="button"
+    aria-controls="main-nav"
+    [attr.aria-expanded]="narrow() ? drawerOpen() : !collapsed()"
+    [attr.aria-label]="narrow() ? 'Open navigation' : 'Collapse navigation'"
+    (click)="toggleNav()"
+  >
+    <mat-icon>menu</mat-icon>
+  </button>
   <a class="brand" routerLink="/">
     <mat-icon aria-hidden="true">hub</mat-icon>
     <span>BioGraph Studio</span>
   </a>
-  <nav class="nav">
-    <a
-      mat-button
-      routerLink="/"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
-      >Overview</a
-    >
-  </nav>
-  <app-search-box class="search" />
+
+  <button
+    class="search-trigger"
+    type="button"
+    aria-label="Search genes, compounds, diseases"
+    aria-keyshortcuts="Control+K"
+    (click)="openPalette()"
+  >
+    <mat-icon aria-hidden="true">search</mat-icon>
+    <span class="search-text">Search genes, compounds, diseases...</span>
+    <kbd>Ctrl K</kbd>
+  </button>
+
   <span class="spacer"></span>
+
+  <button
+    mat-icon-button
+    type="button"
+    [attr.aria-label]="theme.mode() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+    [matTooltip]="theme.mode() === 'dark' ? 'Light theme' : 'Dark theme'"
+    (click)="theme.toggle()"
+  >
+    <mat-icon>{{ theme.mode() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+  </button>
+
   @if (user.value(); as me) {
     <button mat-button [matMenuTriggerFor]="account" aria-label="Account menu">
       <mat-icon>account_circle</mat-icon>
-      {{ me.username }}
+      <span class="username">{{ me.username }}</span>
     </button>
     <mat-menu #account="matMenu" xPosition="before">
       <div class="account" (click)="$event.stopPropagation()">
@@ -44,6 +68,42 @@
   }
 </mat-toolbar>
 
-<main class="content">
-  <router-outlet />
-</main>
+<mat-sidenav-container class="layout">
+  <mat-sidenav
+    id="main-nav"
+    class="sidenav"
+    [class.icons-only]="iconsOnly()"
+    [mode]="narrow() ? 'over' : 'side'"
+    [opened]="narrow() ? drawerOpen() : true"
+    (closedStart)="drawerOpen.set(false)"
+  >
+    <nav aria-label="Main">
+      <mat-nav-list>
+        @for (item of nav; track item.path) {
+          <a
+            mat-list-item
+            [routerLink]="item.path"
+            routerLinkActive
+            #link="routerLinkActive"
+            ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="{ exact: !!item.exact }"
+            [activated]="link.isActive"
+            [matTooltip]="item.title"
+            [matTooltipDisabled]="!iconsOnly()"
+            matTooltipPosition="right"
+            (click)="onNavigate()"
+          >
+            <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+            <span matListItemTitle>{{ item.title }}</span>
+          </a>
+        }
+      </mat-nav-list>
+    </nav>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <main class="content">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

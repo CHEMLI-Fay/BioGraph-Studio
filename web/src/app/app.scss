@@ -1,14 +1,15 @@
 :host {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100vh;
 }
 
 .topbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  gap: 16px;
+  position: relative;
+  z-index: 2;
+  flex: none;
+  gap: 12px;
+  padding: 0 12px;
   background: var(--mat-sys-surface-container);
   border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
@@ -17,17 +18,52 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-right: 12px;
   color: var(--mat-sys-primary);
   font: var(--mat-sys-title-medium);
   text-decoration: none;
+  white-space: nowrap;
 }
 
-.nav .active {
-  background: var(--mat-sys-secondary-container);
+.search-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 1 460px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 20px;
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--mat-sys-outline);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
 }
 
-.search {
-  flex: 0 1 480px;
+.search-text {
+  flex: 1;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 4px;
+  font: var(--mat-sys-label-small);
+  white-space: nowrap;
 }
 
 .spacer {
@@ -58,11 +94,51 @@
   font: var(--mat-sys-label-medium);
 }
 
-.content {
+.layout {
   flex: 1;
+  background: var(--mat-sys-surface);
+}
+
+.sidenav {
+  width: 240px;
+  border-right: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 0;
+  background: var(--mat-sys-surface-container-low);
+  transition: width 150ms ease;
+
+  &.icons-only {
+    width: 72px;
+
+    [matListItemTitle] {
+      display: none;
+    }
+  }
+}
+
+.content {
   width: 100%;
-  max-width: 1280px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 24px;
   box-sizing: border-box;
+}
+
+@media (max-width: 599px) {
+  .brand span,
+  .username,
+  .search-text,
+  .search-trigger kbd {
+    display: none;
+  }
+
+  .search-trigger {
+    flex: none;
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .content {
+    padding: 16px;
+  }
 }

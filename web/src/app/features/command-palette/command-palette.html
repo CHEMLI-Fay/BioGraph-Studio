@@ -1,0 +1,60 @@
+<div class="search">
+  <mat-icon aria-hidden="true">search</mat-icon>
+  <input
+    #input
+    type="text"
+    role="combobox"
+    aria-label="Search pages, actions and entities"
+    aria-autocomplete="list"
+    aria-expanded="true"
+    aria-controls="palette-options"
+    [attr.aria-activedescendant]="items().length ? optionId(active()) : null"
+    placeholder="Search pages, actions, genes, compounds, diseases..."
+    autocomplete="off"
+    spellcheck="false"
+    [value]="query()"
+    (input)="query.set($any($event.target).value)"
+    (keydown)="onKeydown($event)"
+  />
+  <kbd>Esc</kbd>
+</div>
+@if (searching()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Searching" />
+} @else {
+  <div class="progress-placeholder"></div>
+}
+
+<ul id="palette-options" class="options" role="listbox" aria-label="Results">
+  @for (item of items(); track item.group + item.title + (item.label ?? ''); let i = $index) {
+    @if (i === 0 || items()[i - 1].group !== item.group) {
+      <li class="group" role="presentation">{{ item.group }}</li>
+    }
+    <li
+      [id]="optionId(i)"
+      class="option"
+      role="option"
+      [class.active]="i === active()"
+      [attr.aria-selected]="i === active()"
+      (click)="choose(item)"
+      (mousemove)="active.set(i)"
+    >
+      <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+      <span class="title">{{ item.title }}</span>
+      @if (item.label) {
+        <app-label-badge [label]="item.label" />
+      }
+    </li>
+  }
+</ul>
+
+@if (searchFailed()) {
+  <p class="status error" role="alert">Search is unavailable.</p>
+} @else if (!items().length && !searching()) {
+  <p class="status muted">No result for "{{ query().trim() }}".</p>
+}
+
+<footer class="hints muted">
+  <span><kbd>↑</kbd><kbd>↓</kbd> to move</span>
+  <span><kbd>Enter</kbd> to open</span>
+  <span>Type at least two letters to search entities</span>
+</footer>

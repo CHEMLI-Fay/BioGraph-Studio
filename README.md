@@ -9,7 +9,7 @@ The project is under active development. This README describes the target design
 - Model a large, densely connected domain in Neo4j, using the full range of graph modeling patterns: multiple labels, typed and weighted relationships, relationship properties, hierarchies, self-relationships, reified relationships for evidence and provenance, and change history.
 - Apply graph theory on real data: traversals, shortest paths, centrality, community detection, similarity and link prediction (Neo4j Graph Data Science).
 - Build a complete application: a REST API, an advanced Angular user interface, authentication with roles and service accounts, object storage for images, and a containerized deployment.
-- Provide a LangGraph agent with graph tools (search, read, path finding, proposed writes) that runs on a local model served by Ollama, with human-in-the-loop validation for every write.
+- Put language models to work on the graph: a LangGraph agent that answers questions with graph tools and shows the subgraph it used, Text-to-Cypher with validation, GraphRAG over documents, explanations of entities and paths, drug repurposing hypotheses, and a curation assistant whose every write needs human approval. The model provider is configurable (a hosted API or a local model served by Ollama), and runs are traced and evaluated in LangSmith.
 
 ## Data
 
@@ -118,10 +118,11 @@ An Angular application, served by nginx, gives access to the graph after a Keycl
 
 | Page | Content |
 |---|---|
+| Navigation | A side navigation that collapses to icons, a drawer on narrow screens, and a light and a dark theme |
+| Command palette | `Ctrl+K` opens a palette to jump to a page, switch theme or open any entity found by name, entirely from the keyboard |
 | Overview | Node counts per label and the entities with the highest PageRank, filterable by label |
-| Search | A search bar in the toolbar that suggests entities as you type (debounced, at least two characters) |
 | Entity | Properties, a summary of relationships by type, direction and neighbour label, and a paginated table of neighbours; selecting a summary row filters the table |
-| Graph explorer | An interactive Cytoscape view centred on an entity: double-clicking a node adds the next page of its neighbours, a side panel shows details, nodes can be removed |
+| Graph explorer | A start page with the most central compounds, diseases and genes, then an interactive Cytoscape view centred on an entity: double-clicking a node adds the next page of its neighbours, a side panel shows details, nodes can be removed |
 
 Design decisions:
 
@@ -131,8 +132,10 @@ Design decisions:
 - **Strict content security policy.** nginx allows scripts from the application's own origin only, with no inline script; the build's critical CSS inlining is turned off because it injects one. Icons and fonts are bundled rather than loaded from a CDN.
 - **Bounded explorer.** Each expansion loads one page of neighbours ordered by PageRank, and the view stops growing at 400 nodes. New nodes are placed around the node they came from before the force-directed layout runs, so the picture stays stable.
 - **Readable encoding.** Each label has a fixed colour and a distinct shape, so labels stay distinguishable for colour-blind readers and in greyscale. Relationship names appear when hovering over an edge.
+- **Two themes from one definition.** Every colour of the Material theme and of the labels is a CSS `light-dark()` pair, so switching theme only changes `color-scheme` on the page. The label hues are stepped separately for the light and the dark surface, each set checked for lightness, contrast and colour-blind separation. The graph canvas cannot read CSS variables, so the explorer reads the computed colours back and restyles the graph when the theme changes.
+- **Keyboard first.** The palette is an ARIA combobox: arrow keys move the highlighted option, `Enter` opens it, `Escape` closes it, and the input takes focus as soon as it renders so no keystroke typed after `Ctrl+K` is lost.
 
-Verified in a headless browser against the running stack: the login redirect with PKCE, the overview, search suggestions, entity filters and pagination, expanding the explorer, a 401 for a request without a token, and no content security policy violation.
+Verified in a headless browser against the running stack: the login redirect with PKCE, the overview, the command palette from the keyboard, both themes, the collapsed and the mobile navigation, entity filters and pagination, expanding the explorer, a 401 for a request without a token, and no content security policy violation.
 
 ## Architecture
 
@@ -144,7 +147,7 @@ flowchart LR
     UI -->|REST + SSE| API[FastAPI backend]
     UI -->|chat + approvals| AG[Agent service<br/>LangGraph]
     AG -->|service account token| API
-    AG --> OL[Ollama]
+    AG --> LLM[LLM provider<br/>hosted API or Ollama]
     API --> NEO[(Neo4j + APOC + GDS)]
     API --> PG[(PostgreSQL<br/>proposals, audit)]
     API --> S3[(MinIO<br/>images)]
@@ -162,7 +165,7 @@ Two design rules shape the system:
 |---|---|
 | Graph database | Neo4j 5, Cypher, APOC, Graph Data Science |
 | Backend | Python, FastAPI, Pydantic, official Neo4j driver |
-| Agent | LangGraph, LangChain, Ollama |
+| Agent | LangGraph, LangChain, LangSmith, hosted LLM API or Ollama |
 | Frontend | Angular, Angular Material, Cytoscape.js, keycloak-angular |
 | Identity | Keycloak (OpenID Connect, roles, client credentials) |
 | Storage | PostgreSQL, MinIO |
@@ -178,12 +181,15 @@ Two design rules shape the system:
 | 3 | Read API with integration tests | Done |
 | 4 | Authentication, roles and service account | Done |
 | 5 | Angular application: search, entity pages, graph explorer | Done |
-| 6 | Molecule images and file storage | Planned |
-| 7 | Write workflow: change proposals, review and audit | Planned |
-| 8 | Agent with read tools and streamed answers | Planned |
-| 9 | Agent writes with human approval | Planned |
-| 10 | Analytics dashboards, path finder and Cypher console | Planned |
-| 11 | Agent evaluation, observability and CI/CD | Planned |
+| 6 | Application shell, dashboards, path finder, Cypher console, molecule images | In progress |
+| 7 | Language model foundation: configurable provider, prompts, LangSmith tracing | Planned |
+| 8 | Talk to the graph: agent with graph tools, streamed answers, cited subgraph | Planned |
+| 9 | Text-to-Cypher with validation and self-correction | Planned |
+| 10 | GraphRAG over documents with a Neo4j vector index | Planned |
+| 11 | Explanations of entities and paths, drug repurposing hypotheses | Planned |
+| 12 | Curation assistant: change proposals, human approval, audit | Planned |
+| 13 | Learning mode: guided lessons on graphs and Cypher | Planned |
+| 14 | End-to-end tests, agent evaluation, CI/CD and published images | Planned |
 
 ## Getting started
 
