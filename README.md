@@ -61,11 +61,12 @@ The second notebook shows the main lesson. Over every relationship type, PageRan
 
 ## HTTP API
 
-A read-only FastAPI service serves the graph to the web application and, later, to the agent. Interactive documentation is generated at `/docs`.
+A read-only FastAPI service serves the graph to the web application and, later, to the agent. Interactive documentation is generated at `/docs`; its Authorize button accepts an access token.
 
 | Endpoint | Returns |
 |---|---|
-| `GET /health` | API and database status (503 when Neo4j is unreachable) |
+| `GET /health` | API and database status (503 when Neo4j is unreachable), public |
+| `GET /api/me` | Identity and roles of the caller |
 | `GET /api/schema` | Node counts per label and relationship counts per pattern |
 | `GET /api/search?q=` | Entities whose name matches every word as a prefix |
 | `GET /api/entities/{label}/{id}` | An entity, its properties and a summary of its relationships |
@@ -84,9 +85,34 @@ Design decisions:
 
 Measured on the full graph with a warm cache: searches, entity pages, paths and rankings answer in 0.04 to 0.9 s, and a page of neighbours of the densest node (23,879 relationships) in 0.33 s. The schema endpoint scans every relationship on its first call (about 6 s) and is cached for the life of the process.
 
+## Authentication
+
+Keycloak authenticates people and machines and issues signed access tokens; the API never sees a password and only verifies tokens. The realm is versioned in [config/keycloak/biograph-realm.json](config/keycloak/biograph-realm.json) and imported on first start. Secrets appear in it as `${...}` placeholders that Keycloak resolves from `.env`.
+
+| Element | Configuration |
+|---|---|
+| Roles | `viewer`, `curator`, `admin`, as composite realm roles: `admin` includes `curator`, which includes `viewer` |
+| `biograph-web` | Public client for the Angular application: authorization code flow with PKCE (S256), redirects limited to `http://localhost:4200`, password grant disabled |
+| `biograph-agent` | Confidential client with a service account only (client credentials), granted `viewer` |
+| Demo users | `demo-viewer`, `demo-curator`, `demo-admin`, sharing the password `BIOGRAPH_DEMO_PASSWORD` |
+
+Every `/api` endpoint requires a token granting at least `viewer`; `GET /api/me` returns the identity and roles the token carries.
+
+Design decisions:
+
+- **Stateless verification.** Each request checks the RS256 signature against the realm's public keys, then the issuer, the audience, the expiry and the subject. Keys are fetched from the JWKS endpoint, cached, and fetched again when a token names an unknown key, so a key rotation needs no restart. The algorithm is pinned, which rejects unsigned tokens and HMAC tokens forged with the public key.
+- **Audience.** An audience mapper on each client adds `biograph-api` to its tokens. A token the realm issued for another application is rejected.
+- **Least privilege.** Full scope is disabled on both clients: a token carries only the roles its client is allowed to carry, whatever the account holds. Tokens of the agent can never exceed `viewer`.
+- **Status codes.** A missing or invalid token gets a 401 with `WWW-Authenticate: Bearer`, a missing role a 403. When the signing keys cannot be fetched the API answers 503, since the token itself may be valid. `/health` stays public for container health checks.
+- **Stable issuer.** `KC_HOSTNAME` fixes the issuer to `http://localhost:8080/realms/biograph` for tokens requested from the host or from another container, while the API container fetches keys over the internal network (`AUTH_JWKS_URL`).
+
+Verified against a running Keycloak: a client credentials token of the agent is accepted; a user login through the authorization code flow with PKCE yields a token whose roles include the expanded composites; a wrong PKCE verifier, a tampered token, a missing token, a wrong client secret and the password grant are all rejected; recreating Keycloak with new keys is picked up by the running API. Unit tests cover the same rules with locally signed tokens, without Keycloak.
+
+Keycloak runs in development mode with an embedded H2 database: its state is rebuilt from the realm file whenever the container is recreated. A production setup would add HTTPS and an external database.
+
 ## Architecture
 
-Neo4j, the import, the graph algorithms and the read API exist today; the other components are planned.
+Neo4j, the import, the graph algorithms, the read API and Keycloak exist today; the other components are planned.
 
 ```mermaid
 flowchart LR
@@ -126,7 +152,7 @@ Two design rules shape the system:
 | 1 | Graph model, constraints, indexes and the Hetionet import | Done |
 | 2 | Graph algorithms with Graph Data Science | Done |
 | 3 | Read API with integration tests | Done |
-| 4 | Authentication, roles and service account | In progress |
+| 4 | Authentication, roles and service account | Done |
 | 5 | Angular application: search, entity pages, graph explorer | Planned |
 | 6 | Molecule images and file storage | Planned |
 | 7 | Write workflow: change proposals, review and audit | Planned |
@@ -139,7 +165,7 @@ Two design rules shape the system:
 
 Requirements: [Docker Desktop](https://www.docker.com/products/docker-desktop/) with Docker Compose v2, [uv](https://docs.astral.sh/uv/), Python 3.12, and about 3 GB of free memory. Neo4j downloads the APOC and Graph Data Science plugins on first start, so the first run needs internet access.
 
-Create the local environment file and set your own password (Windows PowerShell):
+Create the local environment file and set your own passwords and client secret (Windows PowerShell):
 
 ```powershell
 Copy-Item .env.example .env
@@ -184,17 +210,28 @@ Open them in VS Code with the `.venv` interpreter as kernel, or execute one head
 uv run jupyter execute --inplace notebooks/02_graph_algorithms.ipynb
 ```
 
-Run the API locally, then open <http://127.0.0.1:8000/docs>:
+Run the whole stack (Neo4j, Keycloak and the API as a container). Profiles keep `docker compose up` alone limited to Neo4j:
 
 ```powershell
+docker compose --profile app up -d --build --wait
+```
+
+To run the API from source instead, start Keycloak with the `auth` profile, then the API, and open <http://127.0.0.1:8000/docs>:
+
+```powershell
+docker compose --profile auth up -d --wait
 uv run biograph serve
 ```
 
-Or run it as a container next to Neo4j. The `app` profile keeps `docker compose up` alone limited to Neo4j:
+Request a token as the agent's service account and call the API with it:
 
 ```powershell
-docker compose --profile app up -d --build
+$secret = (Select-String '^BIOGRAPH_AGENT_CLIENT_SECRET=' .env).Line.Split('=', 2)[1]
+$token = (Invoke-RestMethod -Method Post -Uri http://localhost:8080/realms/biograph/protocol/openid-connect/token -Body @{ grant_type = 'client_credentials'; client_id = 'biograph-agent'; client_secret = $secret }).access_token
+Invoke-RestMethod -Uri 'http://127.0.0.1:8000/api/search?q=metformin' -Headers @{ Authorization = "Bearer $token" }
 ```
+
+The Keycloak console is at <http://localhost:8080/admin> (user `admin`, password `KEYCLOAK_ADMIN_PASSWORD`).
 
 The image is built in two stages from `uv.lock`, runs as a non-root user and reports its health through `/health`. `.dockerignore` keeps `.env` and local data out of every layer.
 
@@ -210,7 +247,7 @@ Stop everything with `docker compose --profile app stop`, which frees the memory
 
 ### Memory
 
-Neo4j is capped at 1 GB of heap and 512 MB of page cache in `docker-compose.yml`, which fits the dataset on a machine with 8 GB of RAM. On Windows, Docker runs inside a WSL virtual machine whose own limit is set in `%USERPROFILE%\.wslconfig`, not by Compose:
+Neo4j is capped at 1 GB of heap and 512 MB of page cache in `docker-compose.yml`, which fits the dataset on a machine with 8 GB of RAM. Keycloak is capped at 384 MB of heap within a 768 MB container limit; the full `app` profile uses about 1.8 GB. On Windows, Docker runs inside a WSL virtual machine whose own limit is set in `%USERPROFILE%\.wslconfig`, not by Compose:
 
 ```ini
 [wsl2]

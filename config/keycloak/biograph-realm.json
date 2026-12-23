@@ -1,0 +1,133 @@
+{
+  "realm": "biograph",
+  "displayName": "BioGraph Studio",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      {
+        "name": "viewer",
+        "description": "Read the graph."
+      },
+      {
+        "name": "curator",
+        "description": "Review and apply changes to the graph.",
+        "composite": true,
+        "composites": { "realm": ["viewer"] }
+      },
+      {
+        "name": "admin",
+        "description": "Manage the platform.",
+        "composite": true,
+        "composites": { "realm": ["curator"] }
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "biograph-web",
+      "name": "BioGraph Studio web application",
+      "enabled": true,
+      "publicClient": true,
+      "fullScopeAllowed": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "biograph-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "biograph-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "biograph-agent",
+      "name": "BioGraph Studio agent",
+      "enabled": true,
+      "publicClient": false,
+      "fullScopeAllowed": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${BIOGRAPH_AGENT_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "biograph-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "biograph-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "scopeMappings": [
+    { "client": "biograph-web", "roles": ["viewer", "curator", "admin"] },
+    { "client": "biograph-agent", "roles": ["viewer"] }
+  ],
+  "users": [
+    {
+      "username": "service-account-biograph-agent",
+      "enabled": true,
+      "serviceAccountClientId": "biograph-agent",
+      "realmRoles": ["viewer"]
+    },
+    {
+      "username": "demo-viewer",
+      "enabled": true,
+      "email": "viewer@biograph.example",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Viewer",
+      "credentials": [
+        { "type": "password", "value": "${BIOGRAPH_DEMO_PASSWORD}", "temporary": false }
+      ],
+      "realmRoles": ["viewer"]
+    },
+    {
+      "username": "demo-curator",
+      "enabled": true,
+      "email": "curator@biograph.example",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Curator",
+      "credentials": [
+        { "type": "password", "value": "${BIOGRAPH_DEMO_PASSWORD}", "temporary": false }
+      ],
+      "realmRoles": ["curator"]
+    },
+    {
+      "username": "demo-admin",
+      "enabled": true,
+      "email": "admin@biograph.example",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Admin",
+      "credentials": [
+        { "type": "password", "value": "${BIOGRAPH_DEMO_PASSWORD}", "temporary": false }
+      ],
+      "realmRoles": ["admin"]
+    }
+  ]
+}

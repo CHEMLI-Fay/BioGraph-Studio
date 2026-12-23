@@ -96,3 +96,11 @@ class Schema(BaseModel):
 class Health(BaseModel):
     status: str
     neo4j: str
+
+
+class Principal(BaseModel):
+    """The caller identified by a verified access token."""
+
+    subject: str
+    username: str
+    roles: list[str]

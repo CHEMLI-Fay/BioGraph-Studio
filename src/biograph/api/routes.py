@@ -9,6 +9,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
+from biograph.api.auth import Role, get_principal, require_role
 from biograph.api.models import (
     Direction,
     Entity,
@@ -16,6 +17,7 @@ from biograph.api.models import (
     Metric,
     NeighborPage,
     Path,
+    Principal,
     RankedEntity,
     RelationshipType,
     Schema,
@@ -23,7 +25,8 @@ from biograph.api.models import (
 )
 from biograph.api.repository import GraphRepository
 
-router = APIRouter(prefix="/api")
+# Every endpoint below requires a valid token granting at least the viewer role.
+router = APIRouter(prefix="/api", dependencies=[Depends(require_role(Role.VIEWER))])
 
 
 def get_repository(request: Request) -> GraphRepository:
@@ -36,6 +39,11 @@ Limit = Annotated[int, Query(ge=1, le=100, description="Maximum number of result
 
 def not_found(label: Label, entity_id: str) -> HTTPException:
     return HTTPException(status_code=404, detail=f"No {label} with id {entity_id!r}")
+
+
+@router.get("/me", response_model=Principal, summary="Identity and roles of the caller")
+def me(principal: Annotated[Principal, Depends(get_principal)]) -> Principal:
+    return principal
 
 
 @router.get("/schema", response_model=Schema, summary="Labels and relationship patterns")

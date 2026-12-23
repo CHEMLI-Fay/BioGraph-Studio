@@ -12,6 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from neo4j.exceptions import ServiceUnavailable
 
+from biograph.api.auth import IdentityProviderUnavailable, TokenVerifier
 from biograph.api.models import Health
 from biograph.api.repository import GraphRepository, QueryTimeout
 from biograph.api.routes import router
@@ -19,8 +20,11 @@ from biograph.config import Settings, get_settings
 from biograph.db import connect
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, verifier: TokenVerifier | None = None) -> FastAPI:
     settings = settings or get_settings()
+    verifier = verifier or TokenVerifier.from_jwks(
+        settings.auth_issuer, settings.auth_audience, settings.jwks_url
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -40,6 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         summary="Read access to a biomedical knowledge graph stored in Neo4j.",
         lifespan=lifespan,
     )
+    app.state.verifier = verifier
     app.include_router(router)
 
     @app.get("/health", response_model=Health, tags=["health"])
@@ -59,5 +64,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse(
             status_code=503, content={"detail": "The graph database is unavailable"}
         )
+
+    @app.exception_handler(IdentityProviderUnavailable)
+    def identity_provider_unavailable(
+        request: Request, error: IdentityProviderUnavailable
+    ) -> JSONResponse:
+        # The token may be valid: the keys to check it are out of reach, a 503 not a 401.
+        return JSONResponse(status_code=503, content={"detail": str(error)})
 
     return app

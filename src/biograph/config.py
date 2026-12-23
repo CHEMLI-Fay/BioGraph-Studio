@@ -22,6 +22,17 @@ class Settings(BaseSettings):
     # otherwise expand millions of walks and hold the database.
     api_query_timeout_seconds: float = 10.0
 
+    # OpenID Connect: tokens must be issued by this realm for this audience.
+    auth_issuer: str = "http://localhost:8080/realms/biograph"
+    auth_audience: str = "biograph-api"
+    # Where signing keys are fetched. Differs from the issuer inside Docker, where
+    # Keycloak is reached by its service name. Defaults to the issuer's JWKS endpoint.
+    auth_jwks_url: str | None = None
+
+    @property
+    def jwks_url(self) -> str:
+        return self.auth_jwks_url or f"{self.auth_issuer}/protocol/openid-connect/certs"
+
 
 @lru_cache
 def get_settings() -> Settings:

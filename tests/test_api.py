@@ -60,7 +60,7 @@ EDGES = [
 
 
 @pytest.fixture(scope="module")
-def client():
+def client(verifier, auth_headers):
     docker = pytest.importorskip("docker")
     try:
         docker.from_env().ping()
@@ -89,7 +89,8 @@ def client():
             loader.add_derived_labels(driver, "neo4j")
             # The full-text index is populated asynchronously after writes.
             driver.execute_query("CALL db.awaitIndexes(60)")
-        with TestClient(create_app(settings)) as test_client:
+        app = create_app(settings, verifier)
+        with TestClient(app, headers=auth_headers) as test_client:
             yield test_client
 
 

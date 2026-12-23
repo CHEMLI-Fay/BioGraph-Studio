@@ -1,5 +1,6 @@
 """How database failures surface over HTTP, without a database."""
 
+import pytest
 from fastapi.testclient import TestClient
 from neo4j.exceptions import ServiceUnavailable
 
@@ -19,26 +20,27 @@ class FailingRepository:
         raise ServiceUnavailable("connection refused")
 
 
-def client() -> TestClient:
-    app = create_app(Settings(neo4j_password="unused"))
+@pytest.fixture
+def client(verifier, auth_headers) -> TestClient:
+    app = create_app(Settings(neo4j_password="unused"), verifier)
     app.state.repository = FailingRepository()
     # Not entered as a context manager: the lifespan, which connects to Neo4j, does not run.
-    return TestClient(app)
+    return TestClient(app, headers=auth_headers)
 
 
-def test_query_timeout_returns_504():
-    response = client().get("/api/search", params={"q": "metformin"})
+def test_query_timeout_returns_504(client):
+    response = client.get("/api/search", params={"q": "metformin"})
     assert response.status_code == 504
     assert response.json() == {"detail": "Query stopped after 10s"}
 
 
-def test_unreachable_database_returns_503():
-    response = client().get("/api/entities/Gene/1")
+def test_unreachable_database_returns_503(client):
+    response = client.get("/api/entities/Gene/1")
     assert response.status_code == 503
     assert response.json() == {"detail": "The graph database is unavailable"}
 
 
-def test_health_reports_database_down():
-    response = client().get("/health")
+def test_health_reports_database_down(client):
+    response = client.get("/health")
     assert response.status_code == 503
     assert response.json() == {"status": "error", "neo4j": "down"}
