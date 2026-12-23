@@ -1,166 +1,188 @@
-<header class="page-header">
-  <h1>Path finder</h1>
-  <p class="muted">
-    How are two entities connected? The shortest chains of relationships between them, whatever the
-    direction of each relationship.
-  </p>
-</header>
+<div class="page" *transloco="let t">
+  <header class="intro rise">
+    <h1>{{ t('paths.title') }}</h1>
+    <p class="lede">{{ t('paths.lede') }}</p>
+  </header>
 
-<form class="query" aria-label="Path search" (submit)="submit($event)">
-  <app-entity-picker label="From" [(value)]="source" />
-  <button
-    type="button"
-    class="icon-btn swap"
-    matTooltip="Swap"
-    aria-label="Swap the two entities"
-    (click)="swap()"
+  <form
+    class="query rise"
+    style="--i: 1"
+    [attr.aria-label]="t('paths.form')"
+    (submit)="submit($event)"
   >
-    <ng-icon name="lucideArrowLeftRight" />
-  </button>
-  <app-entity-picker label="To" [(value)]="target" />
-  <mat-form-field appearance="outline" subscriptSizing="dynamic">
-    <mat-label>Max hops</mat-label>
-    <mat-select [value]="maxHops()" (valueChange)="maxHops.set($event)">
+    <app-entity-picker [label]="t('paths.from')" [(value)]="source" />
+    <button
+      type="button"
+      class="icon-btn swap"
+      [matTooltip]="t('paths.swap')"
+      [attr.aria-label]="t('paths.swap')"
+      (click)="swap()"
+    >
+      <ng-icon name="lucideArrowLeftRight" />
+    </button>
+    <app-entity-picker [label]="t('paths.to')" [(value)]="target" />
+    <div class="segmented" role="group" [attr.aria-label]="t('paths.maxHops')">
       @for (hops of hopChoices; track hops) {
-        <mat-option [value]="hops">{{ hops }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-  <button class="btn primary" type="submit" [disabled]="!canSearch()">
-    <ng-icon name="lucideRoute" />
-    Find paths
-  </button>
-</form>
-
-@if (query(); as current) {
-  @if (result.isLoading()) {
-    <mat-progress-bar mode="indeterminate" aria-label="Searching paths" />
-  } @else if (result.error(); as error) {
-    <p class="error" role="alert">
-      {{ describeError(error) }}
-      @if (timedOut(error)) {
-        Try fewer hops.
-      }
-    </p>
-  } @else if (paths(); as found) {
-    @if (found.length === 0) {
-      <div class="empty" role="status">
-        <ng-icon name="lucideLink2Off" size="36" aria-hidden="true" />
-        <p>
-          No path of {{ current.maxHops }} {{ current.maxHops === 1 ? 'hop' : 'hops' }} or fewer
-          connects these entities.
-        </p>
-        @if (current.maxHops < longestSearch) {
-          <button class="btn" type="button" (click)="searchFurther()">
-            Search up to {{ current.maxHops + 1 }} hops
-          </button>
-        }
-      </div>
-    } @else {
-      <p class="summary" role="status">
-        <strong>{{ found.length }}</strong>
-        shortest {{ found.length === 1 ? 'path' : 'paths' }} of {{ found[0].length }}
-        {{ found[0].length === 1 ? 'hop' : 'hops' }}
-        @if (found.length === pathLimit) {
-          <span class="muted">· the first {{ pathLimit }} found</span>
-        }
-      </p>
-
-      <div class="results">
-        <div class="canvas-frame">
-          <div
-            #canvas
-            class="graph-canvas"
-            role="img"
-            [attr.aria-label]="'Graph of the ' + found.length + ' paths, listed beside it'"
-          ></div>
-          <button
-            class="icon-btn fit"
-            type="button"
-            matTooltip="Fit to screen"
-            aria-label="Fit to screen"
-            (click)="fit()"
-          >
-            <ng-icon name="lucideScan" />
-          </button>
-          <p class="hint muted">Select a path or a node to focus on it.</p>
-        </div>
-
-        <aside class="panel">
-          @if (focusedNode(); as node) {
-            <section class="node-card" aria-label="Selected entity">
-              <app-label-badge [label]="node.label" />
-              <h2>{{ node.name }}</h2>
-              <p class="muted">
-                <code>{{ node.entityId }}</code> · on {{ focusedPaths()?.size }} of
-                {{ found.length }} paths
-              </p>
-              <div class="actions">
-                <button class="btn sm" type="button" (click)="openBeside(['/entities', node.label, node.entityId])">
-                  <ng-icon name="lucideArrowUpRight" />
-                  Open page
-                </button>
-                <button class="btn sm" type="button" (click)="openBeside(['/explore', node.label, node.entityId])">
-                  <ng-icon name="lucideWaypoints" />
-                  Explore
-                </button>
-              </div>
-            </section>
-          }
-
-          <h2>Paths</h2>
-          <ol class="paths">
-            @for (path of found; track $index; let index = $index) {
-              <li>
-                <button
-                  type="button"
-                  class="path"
-                  [class.focused]="focusedPaths()?.has(index)"
-                  [attr.aria-pressed]="focusedPath() === index"
-                  (click)="togglePath(index)"
-                >
-                  <span class="index" aria-hidden="true">{{ index + 1 }}</span>
-                  <span class="steps">
-                    @for (node of path.nodes; track $index; let position = $index) {
-                      <span class="node">
-                        <span class="dot" [style.background]="color(node.label)"></span>
-                        {{ node.name }}
-                      </span>
-                      @if (path.relationships[position]; as step) {
-                        <span class="relationship">{{ stepText(step) }}</span>
-                      }
-                    }
-                  </span>
-                </button>
-              </li>
-            }
-          </ol>
-
-          <app-graph-legend class="legend" [labels]="labels()" />
-        </aside>
-      </div>
-    }
-  }
-} @else {
-  <section class="examples" aria-labelledby="examples-title">
-    <h2 id="examples-title">Examples</h2>
-    <div class="example-grid">
-      @for (example of examples; track example.question) {
-        <button type="button" class="example" (click)="runExample(example)">
-          <span class="question">{{ example.question }}</span>
-          <span class="ends">
-            <span class="end">
-              <span class="dot" [style.background]="color(example.source.label)"></span>
-              {{ example.source.name }}
-            </span>
-            <ng-icon name="lucideArrowRight" aria-hidden="true" />
-            <span class="end">
-              <span class="dot" [style.background]="color(example.target.label)"></span>
-              {{ example.target.name }}
-            </span>
-          </span>
+        <button
+          type="button"
+          [attr.aria-pressed]="maxHops() === hops"
+          [matTooltip]="t('paths.hopsUpTo', { count: hops })"
+          (click)="maxHops.set(hops)"
+        >
+          {{ hops }}
         </button>
       }
     </div>
-  </section>
-}
+    <button class="btn primary" type="submit" [disabled]="!canSearch()">
+      <ng-icon name="lucideRoute" />
+      {{ t('paths.find') }}
+    </button>
+  </form>
+
+  @if (query(); as current) {
+    @if (result.isLoading()) {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('paths.searching')" />
+    } @else if (result.error(); as error) {
+      <p class="error" role="alert">
+        {{ t(timedOut(error) ? 'paths.timedOut' : 'paths.unavailable') }}
+      </p>
+    } @else if (paths(); as found) {
+      @if (found.length === 0) {
+        <div class="empty" role="status">
+          <ng-icon name="lucideLink2Off" size="36" aria-hidden="true" />
+          <p>
+            {{
+              current.maxHops === 1
+                ? t('paths.noneOne')
+                : t('paths.none', { count: current.maxHops })
+            }}
+          </p>
+          @if (current.maxHops < longestSearch) {
+            <button class="btn" type="button" (click)="searchFurther()">
+              {{ t('paths.further', { count: current.maxHops + 1 }) }}
+            </button>
+          }
+        </div>
+      } @else {
+        @let hops =
+          found[0].length === 1
+            ? t('paths.hopOne')
+            : t('paths.hopMany', { count: found[0].length });
+        <p class="summary" role="status">
+          {{
+            found.length === 1
+              ? t('paths.foundOne', { hops })
+              : t('paths.foundMany', { count: found.length, hops })
+          }}
+          @if (found.length === pathLimit) {
+            <span class="muted">· {{ t('paths.firstFound', { count: pathLimit }) }}</span>
+          }
+        </p>
+
+        <div class="results">
+          <div class="canvas-frame">
+            <div
+              #canvas
+              class="graph-canvas"
+              role="img"
+              [attr.aria-label]="t('paths.canvas', { count: found.length })"
+            ></div>
+            <button
+              class="icon-btn fit"
+              type="button"
+              [matTooltip]="t('paths.fit')"
+              [attr.aria-label]="t('paths.fit')"
+              (click)="fit()"
+            >
+              <ng-icon name="lucideScan" />
+            </button>
+            <p class="hint muted">{{ t('paths.hint') }}</p>
+          </div>
+
+          <aside class="panel">
+            @if (focusedNode(); as node) {
+              <section class="node-card" [attr.aria-label]="t('paths.selected')">
+                <app-label-badge [label]="node.label" />
+                <h2>{{ node.name }}</h2>
+                <p class="muted">
+                  <code>{{ node.entityId }}</code> ·
+                  {{ t('paths.onPaths', { count: focusedPaths()?.size, total: found.length }) }}
+                </p>
+                <div class="actions">
+                  <button
+                    class="btn sm"
+                    type="button"
+                    (click)="openBeside(['/entities', node.label, node.entityId])"
+                  >
+                    <ng-icon name="lucideArrowUpRight" />
+                    {{ t('paths.openPage') }}
+                  </button>
+                  <button
+                    class="btn sm"
+                    type="button"
+                    (click)="openBeside(['/explore', node.label, node.entityId])"
+                  >
+                    <ng-icon name="lucideWaypoints" />
+                    {{ t('paths.explore') }}
+                  </button>
+                </div>
+              </section>
+            }
+
+            <h2>{{ t('paths.list') }}</h2>
+            <ol class="paths">
+              @for (path of found; track $index; let index = $index) {
+                <li>
+                  <button
+                    type="button"
+                    class="path"
+                    [class.focused]="focusedPaths()?.has(index)"
+                    [attr.aria-pressed]="focusedPath() === index"
+                    (click)="togglePath(index)"
+                  >
+                    <span class="index" aria-hidden="true">{{ index + 1 }}</span>
+                    <span class="steps">
+                      @for (node of path.nodes; track $index; let position = $index) {
+                        <span class="node">
+                          <span class="dot" [style.background]="color(node.label)"></span>
+                          {{ node.name }}
+                        </span>
+                        @if (path.relationships[position]; as step) {
+                          <span class="relationship">{{ stepText(step) }}</span>
+                        }
+                      }
+                    </span>
+                  </button>
+                </li>
+              }
+            </ol>
+
+            <app-graph-legend class="legend" [labels]="labels()" />
+          </aside>
+        </div>
+      }
+    }
+  } @else {
+    <section class="examples rise" style="--i: 2" aria-labelledby="examples-title">
+      <h2 id="examples-title">{{ t('paths.examplesTitle') }}</h2>
+      <div class="example-grid">
+        @for (example of examples; track example.question) {
+          <button type="button" class="example" (click)="runExample(example)">
+            <span class="question">{{ t(example.question) }}</span>
+            <span class="ends">
+              <span class="end">
+                <span class="dot" [style.background]="color(example.source.label)"></span>
+                {{ example.source.name }}
+              </span>
+              <ng-icon name="lucideArrowRight" aria-hidden="true" />
+              <span class="end">
+                <span class="dot" [style.background]="color(example.target.label)"></span>
+                {{ example.target.name }}
+              </span>
+            </span>
+          </button>
+        }
+      </div>
+    </section>
+  }
+</div>

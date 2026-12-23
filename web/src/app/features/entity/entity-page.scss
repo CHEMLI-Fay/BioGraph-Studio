@@ -1,61 +1,207 @@
-@use '@angular/material' as mat;
-
+// The view scrolls as a whole (see styles.scss).
 :host {
-  padding: 24px 28px 32px;
-  // Card titles on the application's type scale rather than Material's larger defaults.
-  @include mat.card-overrides(
-    (
-      title-text-size: 15px,
-      title-text-weight: 600,
-      title-text-line-height: 1.35,
-      subtitle-text-size: 13px,
-      subtitle-text-weight: 400,
-      subtitle-text-line-height: 1.45,
-      subtitle-text-color: var(--text-2),
-    )
-  );
+  container-type: inline-size;
 }
 
-.entity-header {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding-left: 16px;
-  border-left: 4px solid;
-  margin-bottom: 24px;
+.page {
+  display: grid;
+  gap: 24px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 32px 56px;
 }
 
-.entity-title {
-  flex: 1;
-  min-width: 0;
+h2 {
+  font-size: 15px;
 }
 
-.header-actions {
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Header: the photograph of the type as a banner, the avatar overlapping it.
+.hero {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sm);
+}
+
+.banner {
+  height: 150px;
+  overflow: hidden;
+  background: var(--surface-sunken);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.identity {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 16px 20px;
+  padding: 0 24px 20px;
+
+  app-entity-avatar {
+    margin-top: -38px;
+    border-radius: 50%;
+    box-shadow: var(--shadow-md);
+  }
+}
+
+.identity-text {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 240px;
+  padding-top: 14px;
+}
+
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+h1 {
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--text-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-  gap: 16px;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: start;
+  gap: 20px;
 }
 
 .card {
+  display: grid;
+  gap: 8px;
   min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+.hint {
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+// Relationship summary: one button per row, with a bar for its count.
+.summary {
+  display: grid;
+  gap: 2px;
+  max-height: 440px;
+  margin: 4px -8px 0;
+  overflow: auto;
+
+  button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(60px, 120px) auto;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--surface-hover);
+    }
+
+    &[aria-pressed='true'] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+  }
+}
+
+.summary-text,
+.row-main {
+  display: grid;
+  min-width: 0;
+
+  > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.rel,
+.rel-chip {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.faint {
+  font-size: 12px;
+}
+
+.bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+  }
+}
+
+.count {
+  min-width: 48px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .properties {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 8px 16px;
-  margin: 8px 0 0;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 10px 16px;
+  margin: 4px 0 0;
 
   dt {
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-label-large);
+    color: var(--text-3);
+    font-size: 12.5px;
+    font-weight: 550;
   }
 
   dd {
@@ -64,66 +210,131 @@
   }
 }
 
-.summary {
-  width: 100%;
-  margin-top: 8px;
-  border-collapse: collapse;
-
-  th {
-    text-align: left;
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-label-medium);
-  }
-
-  th,
-  td {
-    padding: 6px 8px;
-    border-bottom: 1px solid var(--mat-sys-outline-variant);
-  }
-
-  tbody tr {
-    cursor: pointer;
-  }
-
-  tbody tr:hover,
-  tbody tr:focus-visible {
-    background: var(--mat-sys-surface-container-high);
-    outline: none;
-  }
-
-  tbody tr.selected {
-    background: var(--mat-sys-secondary-container);
-  }
-}
-
-.rel {
-  font: var(--mat-sys-label-large);
-  letter-spacing: 0.02em;
-}
-
+// Neighbours: the filters on the title row, then one line per neighbour.
 .neighbors {
-  margin-top: 32px;
+  display: grid;
+  gap: 12px;
+}
 
-  // Room for the floating labels of the outlined fields below.
-  h2 {
-    margin-bottom: 18px;
-  }
+.neighbors-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 8px;
+
+  select.field {
+    width: auto;
+    max-width: 220px;
+    height: 32px;
+    font-size: 13px;
+  }
 }
 
-table[mat-table] {
-  width: 100%;
+.rows {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  transition: opacity var(--duration) ease;
+
+  &.busy {
+    opacity: 0.55;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 3fr) auto minmax(0, 4fr);
+    align-items: center;
+    gap: 14px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    &:hover {
+      background: var(--surface-hover);
+    }
+
+    &.empty {
+      display: block;
+      padding: 24px 16px;
+      text-align: center;
+    }
+  }
+
+  a {
+    color: var(--text);
+    font-weight: 550;
+  }
+}
+
+.rel-chip {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  color: var(--text-2);
+  white-space: nowrap;
 }
 
 .evidence {
-  max-width: 420px;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.loading {
+  display: grid;
+  gap: 16px;
+
+  .banner {
+    height: 220px;
+    border-radius: var(--radius-xl);
+  }
+
+  .line {
+    width: 40%;
+    height: 18px;
+  }
+
+  .panel-block {
+    height: 240px;
+    border-radius: var(--radius-lg);
+  }
+}
+
+@container (width < 860px) {
+  .page {
+    padding-inline: 20px;
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rows li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .evidence {
+    display: none;
+  }
 }

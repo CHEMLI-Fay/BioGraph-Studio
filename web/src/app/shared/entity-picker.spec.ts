@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
+import { provideTestTranslations } from '../../testing';
 import { GraphApi } from '../core/graph-api';
 import { EntityRef } from '../core/models';
 import { EntityPicker } from './entity-picker';
@@ -31,7 +32,9 @@ describe('EntityPicker', () => {
 
   beforeEach(async () => {
     const search = vi.fn((query: string) => of(query.startsWith('metf') ? [METFORMIN] : []));
-    TestBed.configureTestingModule({ providers: [{ provide: GraphApi, useValue: { search } }] });
+    TestBed.configureTestingModule({
+      providers: [{ provide: GraphApi, useValue: { search } }, provideTestTranslations()],
+    });
     fixture = TestBed.createComponent(Host);
     await fixture.whenStable();
     input = fixture.nativeElement.querySelector('input');

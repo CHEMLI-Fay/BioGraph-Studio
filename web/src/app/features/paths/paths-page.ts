@@ -13,16 +13,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
+import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
 import cytoscape, { Core, NodeSingular } from 'cytoscape';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 
-import { describeError } from '../../core/errors';
 import { GraphApi } from '../../core/graph-api';
 import { labelStyle } from '../../core/labels';
 import { EntityKey, EntityRef, Path, PathStep } from '../../core/models';
@@ -47,6 +45,7 @@ const HOP_CHOICES = [1, 2, 3, 4];
 const DEFAULT_HOPS = 3;
 
 interface Example {
+  /** Translation key of the question. */
   question: string;
   source: EntityRef;
   target: EntityRef;
@@ -55,17 +54,17 @@ interface Example {
 /** Pairs joined by a handful of two-hop paths in Hetionet, each a typical question. */
 const EXAMPLES: Example[] = [
   {
-    question: 'How is metformin, a diabetes drug, connected to breast cancer?',
+    question: 'paths.examples.metformin',
     source: { label: 'Compound', id: 'DB00331', name: 'Metformin' },
     target: { label: 'Disease', id: 'DOID:1612', name: 'breast cancer' },
   },
   {
-    question: "How is aspirin connected to Alzheimer's disease?",
+    question: 'paths.examples.aspirin',
     source: { label: 'Compound', id: 'DB00945', name: 'Acetylsalicylic acid' },
     target: { label: 'Disease', id: 'DOID:10652', name: "Alzheimer's disease" },
   },
   {
-    question: 'How is imatinib, a leukemia drug, connected to breast cancer?',
+    question: 'paths.examples.imatinib',
     source: { label: 'Compound', id: 'DB00619', name: 'Imatinib' },
     target: { label: 'Disease', id: 'DOID:1612', name: 'breast cancer' },
   },
@@ -108,11 +107,10 @@ function compareByNames(a: Path, b: Path): number {
     EntityPicker,
     GraphLegend,
     LabelBadge,
-    MatFormFieldModule,
     MatProgressBarModule,
-    MatSelectModule,
     MatTooltipModule,
     NgIcon,
+    TranslocoDirective,
   ],
   templateUrl: './paths-page.html',
   styleUrl: './paths-page.scss',
@@ -133,7 +131,6 @@ export class PathsPage {
   protected readonly hopChoices = HOP_CHOICES;
   protected readonly longestSearch = Math.max(...HOP_CHOICES);
   protected readonly pathLimit = PATH_LIMIT;
-  protected readonly describeError = describeError;
 
   /** The search the URL describes, or null until both ends are set. */
   protected readonly query = computed(() => {
@@ -286,7 +283,9 @@ export class PathsPage {
 
   /** Opens an entity of the results in a new tab, keeping this search where it is. */
   protected openBeside(commands: string[]): void {
-    this.workspace.open(this.router.serializeUrl(this.router.createUrlTree(commands)), { newTab: true });
+    this.workspace.open(this.router.serializeUrl(this.router.createUrlTree(commands)), {
+      newTab: true,
+    });
   }
 
   protected togglePath(index: number): void {

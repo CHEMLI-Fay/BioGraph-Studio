@@ -34,9 +34,3 @@ export function isLink(value: unknown): value is string {
 
 /** Arrows read from the current entity: out goes to the neighbour, in comes from it. */
 export const DIRECTION_ARROWS: Record<Direction, string> = { out: '→', in: '←', both: '↔' };
-
-export const DIRECTION_NAMES: Record<Direction, string> = {
-  out: 'Outgoing',
-  in: 'Incoming',
-  both: 'Either direction',
-};

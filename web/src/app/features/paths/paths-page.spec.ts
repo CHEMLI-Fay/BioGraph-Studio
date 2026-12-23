@@ -3,7 +3,7 @@ import { Router, provideRouter, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 
-import { provideTestSession } from '../../../testing';
+import { provideTestSession, provideTestTranslations } from '../../../testing';
 import { GraphApi } from '../../core/graph-api';
 import { PathsPage } from './paths-page';
 
@@ -19,6 +19,7 @@ describe('PathsPage', () => {
       providers: [
         provideRouter([{ path: 'paths', component: PathsPage }], withComponentInputBinding()),
         provideTestSession(),
+        provideTestTranslations(),
         { provide: GraphApi, useValue: { paths, entity, search: vi.fn(() => of([])) } },
       ],
     });
@@ -58,7 +59,7 @@ describe('PathsPage', () => {
 
     expect(entity).toHaveBeenCalledTimes(2);
     expect(page.querySelector('input')!.value).toBe('Compound DB00331');
-    expect(page.textContent).toContain('No path of 1 hop or fewer');
+    expect(page.textContent).toContain('No path of 1 hop connects these entities.');
 
     page.querySelector<HTMLButtonElement>('.empty button')!.click();
     await harness.fixture.whenStable();

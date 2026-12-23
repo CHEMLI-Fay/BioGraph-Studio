@@ -1,18 +1,22 @@
 import { Component, computed, input } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 import { labelStyle } from '../core/labels';
 
 /** A node label as a coloured dot followed by its readable name. */
 @Component({
   selector: 'app-label-badge',
-  template: `<span class="dot" [style.background]="style().color"></span>{{ style().title }}`,
+  imports: [TranslocoPipe],
+  template: `<span class="dot" [style.background]="style().color"></span
+    >{{ 'types.' + label() + '.title' | transloco }}`,
   styles: `
     :host {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      color: var(--mat-sys-on-surface-variant);
-      font: var(--mat-sys-label-medium);
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 550;
       white-space: nowrap;
     }
     .dot {

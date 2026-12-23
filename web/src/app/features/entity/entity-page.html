@@ -1,187 +1,224 @@
-@if (entity.isLoading() && !entity.value()) {
-  <mat-progress-bar mode="indeterminate" aria-label="Loading entity" />
-} @else if (entity.error()) {
-  <p class="error" role="alert">{{ describeError(entity.error()) }}</p>
-  <a class="btn" routerLink="/start">Back to the start page</a>
-} @else if (entity.value(); as item) {
-  <header class="entity-header" [style.border-left-color]="style().color">
-    <app-entity-avatar [label]="item.label" [size]="52" [decorative]="true" />
-    <div class="entity-title">
-      <app-label-badge [label]="item.label" />
-      <h1>{{ item.name }}</h1>
-      <p class="muted">
-        <code>{{ item.id }}</code> · {{ item.degree | number }} relationships
-      </p>
+<div class="page" *transloco="let t">
+  @if (entity.isLoading() && !entity.value()) {
+    <div class="loading" role="status" [attr.aria-label]="t('entity.loading')">
+      <span class="skeleton banner"></span>
+      <span class="skeleton line"></span>
+      <span class="skeleton panel-block"></span>
     </div>
-    <div class="header-actions">
-      <a class="btn" routerLink="/paths" [queryParams]="pathsQuery()">
-        <ng-icon name="lucideRoute" />
-        Find paths
-      </a>
-      <a class="btn primary" [routerLink]="['/explore', item.label, item.id]">
-        <ng-icon name="lucideWaypoints" />
-        Explore graph
-      </a>
+  } @else if (entity.error()) {
+    <div class="error" role="alert">
+      <span>{{ t('entity.unavailable') }}</span>
+      <a class="btn sm" routerLink="/start">{{ t('entity.backToStart') }}</a>
     </div>
-  </header>
+  } @else if (entity.value(); as item) {
+    <header class="hero rise">
+      <div class="banner">
+        <img
+          [src]="style().image"
+          [style.object-position]="style().focus"
+          alt=""
+          decoding="async"
+        />
+      </div>
+      <div class="identity">
+        <app-entity-avatar [label]="item.label" [size]="76" [decorative]="true" />
+        <div class="identity-text">
+          <span class="kind">
+            <span class="dot" [style.background]="style().color"></span>
+            {{ t('types.' + item.label + '.title') }}
+          </span>
+          <h1>{{ item.name }}</h1>
+          <p class="meta">
+            <code>{{ item.id }}</code>
+            <span aria-hidden="true">·</span>
+            {{ t('entity.relationshipCount', { count: (item.degree | number) }) }}
+          </p>
+        </div>
+        <div class="actions">
+          <a class="btn" routerLink="/paths" [queryParams]="pathsQuery()">
+            <ng-icon name="lucideRoute" />
+            {{ t('entity.findPaths') }}
+          </a>
+          <a class="btn primary" [routerLink]="['/explore', item.label, item.id]">
+            <ng-icon name="lucideWaypoints" />
+            {{ t('entity.explore') }}
+          </a>
+        </div>
+      </div>
+    </header>
 
-  <div class="columns">
-    <mat-card appearance="outlined" class="card">
-      <mat-card-header><mat-card-title>Properties</mat-card-title></mat-card-header>
-      <mat-card-content>
+    <div class="columns">
+      <section class="card rise" style="--i: 1" aria-labelledby="connections-title">
+        <h2 id="connections-title">{{ t('entity.connections') }}</h2>
+        <p class="hint">{{ t('entity.connectionsHint') }}</p>
+        <ul class="summary">
+          @for (row of summary(); track row.type + row.direction + row.neighbor_label) {
+            <li>
+              <button
+                type="button"
+                [attr.aria-pressed]="isSelected(row)"
+                (click)="applySummaryRow(row)"
+              >
+                <app-entity-avatar [label]="row.neighbor_label" [size]="26" [decorative]="true" />
+                <span class="summary-text">
+                  <span class="rel">
+                    {{ row.type }}
+                    <span [attr.aria-label]="t('entity.directions.' + row.direction)">{{
+                      arrows[row.direction]
+                    }}</span>
+                  </span>
+                  <span class="faint">{{ t('types.' + row.neighbor_label + '.plural') }}</span>
+                </span>
+                <span class="bar" aria-hidden="true">
+                  <span [style.width.%]="(100 * row.count) / maxCount()"></span>
+                </span>
+                <span class="count">{{ row.count | number }}</span>
+              </button>
+            </li>
+          } @empty {
+            <li class="muted">{{ t('entity.noRelationship') }}</li>
+          }
+        </ul>
+      </section>
+
+      <section class="card rise" style="--i: 2" aria-labelledby="properties-title">
+        <h2 id="properties-title">{{ t('entity.properties') }}</h2>
         <dl class="properties">
           @for (property of properties() | keyvalue; track property.key) {
             <dt>{{ property.key }}</dt>
             <dd>
               @if (isLink(property.value)) {
-                <a [href]="property.value" target="_blank" rel="noopener noreferrer">{{
-                  property.value
-                }}</a>
+                <a [href]="property.value" target="_blank" rel="noopener noreferrer">
+                  {{ property.value }}
+                </a>
               } @else {
                 {{ formatValue(property.value) }}
               }
             </dd>
           } @empty {
-            <p class="muted">No other property.</p>
+            <p class="muted">{{ t('entity.noProperty') }}</p>
           }
         </dl>
-      </mat-card-content>
-    </mat-card>
-
-    <mat-card appearance="outlined" class="card">
-      <mat-card-header>
-        <mat-card-title>Relationships</mat-card-title>
-        <mat-card-subtitle>Select a row to list those neighbours</mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-content>
-        <table class="summary">
-          <thead>
-            <tr>
-              <th scope="col">Type</th>
-              <th scope="col">Neighbour</th>
-              <th scope="col" class="numeric">Count</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of summary(); track row.type + row.direction + row.neighbor_label) {
-              <tr
-                tabindex="0"
-                [class.selected]="
-                  row.type === relType() &&
-                  row.neighbor_label === neighborLabel() &&
-                  row.direction === direction()
-                "
-                (click)="applySummaryRow(row)"
-                (keydown.enter)="applySummaryRow(row)"
-              >
-                <td>
-                  <span class="rel">{{ row.type }}</span>
-                  <span [attr.aria-label]="directionName(row.direction)">
-                    {{ arrow(row.direction) }}</span
-                  >
-                </td>
-                <td><app-label-badge [label]="row.neighbor_label" /></td>
-                <td class="numeric">{{ row.count | number }}</td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="3" class="muted">This entity has no relationship.</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </mat-card-content>
-    </mat-card>
-  </div>
-
-  <section class="neighbors" aria-labelledby="neighbors-title">
-    <h2 id="neighbors-title">Neighbours</h2>
-    <div class="filters">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Relationship</mat-label>
-        <mat-select [value]="relType()" (valueChange)="relType.set($event)">
-          <mat-option value="">Any</mat-option>
-          @for (type of relTypes(); track type) {
-            <mat-option [value]="type">{{ type }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Direction</mat-label>
-        <mat-select [value]="direction()" (valueChange)="direction.set($event)">
-          @for (value of directions; track value) {
-            <mat-option [value]="value">{{ directionNames[value] }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Neighbour label</mat-label>
-        <mat-select [value]="neighborLabel()" (valueChange)="neighborLabel.set($event)">
-          <mat-option value="">Any</mat-option>
-          @for (label of neighborLabels(); track label) {
-            <mat-option [value]="label">{{ labelTitle(label) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <button mat-button (click)="clearFilters()">Clear filters</button>
+      </section>
     </div>
 
-    @if (neighbors.error()) {
-      <p class="error" role="alert">{{ describeError(neighbors.error()) }}</p>
-    } @else {
-      <mat-card appearance="outlined">
-        @if (neighbors.isLoading()) {
-          <mat-progress-bar mode="indeterminate" aria-label="Loading neighbours" />
-        }
-        <table mat-table [dataSource]="neighbors.value()?.items ?? []">
-          <ng-container matColumnDef="relationship">
-            <th mat-header-cell *matHeaderCellDef>Relationship</th>
-            <td mat-cell *matCellDef="let row">
-              <span class="rel">{{ row.relationship_type }}</span>
-              <span [attr.aria-label]="directionName(row.direction)">
-                {{ arrow(row.direction) }}</span
+    <section class="neighbors rise" style="--i: 3" aria-labelledby="neighbors-title">
+      <div class="neighbors-head">
+        <h2 id="neighbors-title">{{ t('entity.neighbours') }}</h2>
+        <div class="filters" role="group" [attr.aria-label]="t('entity.filters.label')">
+          <select
+            class="field"
+            [attr.aria-label]="t('entity.filters.relationship')"
+            (change)="relType.set($any($event.target).value)"
+          >
+            <option value="" [selected]="!relType()">
+              {{ t('entity.filters.anyRelationship') }}
+            </option>
+            @for (type of relTypes(); track type) {
+              <option [value]="type" [selected]="type === relType()">{{ type }}</option>
+            }
+          </select>
+          <select
+            class="field"
+            [attr.aria-label]="t('entity.filters.type')"
+            (change)="neighborLabel.set($any($event.target).value)"
+          >
+            <option value="" [selected]="!neighborLabel()">
+              {{ t('entity.filters.anyType') }}
+            </option>
+            @for (label of neighborLabels(); track label) {
+              <option [value]="label" [selected]="label === neighborLabel()">
+                {{ t('types.' + label + '.plural') }}
+              </option>
+            }
+          </select>
+          <div class="segmented" role="group" [attr.aria-label]="t('entity.filters.direction')">
+            @for (value of directions; track value) {
+              <button
+                type="button"
+                [attr.aria-pressed]="direction() === value"
+                (click)="direction.set(value)"
               >
-            </td>
-          </ng-container>
-          <ng-container matColumnDef="neighbor">
-            <th mat-header-cell *matHeaderCellDef>Neighbour</th>
-            <td mat-cell *matCellDef="let row">
-              <a [routerLink]="['/entities', row.entity.label, row.entity.id]">{{
-                row.entity.name
-              }}</a>
-            </td>
-          </ng-container>
-          <ng-container matColumnDef="label">
-            <th mat-header-cell *matHeaderCellDef>Label</th>
-            <td mat-cell *matCellDef="let row"><app-label-badge [label]="row.entity.label" /></td>
-          </ng-container>
-          <ng-container matColumnDef="properties">
-            <th mat-header-cell *matHeaderCellDef>Evidence</th>
-            <td mat-cell *matCellDef="let row" class="evidence">
-              {{ formatProperties(row.relationship_properties) }}
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="neighborColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: neighborColumns"></tr>
-          <tr class="mat-row" *matNoDataRow>
-            <td class="mat-cell muted" [attr.colspan]="neighborColumns.length">
+                {{ t('entity.directions.' + value) }}
+              </button>
+            }
+          </div>
+          @if (filtered()) {
+            <button class="btn ghost sm" type="button" (click)="clearFilters()">
+              {{ t('entity.filters.clear') }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (neighbors.error()) {
+        <div class="error" role="alert">
+          <span>{{ t('entity.neighboursUnavailable') }}</span>
+          <button class="btn sm" type="button" (click)="neighbors.reload()">
+            {{ t('common.retry') }}
+          </button>
+        </div>
+      } @else {
+        <ul
+          class="rows"
+          [class.busy]="neighbors.isLoading()"
+          [attr.aria-busy]="neighbors.isLoading()"
+        >
+          @for (row of neighbors.value()?.items ?? []; track $index) {
+            <li>
+              <app-entity-avatar [label]="row.entity.label" [size]="32" [decorative]="true" />
+              <span class="row-main">
+                <a [routerLink]="['/entities', row.entity.label, row.entity.id]">{{
+                  row.entity.name
+                }}</a>
+                <span class="faint">{{ t('types.' + row.entity.label + '.title') }}</span>
+              </span>
+              <span class="rel-chip">
+                {{ row.relationship_type }}
+                <span [attr.aria-label]="t('entity.directions.' + row.direction)">{{
+                  arrows[row.direction]
+                }}</span>
+              </span>
+              <span class="evidence">{{ formatProperties(row.relationship_properties) }}</span>
+            </li>
+          } @empty {
+            <li class="empty muted">
+              {{ neighbors.isLoading() ? t('entity.loadingNeighbours') : t('entity.noMatch') }}
+            </li>
+          }
+        </ul>
+        @if (range().total) {
+          <div class="pager">
+            <span class="faint">
               {{
-                neighbors.isLoading()
-                  ? 'Loading neighbours…'
-                  : 'No neighbour matches these filters.'
+                t('entity.range', {
+                  from: (range().from | number),
+                  to: (range().to | number),
+                  total: (range().total | number),
+                })
               }}
-            </td>
-          </tr>
-        </table>
-        <mat-paginator
-          [length]="neighbors.value()?.total ?? 0"
-          [pageIndex]="pageIndex()"
-          [pageSize]="pageSize()"
-          [pageSizeOptions]="[10, 25, 50, 100]"
-          (page)="page($event)"
-          aria-label="Neighbour pages"
-        />
-      </mat-card>
-    }
-  </section>
-}
+            </span>
+            <button
+              class="icon-btn sm"
+              type="button"
+              [disabled]="range().from <= 1"
+              [attr.aria-label]="t('entity.previous')"
+              (click)="turnPage(-1)"
+            >
+              <ng-icon name="lucideChevronLeft" />
+            </button>
+            <button
+              class="icon-btn sm"
+              type="button"
+              [disabled]="range().to >= range().total"
+              [attr.aria-label]="t('entity.next')"
+              (click)="turnPage(1)"
+            >
+              <ng-icon name="lucideChevronRight" />
+            </button>
+          </div>
+        }
+      }
+    </section>
+  }
+</div>

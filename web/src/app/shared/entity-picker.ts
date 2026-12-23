@@ -3,6 +3,7 @@ import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
 
 import { EntityRef, SearchHit } from '../core/models';
@@ -24,6 +25,7 @@ import { LabelBadge } from './label-badge';
     MatFormFieldModule,
     MatInputModule,
     NgIcon,
+    TranslocoPipe,
   ],
   template: `
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -33,14 +35,20 @@ import { LabelBadge } from './label-badge';
         [value]="text()"
         (input)="edit($any($event.target).value)"
         [matAutocomplete]="suggestions"
-        placeholder="Search by name"
+        [placeholder]="'picker.placeholder' | transloco"
         spellcheck="false"
       />
       @if (value(); as entity) {
         <app-label-badge matTextSuffix [label]="entity.label" />
       }
       @if (text()) {
-        <button mat-icon-button matSuffix type="button" aria-label="Clear" (click)="clear()">
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          [attr.aria-label]="'picker.clear' | transloco"
+          (click)="clear()"
+        >
           <ng-icon name="lucideX" size="18" />
         </button>
       }
@@ -60,7 +68,7 @@ import { LabelBadge } from './label-badge';
         } @empty {
           @if (text().trim().length >= minQuery && !search.searching()) {
             <mat-option disabled>
-              {{ search.failed() ? 'Search is unavailable' : 'No matching entity' }}
+              {{ (search.failed() ? 'picker.failed' : 'picker.none') | transloco }}
             </mat-option>
           }
         }
