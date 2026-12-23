@@ -38,7 +38,9 @@
     </dl>
 
     <section>
-      <h2>{{ t('sheet.central') }}</h2>
+      <h2>
+        <app-term key="pagerank">{{ t('sheet.central') }}</app-term>
+      </h2>
       <p class="faint lede">{{ t('sheet.centralHint') }}</p>
       <ol class="ranking">
         @if (ranking.value(); as entities) {

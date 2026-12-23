@@ -2,18 +2,25 @@ import { Dialog } from '@angular/cdk/dialog';
 import { Injectable, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 
-import { CommandPalette, PaletteData, PaletteResult } from '../features/command-palette/command-palette';
+import {
+  CommandPalette,
+  PaletteData,
+  PaletteResult,
+} from '../features/command-palette/command-palette';
+import { Glossary } from '../features/glossary/glossary';
 import { Overlays } from '../shared/overlay';
 import { SettingsData, SettingsDialog, SettingsSection } from './settings-dialog';
 import { ShortcutsDialog } from './shortcuts-dialog';
 
 /**
- * Opens the application-wide overlays: the command palette, settings and the shortcut list.
+ * Opens the application-wide overlays: the command palette, settings, the shortcut list and
+ * the glossary.
  * Only one is open at a time, so a shortcut pressed twice never stacks them.
  */
 @Injectable({ providedIn: 'root' })
 export class Shell {
   private readonly dialog = inject(Dialog);
+  private readonly glossary = inject(Glossary);
   private readonly overlays = inject(Overlays);
   private readonly transloco = inject(TranslocoService);
 
@@ -28,12 +35,14 @@ export class Shell {
       autoFocus: false,
       data: { mode },
     });
-    // Settings and shortcuts open once the palette has gone, never on top of it.
+    // Settings, shortcuts and the glossary open once the palette has gone, never on top of it.
     ref.closed.subscribe((result) => {
       if (result === 'settings') {
         this.openSettings();
       } else if (result === 'shortcuts') {
         this.openShortcuts();
+      } else if (result === 'glossary') {
+        this.glossary.show();
       }
     });
   }

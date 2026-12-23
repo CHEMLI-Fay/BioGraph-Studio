@@ -11,6 +11,7 @@ import { Direction } from '../../core/models';
 import { DIRECTION_ARROWS, formatValue, isLink } from '../../shared/format';
 import { NodeData } from '../../shared/graph/graph-elements';
 import { CountPipe } from '../../shared/numbers';
+import { Term } from '../glossary/term';
 
 /** Neighbours to load: one relationship type towards one label, or everything when empty. */
 export interface ExpandFilter {
@@ -28,7 +29,7 @@ const HIDDEN_PROPERTIES = new Set(['id', 'name', 'component', 'community', 'page
  */
 @Component({
   selector: 'app-inspector',
-  imports: [CountPipe, MatTooltip, NgIcon, TranslocoDirective],
+  imports: [CountPipe, MatTooltip, NgIcon, Term, TranslocoDirective],
   templateUrl: './inspector.html',
   styleUrl: './inspector.scss',
 })

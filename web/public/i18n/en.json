@@ -31,6 +31,7 @@
     "home": "BioGraph Studio, new tab",
     "search": "Search or run a command",
     "navigation": "Views",
+    "glossary": "Glossary",
     "shortcuts": "Keyboard shortcuts",
     "settings": "Settings"
   },
@@ -64,6 +65,7 @@
     "darkTheme": "Switch to the dark theme",
     "settings": "Open settings",
     "shortcuts": "Show keyboard shortcuts",
+    "glossary": "Open the glossary",
     "failed": "Search is not available right now.",
     "typeMore": "Type at least two letters to search the graph.",
     "none": "Nothing matches \"{{query}}\".",
@@ -300,6 +302,71 @@
     "legend": "Legend",
     "directed": "directed relationship",
     "symmetric": "symmetric relationship"
+  },
+  "glossary": {
+    "title": "Glossary",
+    "search": "Search the glossary",
+    "none": "No term matches \"{{query}}\".",
+    "groups": {
+      "graph": "The graph",
+      "analysis": "Graph analysis",
+      "sources": "Sources",
+      "types": "Kinds of entities"
+    },
+    "terms": {
+      "entity": {
+        "term": "Entity",
+        "definition": "A node of the graph: one gene, compound, disease or other biomedical concept, with the identifier of its source resource."
+      },
+      "relationship": {
+        "term": "Relationship",
+        "definition": "A link between two entities, such as a compound that binds a gene. Each one has a type and comes from a source resource."
+      },
+      "kindOfLink": {
+        "term": "Kind of link",
+        "definition": "A type of relationship between two types of entities, such as Compound binds Gene. Hetionet has 24, also called metaedges."
+      },
+      "directed": {
+        "term": "Directed relationship",
+        "definition": "A relationship read one way, such as a compound that treats a disease. A symmetric one, such as two genes that interact, reads the same both ways."
+      },
+      "path": {
+        "term": "Path",
+        "definition": "A chain of relationships leading from one entity to another. A short path can suggest how two entities are related, but does not prove it."
+      },
+      "hop": {
+        "term": "Hop",
+        "definition": "One relationship along a path. A path of two hops goes through one entity in between."
+      },
+      "degree": {
+        "term": "Degree",
+        "definition": "The number of relationships of an entity. Entities with a very high degree, called hubs, link large parts of the graph."
+      },
+      "component": {
+        "term": "Connected network",
+        "definition": "A set of entities in which a chain of relationships leads from any one to every other. Also called a connected component."
+      },
+      "community": {
+        "term": "Community",
+        "definition": "A group of entities more linked to each other than to the rest of the graph, found here by the Louvain method."
+      },
+      "louvain": {
+        "term": "Louvain method",
+        "definition": "An algorithm that groups the nodes of a network into communities by maximising modularity, which compares the links inside each group with what chance would give."
+      },
+      "pagerank": {
+        "term": "PageRank",
+        "definition": "A score of centrality: an entity ranks high when it is linked to many entities that rank high themselves. It was first used to rank web pages."
+      },
+      "hetionet": {
+        "term": "Hetionet",
+        "definition": "A knowledge graph built in 2017 from 29 public biomedical resources, to predict new uses for existing drugs."
+      },
+      "geneOntology": {
+        "term": "Gene Ontology",
+        "definition": "A shared vocabulary that describes what gene products do: the biological processes they take part in, where in the cell they act and their molecular functions."
+      }
+    }
   },
   "explorer": {
     "canvas": "Graph canvas. Double-click a node to expand it, right-click for more actions.",

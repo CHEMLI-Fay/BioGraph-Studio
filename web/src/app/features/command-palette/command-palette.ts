@@ -26,7 +26,7 @@ export interface PaletteData {
 }
 
 /** What the shell should open once the palette has closed. */
-export type PaletteResult = 'settings' | 'shortcuts' | undefined;
+export type PaletteResult = 'settings' | 'shortcuts' | 'glossary' | undefined;
 
 export interface PaletteItem {
   group: 'recent' | 'views' | 'actions' | 'entities';
@@ -135,6 +135,12 @@ export class CommandPalette {
         icon: 'lucideKeyboard',
         hint: '?',
         run: () => 'shortcuts',
+      },
+      {
+        group: 'actions',
+        title: t('palette.glossary'),
+        icon: 'lucideBookOpen',
+        run: () => 'glossary',
       },
     ];
     return [

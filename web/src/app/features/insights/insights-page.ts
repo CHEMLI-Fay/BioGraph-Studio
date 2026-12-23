@@ -14,6 +14,7 @@ import { formatCount, formatShare } from '../../shared/charts/chart-format';
 import { ColumnChart, ColumnItem } from '../../shared/charts/column-chart';
 import { LegendEntry, StackRow, StackedBars } from '../../shared/charts/stacked-bars';
 import { EntityAvatar } from '../../shared/entity-avatar';
+import { Term } from '../glossary/term';
 
 /** Label families without the selected type: a recessive grey, so the selection stands out. */
 const MUTED = 'var(--border-strong)';
@@ -46,7 +47,16 @@ function latest<T>(resource: ResourceRef<T | undefined>) {
  */
 @Component({
   selector: 'app-insights-page',
-  imports: [BarList, ChartCard, ColumnChart, EntityAvatar, NgIcon, StackedBars, TranslocoDirective],
+  imports: [
+    BarList,
+    ChartCard,
+    ColumnChart,
+    EntityAvatar,
+    NgIcon,
+    StackedBars,
+    Term,
+    TranslocoDirective,
+  ],
   templateUrl: './insights-page.html',
   styleUrl: './insights-page.scss',
 })

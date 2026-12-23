@@ -31,6 +31,7 @@
     "home": "BioGraph Studio, nouvel onglet",
     "search": "Rechercher ou lancer une commande",
     "navigation": "Vues",
+    "glossary": "Glossaire",
     "shortcuts": "Raccourcis clavier",
     "settings": "Paramètres"
   },
@@ -64,6 +65,7 @@
     "darkTheme": "Passer au thème sombre",
     "settings": "Ouvrir les paramètres",
     "shortcuts": "Afficher les raccourcis clavier",
+    "glossary": "Ouvrir le glossaire",
     "failed": "La recherche est indisponible pour le moment.",
     "typeMore": "Saisissez au moins deux lettres pour chercher dans le graphe.",
     "none": "Aucun résultat pour « {{query}} ».",
@@ -300,6 +302,71 @@
     "legend": "Légende",
     "directed": "relation orientée",
     "symmetric": "relation symétrique"
+  },
+  "glossary": {
+    "title": "Glossaire",
+    "search": "Rechercher dans le glossaire",
+    "none": "Aucun terme ne correspond à « {{query}} ».",
+    "groups": {
+      "graph": "Le graphe",
+      "analysis": "Analyse du graphe",
+      "sources": "Sources",
+      "types": "Types d'entités"
+    },
+    "terms": {
+      "entity": {
+        "term": "Entité",
+        "definition": "Un nœud du graphe : un gène, un composé, une maladie ou un autre concept biomédical, avec l'identifiant de sa ressource source."
+      },
+      "relationship": {
+        "term": "Relation",
+        "definition": "Un lien entre deux entités, par exemple un composé qui se lie à un gène. Chaque relation a un type et provient d'une ressource source."
+      },
+      "kindOfLink": {
+        "term": "Type de lien",
+        "definition": "Un type de relation entre deux types d'entités, par exemple Composé se lie à Gène. Hetionet en compte 24, appelés metaedges en anglais."
+      },
+      "directed": {
+        "term": "Relation orientée",
+        "definition": "Une relation qui se lit dans un sens, par exemple un composé qui traite une maladie. Une relation symétrique, comme deux gènes qui interagissent, se lit de la même façon dans les deux sens."
+      },
+      "path": {
+        "term": "Chemin",
+        "definition": "Une chaîne de relations qui mène d'une entité à une autre. Un chemin court peut suggérer comment deux entités sont liées, sans le prouver."
+      },
+      "hop": {
+        "term": "Saut",
+        "definition": "Une relation le long d'un chemin. Un chemin de deux sauts passe par une entité intermédiaire."
+      },
+      "degree": {
+        "term": "Degré",
+        "definition": "Le nombre de relations d'une entité. Les entités de très haut degré, appelées pôles (hubs), relient de grandes parties du graphe."
+      },
+      "component": {
+        "term": "Réseau connexe",
+        "definition": "Un ensemble d'entités dans lequel une chaîne de relations mène de chacune à toutes les autres. On parle aussi de composante connexe."
+      },
+      "community": {
+        "term": "Communauté",
+        "definition": "Un groupe d'entités plus liées entre elles qu'au reste du graphe, trouvé ici par la méthode de Louvain."
+      },
+      "louvain": {
+        "term": "Méthode de Louvain",
+        "definition": "Un algorithme qui regroupe les nœuds d'un réseau en communautés en maximisant la modularité, qui compare les liens à l'intérieur de chaque groupe à ce que donnerait le hasard."
+      },
+      "pagerank": {
+        "term": "PageRank",
+        "definition": "Un score de centralité : une entité est bien classée quand elle est reliée à de nombreuses entités elles-mêmes bien classées. Il a d'abord servi à classer les pages web."
+      },
+      "hetionet": {
+        "term": "Hetionet",
+        "definition": "Un graphe de connaissances construit en 2017 à partir de 29 ressources biomédicales publiques, pour prédire de nouveaux usages de médicaments existants."
+      },
+      "geneOntology": {
+        "term": "Gene Ontology",
+        "definition": "Un vocabulaire partagé qui décrit ce que font les produits des gènes : les processus biologiques auxquels ils participent, l'endroit de la cellule où ils agissent et leurs fonctions moléculaires."
+      }
+    }
   },
   "explorer": {
     "canvas": "Canevas du graphe. Double-cliquez sur un nœud pour le déployer, clic droit pour plus d'actions.",

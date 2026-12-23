@@ -45,7 +45,9 @@
       @if (degree(); as view) {
         <section class="insight rise" style="--i: 2" [class.busy]="refreshing()">
           <div class="text">
-            <p class="eyebrow">{{ t('insights.degree.eyebrow') }}</p>
+            <p class="eyebrow">
+              <app-term key="degree">{{ t('insights.degree.eyebrow') }}</app-term>
+            </p>
             <h2>{{ view.headline }}</h2>
             <p class="note">{{ t('insights.degree.note') }}</p>
           </div>
@@ -62,7 +64,9 @@
       @if (reach(); as view) {
         <section class="insight rise" style="--i: 3" [class.busy]="refreshing()">
           <div class="text">
-            <p class="eyebrow">{{ t('insights.reach.eyebrow') }}</p>
+            <p class="eyebrow">
+              <app-term key="component">{{ t('insights.reach.eyebrow') }}</app-term>
+            </p>
             <h2>{{ view.headline }}</h2>
             <p class="note">{{ t('insights.reach.note') }}</p>
           </div>
@@ -79,7 +83,9 @@
       @if (links(); as view) {
         <section class="insight rise" style="--i: 4">
           <div class="text">
-            <p class="eyebrow">{{ t('insights.links.eyebrow') }}</p>
+            <p class="eyebrow">
+              <app-term key="kindOfLink">{{ t('insights.links.eyebrow') }}</app-term>
+            </p>
             <h2>{{ view.headline }}</h2>
             <p class="note">{{ view.note }}</p>
           </div>
@@ -92,7 +98,9 @@
       @if (groups(); as view) {
         <section class="insight rise" style="--i: 5">
           <div class="text">
-            <p class="eyebrow">{{ t('insights.groups.eyebrow') }}</p>
+            <p class="eyebrow">
+              <app-term key="community">{{ t('insights.groups.eyebrow') }}</app-term>
+            </p>
             <h2>{{ view.headline }}</h2>
             <p class="note">{{ view.note }}</p>
           </div>

@@ -1,6 +1,11 @@
 <div class="frame" *transloco="let t">
   <header class="titlebar">
-    <button class="brand" type="button" [attr.aria-label]="t('shell.home')" (click)="workspace.newTab()">
+    <button
+      class="brand"
+      type="button"
+      [attr.aria-label]="t('shell.home')"
+      (click)="workspace.newTab()"
+    >
       <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
         <defs>
           <linearGradient id="logo-gradient" x1="0" y1="0" x2="1" y2="1">
@@ -27,7 +32,12 @@
 
     <app-tab-strip class="tabs" />
 
-    <button class="search-trigger" type="button" aria-keyshortcuts="Control+K" (click)="shell.openPalette()">
+    <button
+      class="search-trigger"
+      type="button"
+      aria-keyshortcuts="Control+K"
+      (click)="shell.openPalette()"
+    >
       <ng-icon name="lucideSearch" />
       <span class="search-text">{{ t('shell.search') }}</span>
       <kbd>Ctrl K</kbd>
@@ -55,6 +65,16 @@
       </button>
     }
     <span class="rail-spacer"></span>
+    <button
+      class="rail-item compact"
+      type="button"
+      [attr.aria-label]="t('shell.glossary')"
+      [matTooltip]="t('shell.glossary')"
+      matTooltipPosition="right"
+      (click)="glossary.show()"
+    >
+      <span class="rail-icon"><ng-icon name="lucideBookOpen" size="19" /></span>
+    </button>
     <button
       class="rail-item compact"
       type="button"

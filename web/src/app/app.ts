@@ -9,6 +9,7 @@ import { NgIcon } from '@ng-icons/core';
 import { NAV_ITEMS, NavItem } from './core/navigation';
 import { Preferences } from './core/preferences';
 import { Workspace } from './core/workspace';
+import { Glossary } from './features/glossary/glossary';
 import { setNumberLocale } from './shared/numbers';
 import { AccountMenu } from './shell/account-menu';
 import { Shell } from './shell/shell';
@@ -36,6 +37,7 @@ function isTyping(target: EventTarget | null): boolean {
 export class App {
   protected readonly workspace = inject(Workspace);
   protected readonly shell = inject(Shell);
+  protected readonly glossary = inject(Glossary);
   private readonly transloco = inject(TranslocoService);
 
   protected readonly nav = NAV_ITEMS;

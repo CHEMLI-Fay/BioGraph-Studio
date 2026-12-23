@@ -47,7 +47,9 @@
         <dd>{{ inView() | count }}</dd>
       </div>
       <div>
-        <dt>{{ t('pagerank') }}</dt>
+        <dt>
+          <app-term key="pagerank">{{ t('pagerank') }}</app-term>
+        </dt>
         <dd>
           @if (pagerank(); as score) {
             {{ score | count: 1 }}

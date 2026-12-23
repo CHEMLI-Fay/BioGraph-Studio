@@ -12,6 +12,7 @@ import { EntityRef, MetaedgeCount } from '../../core/models';
 import { Workspace } from '../../core/workspace';
 import { CountPipe } from '../../shared/numbers';
 import { dismiss } from '../../shared/overlay';
+import { Term } from '../glossary/term';
 
 export interface TypeSheetData {
   label: string;
@@ -25,7 +26,7 @@ export interface TypeSheetData {
  */
 @Component({
   selector: 'app-type-sheet',
-  imports: [CountPipe, NgIcon, TranslocoDirective],
+  imports: [CountPipe, NgIcon, Term, TranslocoDirective],
   templateUrl: './type-sheet.html',
   styleUrl: './type-sheet.scss',
 })

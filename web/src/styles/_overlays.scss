@@ -193,3 +193,8 @@
   text-align: left;
   white-space: pre-line;
 }
+
+.term-tooltip .mdc-tooltip__surface {
+  max-width: 300px;
+  text-align: left;
+}

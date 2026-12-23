@@ -2,12 +2,13 @@ import { Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { LABEL_STYLES } from '../../core/labels';
+import { Term } from '../../features/glossary/term';
 import { ShapeIcon } from './shape-icon';
 
 /** Shapes and colours of the labels present in a graph view, and what the arrows mean. */
 @Component({
   selector: 'app-graph-legend',
-  imports: [ShapeIcon, TranslocoPipe],
+  imports: [ShapeIcon, Term, TranslocoPipe],
   template: `
     <h3>{{ 'graph.legend' | transloco }}</h3>
     <ul>
@@ -17,8 +18,14 @@ import { ShapeIcon } from './shape-icon';
           {{ 'types.' + entry.label + '.title' | transloco }}
         </li>
       }
-      <li><span class="arrow" aria-hidden="true">→</span> {{ 'graph.directed' | transloco }}</li>
-      <li><span class="arrow" aria-hidden="true">—</span> {{ 'graph.symmetric' | transloco }}</li>
+      <li>
+        <span class="arrow" aria-hidden="true">→</span>
+        <app-term key="directed">{{ 'graph.directed' | transloco }}</app-term>
+      </li>
+      <li>
+        <span class="arrow" aria-hidden="true">—</span>
+        <app-term key="directed">{{ 'graph.symmetric' | transloco }}</app-term>
+      </li>
     </ul>
   `,
   styles: `
