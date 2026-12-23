@@ -2,10 +2,13 @@
 
 A tool answers the model with compact text that writes each entity as `name [[Label:id]]`.
 The model cites entities in that form, and passes them to the next tool call as `Label:id`:
-copying one reference is less error-prone than filling a label and an id separately. The
-API's JSON travels with the text as the artifact of the tool message, for the interface.
+copying one reference is less error-prone than filling a label and an id separately.
+
+The subgraph a call returned, its entities and the relationships between them, travels with
+the text as the artifact of the tool message: the model does not see it, the interface draws it.
 """
 
+from collections.abc import Iterable
 from typing import Annotated, Any, Literal
 
 from langchain_core.tools import BaseTool, tool
@@ -24,8 +27,12 @@ HIDDEN_RELATIONSHIP_PROPERTIES = frozenset(
 )
 
 
+def key(entity: dict[str, Any]) -> str:
+    return f"{entity['label']}:{entity['id']}"
+
+
 def cite(entity: dict[str, Any]) -> str:
-    return f"{entity['name']} [[{entity['label']}:{entity['id']}]]"
+    return f"{entity['name']} [[{key(entity)}]]"
 
 
 def split_reference(reference: str) -> tuple[str, str]:
@@ -39,6 +46,26 @@ def split_reference(reference: str) -> tuple[str, str]:
 def arrow(rel_type: str, direction: str) -> str:
     start, end = ARROWS[direction]
     return f"{start}{rel_type}{end}"
+
+
+def relationship(
+    start: dict[str, Any], rel_type: str, direction: str, end: dict[str, Any]
+) -> dict[str, str]:
+    """A relationship read from start, stored the other way round when direction is in."""
+    source, target = (end, start) if direction == "in" else (start, end)
+    return {"source": key(source), "target": key(target), "type": rel_type}
+
+
+def subgraph(
+    entities: Iterable[dict[str, Any]], relationships: Iterable[dict[str, str]] = ()
+) -> dict[str, list]:
+    """The artifact of a tool call: entities and relationships, each listed once."""
+    nodes = {
+        key(entity): {"label": entity["label"], "id": entity["id"], "name": entity["name"]}
+        for entity in entities
+    }
+    edges = {(edge["source"], edge["type"], edge["target"]): edge for edge in relationships}
+    return {"nodes": list(nodes.values()), "edges": list(edges.values())}
 
 
 def render_properties(properties: dict[str, Any], hidden: frozenset[str]) -> str:
@@ -68,7 +95,7 @@ def describe_schema(schema: dict[str, Any]) -> str:
 
 def create_tools(api: GraphApi) -> list[BaseTool]:
     @tool(response_format="content_and_artifact", parse_docstring=True)
-    def search_entities(query: str, label: Label | None = None) -> tuple[str, list]:
+    def search_entities(query: str, label: Label | None = None) -> tuple[str, dict]:
         """Find entities by name, best matches first. Use it to get the id of every entity
         a question names. Names in the graph are in English.
 
@@ -78,8 +105,8 @@ def create_tools(api: GraphApi) -> list[BaseTool]:
         """
         hits = api.search(query, label, SEARCH_LIMIT)
         if not hits:
-            return f"No entity name matches {query!r}.", hits
-        return "\n".join(cite(hit) for hit in hits), hits
+            return f"No entity name matches {query!r}.", subgraph([])
+        return "\n".join(cite(hit) for hit in hits), subgraph(hits)
 
     @tool(response_format="content_and_artifact", parse_docstring=True)
     def get_entity(entity: str) -> tuple[str, dict]:
@@ -97,7 +124,7 @@ def create_tools(api: GraphApi) -> list[BaseTool]:
             f"{arrow(row['type'], row['direction'])} {row['neighbor_label']}: {row['count']}"
             for row in found["relationships"]
         ]
-        return "\n".join(lines), found
+        return "\n".join(lines), subgraph([found])
 
     @tool(response_format="content_and_artifact", parse_docstring=True)
     def get_neighbors(
@@ -128,22 +155,32 @@ def create_tools(api: GraphApi) -> list[BaseTool]:
             neighbor_label=neighbor_label,
             limit=limit,
         )
-        start, items = f"[[{label}:{entity_id}]]", page["items"]
+        # The page does not name the entity itself: the interface knows it from other calls.
+        start, items = {"label": label, "id": entity_id, "name": None}, page["items"]
+        found = subgraph(
+            [start, *(item["entity"] for item in items)],
+            (
+                relationship(start, item["relationship_type"], item["direction"], item["entity"])
+                for item in items
+            ),
+        )
         if not items:
-            return f"{start} has no neighbour matching these filters.", page
-        lines = [f"{start} has {page['total']} matching neighbours; the first {len(items)}:"]
+            return f"[[{key(start)}]] has no neighbour matching these filters.", found
+        lines = [
+            f"[[{key(start)}]] has {page['total']} matching neighbours; the first {len(items)}:"
+        ]
         for item in items:
             line = f"{arrow(item['relationship_type'], item['direction'])} {cite(item['entity'])}"
             details = render_properties(
                 item["relationship_properties"], HIDDEN_RELATIONSHIP_PROPERTIES
             )
             lines.append(f"{line} ({details})" if details else line)
-        return "\n".join(lines), page
+        return "\n".join(lines), found
 
     @tool(response_format="content_and_artifact", parse_docstring=True)
     def find_paths(
         source: str, target: str, max_hops: Annotated[int, Field(ge=1, le=4)] = 3
-    ) -> tuple[str, list]:
+    ) -> tuple[str, dict]:
         """Shortest paths between two entities: only the paths of the shortest length
         found are returned. Use it to explain how two entities are connected.
 
@@ -164,19 +201,22 @@ def create_tools(api: GraphApi) -> list[BaseTool]:
             limit=PATH_LIMIT,
         )
         if not paths:
-            return f"No path of at most {max_hops} relationships links them.", paths
+            return f"No path of at most {max_hops} relationships links them.", subgraph([])
         lines = [f"Shortest paths, {paths[0]['length']} relationships long:"]
+        edges = []
         for path in paths:
-            steps = [cite(path["nodes"][0])]
-            for step, node in zip(path["relationships"], path["nodes"][1:], strict=True):
-                steps.append(f"{arrow(step['type'], step['direction'])} {cite(node)}")
+            nodes = path["nodes"]
+            steps = [cite(nodes[0])]
+            for start, step, end in zip(nodes, path["relationships"], nodes[1:], strict=False):
+                steps.append(f"{arrow(step['type'], step['direction'])} {cite(end)}")
+                edges.append(relationship(start, step["type"], step["direction"], end))
             lines.append(" ".join(steps))
-        return "\n".join(lines), paths
+        return "\n".join(lines), subgraph((node for path in paths for node in path["nodes"]), edges)
 
     @tool(response_format="content_and_artifact", parse_docstring=True)
     def rank_entities(
         label: Label | None = None, limit: Annotated[int, Field(ge=1, le=50)] = 10
-    ) -> tuple[str, list]:
+    ) -> tuple[str, dict]:
         """The most central entities of the graph by PageRank, overall or for one label.
 
         Args:
@@ -184,6 +224,7 @@ def create_tools(api: GraphApi) -> list[BaseTool]:
             limit: How many entities to list.
         """
         ranked = api.rankings(label, limit)
-        return "\n".join(f"{cite(row)} PageRank {row['score']:.3g}" for row in ranked), ranked
+        text = "\n".join(f"{cite(row)} PageRank {row['score']:.3g}" for row in ranked)
+        return text, subgraph(ranked)
 
     return [search_entities, get_entity, get_neighbors, find_paths, rank_entities]

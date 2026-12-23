@@ -36,10 +36,15 @@ def main(argv: list[str] | None = None) -> int:
     analyze = commands.add_parser("analyze", help="run graph algorithms and store the results")
     analyze.set_defaults(run=run_analyze)
 
-    serve = commands.add_parser("serve", help="run the HTTP API")
-    serve.add_argument("--host", default="127.0.0.1", help="interface (default: 127.0.0.1)")
-    serve.add_argument("--port", type=int, default=8000, help="port (default: 8000)")
-    serve.add_argument("--reload", action="store_true", help="restart on code changes")
+    for name, help_text, port, factory in (
+        ("serve", "run the HTTP API", 8000, "biograph.api.app:create_app"),
+        ("serve-agent", "run the assistant service", 8001, "biograph.agent.service:create_app"),
+    ):
+        serve = commands.add_parser(name, help=help_text)
+        serve.add_argument("--host", default="127.0.0.1", help="interface (default: 127.0.0.1)")
+        serve.add_argument("--port", type=int, default=port, help=f"port (default: {port})")
+        serve.add_argument("--reload", action="store_true", help="restart on code changes")
+        serve.set_defaults(factory=factory)
 
     commands.add_parser(
         "check-llm", help="send one request to the language model and find its trace"
@@ -51,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "ingest" and args.batch_size < 1:
         parser.error("--batch-size must be a positive integer")
-    if args.command == "serve":
+    if args.command in ("serve", "serve-agent"):
         return run_serve(args)
     if args.command == "check-llm":
         configure_logging()
@@ -77,7 +82,7 @@ def run_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
     uvicorn.run(
-        "biograph.api.app:create_app",
+        args.factory,
         factory=True,
         host=args.host,
         port=args.port,
@@ -135,25 +140,16 @@ def run_ask(question: str) -> int:
     from langchain_core.messages import AIMessage, ToolMessage
     from langsmith import tracing_context
 
-    from biograph.agent.assistant import create_assistant
-    from biograph.agent.graph_api import GraphApi, GraphApiError, ServiceAccountError
+    from biograph.agent.assistant import build_assistant
+    from biograph.agent.graph_api import GraphApiError, ServiceAccountError
     from biograph.llm.check import find_trace
-    from biograph.llm.models import ModelNotConfigured, create_chat_model
+    from biograph.llm.models import ModelNotConfigured
     from biograph.llm.tracing import create_client
 
     # Answers hold Greek letters and other characters a Windows locale encoding cannot write.
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
     settings = get_settings()
-    try:
-        model = create_chat_model(settings)
-        fallback = None
-        if settings.llm_fallback_model:
-            fallback = create_chat_model(settings, settings.llm_fallback_model)
-        api = GraphApi.from_settings(settings)
-    except (ModelNotConfigured, ServiceAccountError) as error:
-        logger.error("%s", error)
-        return 1
     client = create_client(settings)
     run_id = uuid4()
 
@@ -163,9 +159,9 @@ def run_ask(question: str) -> int:
     tracing = tracing_context(
         enabled=client is not None, client=client, project_name=settings.langsmith_project
     )
-    with api, tracing:
-        try:
-            assistant = create_assistant(api, model, fallback, settings.agent_max_model_calls)
+    try:
+        assistant = build_assistant(settings)
+        with tracing:
             updates = assistant.stream(
                 {"messages": [("user", question)]},
                 config={"run_id": run_id},
@@ -182,21 +178,21 @@ def run_ask(question: str) -> int:
                                 logger.info("Tool %s(%s)", call["name"], arguments)
                         elif isinstance(message, ToolMessage) and message.status == "error":
                             logger.warning("%s", message.text)
-        except ModelCallLimitExceededError:
-            logger.error(
-                "No answer within %d model calls: ask a narrower question",
-                settings.agent_max_model_calls,
-            )
-            return 1
-        except (ServiceAccountError, GraphApiError) as error:
-            logger.error("%s", error)
-            return 1
-        except httpx2.TransportError as error:
-            logger.error("Cannot reach %s: %s", error.request.url, error)
-            return 1
-        except Exception as error:  # whatever the provider raised: reporting it is the point
-            logger.error("The assistant failed: %s: %s", type(error).__name__, error)
-            return 1
+    except (ModelNotConfigured, ServiceAccountError, GraphApiError) as error:
+        logger.error("%s", error)
+        return 1
+    except ModelCallLimitExceededError:
+        logger.error(
+            "No answer within %d model calls: ask a narrower question",
+            settings.agent_max_model_calls,
+        )
+        return 1
+    except httpx2.TransportError as error:
+        logger.error("Cannot reach %s: %s", error.request.url, error)
+        return 1
+    except Exception as error:  # whatever the provider raised: reporting it is the point
+        logger.error("The assistant failed: %s: %s", type(error).__name__, error)
+        return 1
     if answer is None:
         logger.error("The model ended without an answer")
         return 1

@@ -14,6 +14,8 @@ def connect(settings: Settings) -> Driver:
     The driver is returned already connected so a caller can use it as a context
     manager and fail early, rather than on the first query.
     """
+    if settings.neo4j_password is None:
+        raise RuntimeError("Set NEO4J_PASSWORD in .env")
     driver = GraphDatabase.driver(
         settings.neo4j_uri,
         auth=(settings.neo4j_user, settings.neo4j_password.get_secret_value()),

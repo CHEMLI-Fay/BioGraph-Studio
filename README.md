@@ -185,7 +185,7 @@ Verified against the Gemini API free tier: `biograph check-llm` returned the exp
 
 ## Graph assistant
 
-`biograph ask` puts a question to an agent that reads the graph with tools and answers in the language of the question, citing every entity it names. This is the first part of phase 8; streamed answers in the web application come next.
+`biograph ask` puts a question to an agent that reads the graph with tools and answers in the language of the question, citing every entity it names. The same agent serves the web application through the assistant service described below.
 
 ```text
 $ uv run biograph ask "Which diseases does metformin treat, and which genes does it bind most?"
@@ -222,7 +222,7 @@ Design decisions:
 
 - **Through the API, as a service account.** The tools call the API with a client credentials token of `biograph-agent`, which carries only the `viewer` role: the agent gets the same input validation, the same query time limit and the same read-only access as a person, and never reaches Neo4j. The token is reused until 30 seconds before it expires, and requested again once if the API rejects it.
 - **One reference format for calling and citing.** Tools write each entity as `name [[Label:id]]`; the model passes `Label:id` to the next tool and cites entities in its answer in the same form, which the interface can turn into links. A first version took the label and the id as two arguments, and the model kept giving the label of the neighbours it was looking for: in one run it spent its six calls retrying `get_neighbors` for metformin with the label `Gene`. Copying one reference removed that failure.
-- **Compact tool output.** Results are plain text, one entity per line; licences, provenance fields, InChI strings and analysis ids are left out. The API's JSON travels with the text as the artifact of the tool message, outside the model's context, for the interface to draw the subgraph.
+- **Compact tool output.** Results are plain text, one entity per line; licences, provenance fields, InChI strings and analysis ids are left out. The subgraph a call returned, its entities and the relationships between them, travels with the text as the artifact of the tool message: outside the model's context, ready for the interface to draw.
 - **The schema in the prompt.** Labels and relationship patterns, with their counts, are read from `GET /api/schema` once when the agent is built and written into the system prompt, so no model call is spent discovering them.
 - **Bounded for the free tier.** Every model call counts against the provider's quota: a question gets at most `AGENT_MAX_MODEL_CALLS` of them, then fails with a message. When the model fails (saturated, or its quota spent), `LLM_FALLBACK_MODEL` takes over the call; on the Gemini free tier each model has its own quota. The prompt asks for independent tool calls in the same turn, as in the two neighbour lookups above.
 - **Errors the model can fix, and the others.** When the API rejects a call (unknown id, invalid filter, query too long), its reason goes back to the model as an error tool message, and the model corrects the call. A refused token or an unreachable API ends the run with a message, instead of letting the model retry in vain.
@@ -230,11 +230,42 @@ Design decisions:
 
 Verified against the running stack and the Gemini API free tier: the question above (3 model calls, 22 s); a question in French on how metformin relates to Alzheimer's disease, answered in French from a shortest path through the gene ND1 (4 model calls, 20 s); with the primary model replaced by an unknown name, the fallback model answered; a wrong client secret and an unreachable API each stop the run with a message. Every run reached LangSmith with the prompt name and version. Unit tests cover the token handling, the API errors, the tool output and the agent loop offline, with a simulated Keycloak and API and a scripted model.
 
-Limits: the answers come from a small free model, which can still describe an entity from its own knowledge despite the prompt, for instance calling a gene a transporter when no tool said so. The command answers one question at a time, without memory of the previous ones.
+Limits: the answers come from a small free model, which can still describe an entity from its own knowledge despite the prompt, for instance calling a gene a transporter when no tool said so. The command answers one question at a time, without memory of the previous ones; conversations go through the service.
+
+### Assistant service
+
+`biograph serve-agent` serves the agent over HTTP for the web application. In Docker Compose it runs as the `agent` container, built from the API image with another command, and nginx forwards `/agent/` to it. Every endpoint requires a token granting `viewer`, like the API.
+
+| Endpoint | Role |
+|---|---|
+| `POST /agent/conversations/{id}/messages` | Ask a question in a conversation; the answer streams as server-sent events |
+| `GET /agent/conversations/{id}` | The questions, answers and subgraphs of a conversation, to show it again after a reload |
+| `DELETE /agent/conversations/{id}` | Forget a conversation |
+
+The conversation id is a UUID chosen by the client. The stream carries these events, as JSON:
+
+| Event | When | Data |
+|---|---|---|
+| `tool` | The model calls a tool | Call id, tool name, arguments |
+| `result` | The tool has answered | Call id, `success` or `error`, the subgraph it returned |
+| `token` | The answer is being written | The next piece of text |
+| `done` | The turn is over | The whole answer, the model that wrote it, the number of model calls |
+| `error` | The turn failed | `limit` when the model calls ran out, `unavailable` otherwise |
+
+Design decisions:
+
+- **A container of its own, holding only its secrets.** The agent container receives the model key, the LangSmith key and the service account secret, but not the Neo4j password; the API container receives the Neo4j password and none of the others. A slow or saturated model never holds a worker of the API.
+- **Server-sent events over a POST.** A turn produces a sequence of events in one direction, which is what server-sent events are for; WebSockets would add a second protocol for nothing. The question goes in the body of a POST, so the token stays in the `Authorization` header instead of an `EventSource` URL. nginx passes each event on at once (`proxy_buffering off`) and allows a turn five minutes.
+- **One thread per person and conversation.** A LangGraph checkpointer keeps the messages of each conversation, so a follow-up question such as "and which genes does it bind?" is understood without searching again. The thread id starts with the subject of the caller's token: the same conversation id gives another, empty conversation to anyone else.
+- **Bounded conversations.** When a conversation grows past about 12,000 tokens, the results of older tool calls are replaced by a placeholder, while the answers that cited them stay; the last five results are always kept. Each turn is still bounded by `AGENT_MAX_MODEL_CALLS`.
+- **Errors without details.** The stream reports only `limit` or `unavailable`; the cause (quota, unreachable API, missing key) goes to the service log. A failed turn can leave tool calls without results, which the model rejects in the next turn, so the conversation is forgotten and starts over.
+- **Kept in memory.** Conversations live in the service's memory and a restart clears them. The curation assistant of phase 12 needs durable runs that wait for a human approval; the checkpointer moves to PostgreSQL then.
+
+Verified against the running stack: a two-turn conversation streamed its events as they happened (first tool call after 8 s, answer text from 14 s), the second question was answered from the conversation in 2 model calls instead of 3, the conversation came back with its subgraphs, then was forgotten; a request without a token got 401; the same conversation went through nginx with the events still arriving one by one; each turn reached LangSmith under its conversation thread, at 4,500 to 5,800 tokens per turn. Unit tests cover the event stream, the per-person threads, the roles, the input validation and the failure paths offline.
 
 ## Architecture
 
-Neo4j, the import, the graph algorithms, the read API, Keycloak, the web application, the language model setup and the graph assistant (command line) exist today; the other components are planned.
+Neo4j, the import, the graph algorithms, the read API, Keycloak, the web application, the language model setup and the graph assistant with its service exist today; the other components are planned.
 
 ```mermaid
 flowchart LR
@@ -388,6 +419,8 @@ Ask the graph assistant a question. It needs the `app` profile running (or Keycl
 uv run biograph ask "Which genes does metformin bind?"
 ```
 
+With the `app` profile running, the assistant service answers at <http://127.0.0.1:8001/docs> and, through nginx, under `/agent/`. To run it from source instead, stop the `agent` container and start `uv run biograph serve-agent`.
+
 Run the backend tests and the linter. Integration tests start a throwaway Neo4j container through Testcontainers, so they need Docker; the second command runs only the tests that do not:
 
 ```powershell
@@ -400,7 +433,7 @@ Stop everything with `docker compose --profile app stop`, which frees the memory
 
 ### Memory
 
-The stack is sized for a machine with 8 GB of RAM. By default Neo4j runs with 512 MB of heap and 256 MB of page cache, enough to serve reads; `NEO4J_HEAP` and `NEO4J_PAGECACHE` raise them, and the import and `biograph analyze` need `NEO4J_HEAP=1G`. Keycloak is capped at 384 MB of heap within a 768 MB container limit. Measured with the `app` profile running: Neo4j 1.3 GB (the JVM adds about 400 MB of native memory to heap and page cache), Keycloak 470 MB, the API 110 MB and nginx 15 MB, about 1.9 GB in total. On Windows, Docker runs inside a WSL virtual machine whose own limit is set in `%USERPROFILE%\.wslconfig`, not by Compose:
+The stack is sized for a machine with 8 GB of RAM. By default Neo4j runs with 512 MB of heap and 256 MB of page cache, enough to serve reads; `NEO4J_HEAP` and `NEO4J_PAGECACHE` raise them, and the import and `biograph analyze` need `NEO4J_HEAP=1G`. Keycloak is capped at 384 MB of heap within a 768 MB container limit. Measured with the `app` profile running: Neo4j 1.0 to 1.3 GB (the JVM adds about 400 MB of native memory to heap and page cache), Keycloak 380 to 470 MB, the assistant service 165 to 175 MB, the API 80 to 110 MB and nginx 15 MB, about 2 GB in total. On Windows, Docker runs inside a WSL virtual machine whose own limit is set in `%USERPROFILE%\.wslconfig`, not by Compose:
 
 ```ini
 [wsl2]

@@ -20,7 +20,8 @@ class Settings(BaseSettings):
 
     neo4j_uri: str = "bolt://localhost:7687"
     neo4j_user: str = "neo4j"
-    neo4j_password: SecretStr
+    # Needed by the commands and services that open Neo4j, not by the assistant service.
+    neo4j_password: SecretStr | None = None
     neo4j_database: str = "neo4j"
     # Upper bound for any query the API runs: a path search through a hub can
     # otherwise expand millions of walks and hold the database.

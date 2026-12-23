@@ -1,0 +1,243 @@
+"""HTTP service of the graph assistant, run with `biograph serve-agent`.
+
+The web application posts a question to a conversation and reads the answer as server-sent
+events while it is being written: each tool call when the model makes it, the subgraph the
+call returned, the text of the answer as it streams, then a final event.
+
+Conversations are kept in the service's memory by a LangGraph checkpointer, one thread per
+person and conversation: the thread id starts with the subject of the caller's token, so
+nobody can read or continue another person's conversation. A restart clears them.
+"""
+
+import json
+import logging
+import time
+from collections.abc import Callable, Iterator
+from typing import Annotated, Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, FastAPI, Response
+from fastapi.responses import StreamingResponse
+from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
+from langchain_core.messages import (
+    AIMessage,
+    AIMessageChunk,
+    BaseMessage,
+    HumanMessage,
+    ToolMessage,
+)
+from langchain_core.runnables import Runnable, RunnableConfig
+from langchain_core.tracers.langchain import LangChainTracer
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.checkpoint.memory import InMemorySaver
+from pydantic import BaseModel, Field
+
+from biograph.agent.assistant import build_assistant
+from biograph.api.auth import Role, TokenVerifier, require_role
+from biograph.api.models import Principal
+from biograph.config import Settings, get_settings
+from biograph.llm.tracing import create_client
+
+logger = logging.getLogger("biograph.agent")
+
+AssistantBuilder = Callable[[BaseCheckpointSaver], Runnable]
+Caller = Annotated[Principal, Depends(require_role(Role.VIEWER))]
+# Proxies must pass each event on at once instead of buffering the response.
+STREAM_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+
+
+class Question(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class GraphNode(BaseModel):
+    label: str
+    id: str
+    name: str | None
+
+
+class GraphEdge(BaseModel):
+    source: str = Field(description="Label:id of the start node")
+    target: str = Field(description="Label:id of the end node")
+    type: str
+
+
+class Subgraph(BaseModel):
+    nodes: list[GraphNode]
+    edges: list[GraphEdge]
+
+
+class Turn(BaseModel):
+    """A question, its answer and the entities and relationships its tool calls returned."""
+
+    question: str
+    answer: str | None
+    graph: Subgraph
+
+
+def create_app(
+    settings: Settings | None = None,
+    verifier: TokenVerifier | None = None,
+    builder: AssistantBuilder | None = None,
+) -> FastAPI:
+    settings = settings or get_settings()
+    verifier = verifier or TokenVerifier.from_jwks(
+        settings.auth_issuer, settings.auth_audience, settings.jwks_url
+    )
+    builder = builder or (lambda checkpointer: build_assistant(settings, checkpointer))
+    checkpointer = InMemorySaver()
+    client = create_client(settings)
+    app = FastAPI(
+        title="BioGraph Studio assistant",
+        version="0.1.0",
+        summary="Questions about the knowledge graph, answered by an agent with graph tools.",
+    )
+    app.state.verifier = verifier
+    # Built on first use, not at startup: building reads the schema from the API.
+    app.state.assistant = None
+
+    def assistant() -> Runnable:
+        if app.state.assistant is None:
+            app.state.assistant = builder(checkpointer)
+        return app.state.assistant
+
+    def thread(caller: Principal, conversation_id: UUID) -> RunnableConfig:
+        thread_id = f"{caller.subject}:{conversation_id}"
+        config: RunnableConfig = {"configurable": {"thread_id": thread_id}}
+        # The tracer goes in the run configuration rather than through tracing_context,
+        # whose context variables do not follow a generator iterated from a thread pool.
+        if client is not None:
+            config["callbacks"] = [
+                LangChainTracer(client=client, project_name=settings.langsmith_project)
+            ]
+        return config
+
+    router = APIRouter(prefix="/agent")
+
+    @router.post(
+        "/conversations/{conversation_id}/messages",
+        summary="Ask a question; the answer streams as server-sent events",
+        response_class=StreamingResponse,
+    )
+    def ask(conversation_id: UUID, question: Question, caller: Caller) -> StreamingResponse:
+        config = thread(caller, conversation_id)
+
+        def forget() -> None:
+            # A failed turn can leave tool calls without results, which the model rejects
+            # in the next turn: the conversation starts over instead.
+            checkpointer.delete_thread(config["configurable"]["thread_id"])
+
+        events = stream_answer(assistant, config, question.text, forget)
+        return StreamingResponse(events, media_type="text/event-stream", headers=STREAM_HEADERS)
+
+    @router.get(
+        "/conversations/{conversation_id}",
+        response_model=list[Turn],
+        summary="The questions and answers of a conversation",
+    )
+    def conversation(conversation_id: UUID, caller: Caller) -> list[Turn]:
+        saved = checkpointer.get_tuple(thread(caller, conversation_id))
+        return turns(saved.checkpoint["channel_values"]["messages"] if saved else [])
+
+    @router.delete(
+        "/conversations/{conversation_id}", status_code=204, summary="Forget a conversation"
+    )
+    def forget_conversation(conversation_id: UUID, caller: Caller) -> Response:
+        checkpointer.delete_thread(thread(caller, conversation_id)["configurable"]["thread_id"])
+        return Response(status_code=204)
+
+    app.include_router(router)
+
+    @app.get("/health", tags=["health"])
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app
+
+
+def stream_answer(
+    assistant: Callable[[], Runnable],
+    config: RunnableConfig,
+    question: str,
+    on_failure: Callable[[], None],
+) -> Iterator[str]:
+    """Run one turn of the conversation and translate it into server-sent events.
+
+    Events: tool (a call starts), result (its subgraph), token (a piece of the answer),
+    then done (the whole answer) or error (limit: no answer within the model calls,
+    unavailable: the model, the API or the configuration failed).
+    """
+    start, model_calls, answer = time.perf_counter(), 0, None
+    try:
+        chunks = assistant().stream(
+            {"messages": [("user", question)]}, config, stream_mode=["messages", "updates"]
+        )
+        for mode, chunk in chunks:
+            if mode == "messages":
+                message, _ = chunk
+                if isinstance(message, AIMessageChunk) and message.text:
+                    yield event("token", text=message.text)
+                continue
+            for update in chunk.values():
+                for message in (update or {}).get("messages", []):
+                    if isinstance(message, AIMessage):
+                        model_calls += 1
+                        answer = None if message.tool_calls else message
+                        for call in message.tool_calls:
+                            yield event("tool", id=call["id"], name=call["name"], args=call["args"])
+                    elif isinstance(message, ToolMessage):
+                        yield event(
+                            "result",
+                            id=message.tool_call_id,
+                            status=message.status,
+                            graph=message.artifact,
+                        )
+    except ModelCallLimitExceededError:
+        yield event("error", code="limit")
+        return
+    except Exception:  # the model, the API or the configuration: logged here, not shown
+        logger.exception("The assistant failed")
+        on_failure()
+        yield event("error", code="unavailable")
+        return
+    if answer is None:
+        on_failure()
+        yield event("error", code="unavailable")
+        return
+    seconds = time.perf_counter() - start
+    model = answer.response_metadata.get("model_name")
+    logger.info("Answer from %s in %.1fs, after %d model calls", model, seconds, model_calls)
+    yield event("done", answer=answer.text, model=model, model_calls=model_calls)
+
+
+def event(kind: str, /, **data: Any) -> str:
+    return f"event: {kind}\ndata: {json.dumps(data)}\n\n"
+
+
+def turns(messages: list[BaseMessage]) -> list[Turn]:
+    """A conversation as questions and answers, each with the subgraph of its tool calls."""
+    result: list[dict[str, Any]] = []
+    for message in messages:
+        if isinstance(message, HumanMessage):
+            result.append({"question": message.text, "answer": None, "nodes": {}, "edges": {}})
+        elif not result:
+            continue
+        elif isinstance(message, ToolMessage) and message.artifact:
+            nodes, edges = result[-1]["nodes"], result[-1]["edges"]
+            for node in message.artifact["nodes"]:
+                # A neighbour page does not name its own entity: keep a name another call gave.
+                key = f"{node['label']}:{node['id']}"
+                if node["name"] is not None or key not in nodes:
+                    nodes[key] = node
+            for edge in message.artifact["edges"]:
+                edges[(edge["source"], edge["type"], edge["target"])] = edge
+        elif isinstance(message, AIMessage) and not message.tool_calls:
+            result[-1]["answer"] = message.text
+    return [
+        Turn(
+            question=turn["question"],
+            answer=turn["answer"],
+            graph=Subgraph(nodes=list(turn["nodes"].values()), edges=list(turn["edges"].values())),
+        )
+        for turn in result
+    ]

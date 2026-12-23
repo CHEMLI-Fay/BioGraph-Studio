@@ -85,7 +85,35 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # Angular application behind nginx, which also proxies /api to the API container.
+  # The graph assistant: the API image with another command. It holds the model key and the
+  # service account secret, not the Neo4j password, and reads the graph through the API.
+  agent:
+    profiles: ["app"]
+    image: biograph-api:local
+    command: ["biograph", "serve-agent", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      API_URL: http://api:8000
+      AUTH_ISSUER: http://localhost:8080/realms/biograph
+      AUTH_JWKS_URL: http://keycloak:8080/realms/biograph/protocol/openid-connect/certs
+      AUTH_TOKEN_URL: http://keycloak:8080/realms/biograph/protocol/openid-connect/token
+      BIOGRAPH_AGENT_CLIENT_SECRET: ${BIOGRAPH_AGENT_CLIENT_SECRET:?Set BIOGRAPH_AGENT_CLIENT_SECRET in .env}
+      # An empty value leaves the default of the settings.
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_FALLBACK_MODEL: ${LLM_FALLBACK_MODEL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+      LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-}
+      LANGSMITH_ENDPOINT: ${LANGSMITH_ENDPOINT:-}
+    ports:
+      - "127.0.0.1:8001:8000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Angular application behind nginx, which also proxies /api and /agent to their containers.
   web:
     profiles: ["app"]
     build: ./web
@@ -95,6 +123,9 @@ services:
       - "127.0.0.1:4200:8080"
     depends_on:
       api:
+        condition: service_healthy
+      # nginx resolves the hosts it proxies to when it starts.
+      agent:
         condition: service_healthy
     restart: unless-stopped
 

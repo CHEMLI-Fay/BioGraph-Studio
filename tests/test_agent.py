@@ -1,12 +1,16 @@
 """Graph assistant, offline: Keycloak and the API are simulated, the model is scripted."""
 
+import json
 from urllib.parse import parse_qs
 
 import httpx2
 import pytest
+from fastapi.testclient import TestClient
 from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage, AIMessageChunk, ToolMessage
+from langchain_core.messages.tool import tool_call_chunk
+from langchain_core.outputs import ChatGenerationChunk
 from langchain_core.tracers.context import collect_runs
 from pydantic import Field
 
@@ -17,6 +21,7 @@ from biograph.agent.graph_api import (
     ServiceAccountAuth,
     ServiceAccountError,
 )
+from biograph.agent.service import create_app
 from biograph.agent.tools import create_tools, split_reference
 from biograph.config import Settings
 
@@ -24,6 +29,12 @@ TOKEN_URL = "http://keycloak.test/realms/biograph/protocol/openid-connect/token"
 METFORMIN = {"label": "Compound", "id": "DB00331", "name": "Metformin"}
 DIABETES = {"label": "Disease", "id": "DOID:9352", "name": "type 2 diabetes mellitus"}
 NEIGHBORS = "/api/entities/Compound/DB00331/neighbors"
+TREATS = {"source": "Compound:DB00331", "target": "Disease:DOID:9352", "type": "TREATS"}
+# A neighbour page does not name its own entity.
+NEIGHBORS_SUBGRAPH = {
+    "nodes": [{"label": "Compound", "id": "DB00331", "name": None}, DIABETES],
+    "edges": [TREATS],
+}
 ROUTES = {
     "/api/schema": {
         "labels": [{"label": "Compound", "count": 1552}, {"label": "Disease", "count": 137}],
@@ -130,6 +141,26 @@ class ScriptedModel(GenericFakeChatModel):
     def _generate(self, messages, *args, **kwargs):
         self.received.append(messages)
         return super()._generate(messages, *args, **kwargs)
+
+    def _stream(self, messages, stop=None, run_manager=None, **kwargs):
+        # As a provider streams: the text word by word, the tool calls with the last chunk.
+        message = self._generate(messages, stop, **kwargs).generations[0].message
+        calls = [
+            tool_call_chunk(
+                name=call["name"], args=json.dumps(call["args"]), id=call["id"], index=i
+            )
+            for i, call in enumerate(message.tool_calls)
+        ]
+        words = message.text.split(" ")
+        for i, word in enumerate(words):
+            last = i == len(words) - 1
+            text = word if last else f"{word} "
+            chunk = ChatGenerationChunk(
+                message=AIMessageChunk(content=text, tool_call_chunks=calls if last else [])
+            )
+            if run_manager:
+                run_manager.on_llm_new_token(text, chunk=chunk)
+            yield chunk
 
 
 class FailingModel(ScriptedModel):
@@ -252,7 +283,7 @@ def test_references_are_split_at_the_first_colon(reference, parts):
     assert split_reference(reference) == parts
 
 
-def test_tools_cite_entities_and_keep_the_api_answer():
+def test_tools_cite_entities_and_return_their_subgraph():
     server = FakeServer()
     with server.api() as api:
         search = run_tool(api, "search_entities", query="metformin")
@@ -268,7 +299,7 @@ def test_tools_cite_entities_and_keep_the_api_answer():
         ranking = run_tool(api, "rank_entities", label="Gene", limit=1)
 
     assert search.content == "Metformin [[Compound:DB00331]]"
-    # Identifiers, licences and analysis ids are left out; the API answer stays whole.
+    # Identifiers, licences and analysis ids are left out.
     assert entity.content.splitlines() == [
         "Metformin [[Compound:DB00331]]",
         "Labels: Compound",
@@ -276,11 +307,12 @@ def test_tools_cite_entities_and_keep_the_api_answer():
         "Relationships, 229 in total:",
         "-[TREATS]-> Disease: 3",
     ]
-    assert entity.artifact == ROUTES["/api/entities/Compound/DB00331"]
+    assert entity.artifact == {"nodes": [METFORMIN], "edges": []}
     assert neighbors.content == (
         "[[Compound:DB00331]] has 3 matching neighbours; the first 1:\n"
         "-[TREATS]-> type 2 diabetes mellitus [[Disease:DOID:9352]]"
     )
+    assert neighbors.artifact == NEIGHBORS_SUBGRAPH
     assert dict(server.api_requests[2].url.params) == {
         "direction": "out",
         "rel_type": "TREATS",
@@ -289,8 +321,12 @@ def test_tools_cite_entities_and_keep_the_api_answer():
     assert paths.content.splitlines()[1] == (
         "Metformin [[Compound:DB00331]] -[TREATS]-> type 2 diabetes mellitus [[Disease:DOID:9352]]"
     )
+    assert paths.artifact == {"nodes": [METFORMIN, DIABETES], "edges": [TREATS]}
     assert ranking.content == "UBC [[Gene:7316]] PageRank 83"
-    assert ranking.artifact == ROUTES["/api/rankings"]
+    assert ranking.artifact == {
+        "nodes": [{"label": "Gene", "id": "7316", "name": "UBC"}],
+        "edges": [],
+    }
 
 
 def test_assistant_answers_from_the_tool_results():
@@ -305,7 +341,7 @@ def test_assistant_answers_from_the_tool_results():
     messages = result["messages"]
     assert [message.type for message in messages] == ["human", "ai", "tool", "ai", "tool", "ai"]
     assert messages[2].content == "Metformin [[Compound:DB00331]]"
-    assert messages[4].artifact == ROUTES[NEIGHBORS]
+    assert messages[4].artifact == NEIGHBORS_SUBGRAPH
     assert messages[-1].text.startswith("Metformin [[Compound:DB00331]]")
     # The system prompt carries the schema the API returned.
     system = model.received[0][0]
@@ -350,3 +386,136 @@ def test_fallback_model_answers_when_the_first_one_fails():
     with FakeServer().api() as api:
         result = create_assistant(api, model, fallback).invoke(question("Anything"))
     assert result["messages"][-1].text == "From the fallback."
+
+
+# The assistant service: answers streamed as server-sent events, one thread per person.
+
+CONVERSATION = "/agent/conversations/5b0e6a4e-3f0c-4f8e-9a51-7f4c2d8e1a10"
+
+
+def service(verifier, model, max_model_calls: int = 6, builder=None) -> TestClient:
+    def build(checkpointer):
+        return create_assistant(FakeServer().api(), model, None, max_model_calls, checkpointer)
+
+    settings = Settings(_env_file=None, langsmith_api_key=None)
+    return TestClient(create_app(settings, verifier, builder or build))
+
+
+def events(response) -> list[tuple[str, dict]]:
+    """The events of a server-sent event stream, as names and decoded data."""
+    parsed = []
+    for block in response.text.strip().split("\n\n"):
+        name, data = block.split("\n")
+        parsed.append((name.removeprefix("event: "), json.loads(data.removeprefix("data: "))))
+    return parsed
+
+
+def ask(client: TestClient, headers: dict, text: str) -> list[tuple[str, dict]]:
+    response = client.post(f"{CONVERSATION}/messages", json={"text": text}, headers=headers)
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    return events(response)
+
+
+def test_service_streams_tool_calls_results_and_the_answer(verifier, auth_headers):
+    answer = "Metformin [[Compound:DB00331]] is a drug."
+    model = scripted(call("search_entities", query="metformin"), AIMessage(answer))
+    with service(verifier, model) as client:
+        stream = ask(client, auth_headers, "What is metformin?")
+        history = client.get(CONVERSATION, headers=auth_headers).json()
+
+    assert [name for name, _ in stream] == ["tool", "result"] + ["token"] * 5 + ["done"]
+    assert stream[0][1] == {
+        "id": "call-search_entities",
+        "name": "search_entities",
+        "args": {"query": "metformin"},
+    }
+    assert stream[1][1] == {
+        "id": "call-search_entities",
+        "status": "success",
+        "graph": {"nodes": [METFORMIN], "edges": []},
+    }
+    assert "".join(data["text"] for name, data in stream if name == "token") == answer
+    assert stream[-1][1]["answer"] == answer
+    assert stream[-1][1]["model_calls"] == 2
+    assert history == [
+        {
+            "question": "What is metformin?",
+            "answer": answer,
+            "graph": {"nodes": [METFORMIN], "edges": []},
+        }
+    ]
+
+
+def test_conversation_continues_and_stays_private(verifier, make_token):
+    alice = {"Authorization": f"Bearer {make_token(sub='alice')}"}
+    bob = {"Authorization": f"Bearer {make_token(sub='bob')}"}
+    model = scripted(AIMessage("First answer."), AIMessage("Second answer."))
+    with service(verifier, model) as client:
+        ask(client, alice, "First question?")
+        ask(client, alice, "Second question?")
+        history = client.get(CONVERSATION, headers=alice).json()
+        # The same conversation id is another conversation for another person.
+        assert client.get(CONVERSATION, headers=bob).json() == []
+
+    assert [(turn["question"], turn["answer"]) for turn in history] == [
+        ("First question?", "First answer."),
+        ("Second question?", "Second answer."),
+    ]
+    # The model answered the second question knowing the first exchange.
+    assert [message.text for message in model.received[1][1:]] == [
+        "First question?",
+        "First answer.",
+        "Second question?",
+    ]
+
+
+def test_forgotten_conversation_is_gone(verifier, auth_headers):
+    with service(verifier, scripted(AIMessage("An answer."))) as client:
+        ask(client, auth_headers, "A question?")
+        assert client.delete(CONVERSATION, headers=auth_headers).status_code == 204
+        assert client.get(CONVERSATION, headers=auth_headers).json() == []
+
+
+def test_service_requires_the_viewer_role(verifier, make_token):
+    with service(verifier, scripted()) as client:
+        url = f"{CONVERSATION}/messages"
+        assert client.post(url, json={"text": "Hello?"}).status_code == 401
+        no_role = {"Authorization": f"Bearer {make_token(roles=())}"}
+        assert client.post(url, json={"text": "Hello?"}, headers=no_role).status_code == 403
+        assert client.get("/health").json() == {"status": "ok"}
+
+
+@pytest.mark.parametrize(
+    ("body", "path"),
+    [
+        ({"text": ""}, f"{CONVERSATION}/messages"),
+        ({"text": "Hello?"}, "/agent/conversations/1/messages"),
+    ],
+)
+def test_question_and_conversation_id_are_validated(verifier, auth_headers, body, path):
+    with service(verifier, scripted()) as client:
+        assert client.post(path, json=body, headers=auth_headers).status_code == 422
+
+
+def test_turn_beyond_the_model_calls_ends_with_limit(verifier, auth_headers):
+    model = scripted(*[call("search_entities", query="metformin")] * 3)
+    with service(verifier, model, max_model_calls=1) as client:
+        stream = ask(client, auth_headers, "Loop")
+    assert [name for name, _ in stream] == ["tool", "result", "error"]
+    assert stream[-1][1] == {"code": "limit"}
+
+
+def test_failed_turn_ends_with_unavailable_and_starts_over(verifier, auth_headers):
+    with service(verifier, FailingModel(messages=iter([]))) as client:
+        stream = ask(client, auth_headers, "Anything?")
+        assert client.get(CONVERSATION, headers=auth_headers).json() == []
+    assert stream == [("error", {"code": "unavailable"})]
+
+
+def test_assistant_that_cannot_be_built_is_reported_in_the_stream(verifier, auth_headers):
+    def builder(checkpointer):
+        raise ServiceAccountError("Set BIOGRAPH_AGENT_CLIENT_SECRET in .env")
+
+    with service(verifier, None, builder=builder) as client:
+        assert ask(client, auth_headers, "Anything?") == [("error", {"code": "unavailable"})]
