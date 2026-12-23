@@ -9,7 +9,7 @@ The project is under active development. This README describes the target design
 - Model a large, densely connected domain in Neo4j, using the full range of graph modeling patterns: multiple labels, typed and weighted relationships, relationship properties, hierarchies, self-relationships, reified relationships for evidence and provenance, and change history.
 - Apply graph theory on real data: traversals, shortest paths, centrality, community detection, similarity and link prediction (Neo4j Graph Data Science).
 - Build a complete application: a REST API, an advanced Angular user interface, authentication with roles and service accounts, object storage for images, and a containerized deployment.
-- Put language models to work on the graph: a LangGraph agent that answers questions with graph tools and shows the subgraph it used, Text-to-Cypher with validation, GraphRAG over documents, explanations of entities and paths, drug repurposing hypotheses, and a curation assistant whose every write needs human approval. The model provider is configurable (a hosted API or a local model served by Ollama), and runs are traced and evaluated in LangSmith.
+- Put language models to work on the graph: a LangGraph agent that answers questions with graph tools and shows the subgraph it used, Text-to-Cypher with validation, GraphRAG over documents, explanations of entities and paths, drug repurposing hypotheses, and a curation assistant whose every write needs human approval. The model provider is configurable (the Gemini API by default, or a local model served by Ollama), and runs are traced and evaluated in LangSmith.
 
 ## Data
 
@@ -149,9 +149,42 @@ Design decisions:
 
 Verified in a headless browser against the full stack running from the Docker images: the login redirect with PKCE; the start page in both themes with the totals read from the graph; a type sheet; the start page search opening an entity in the explorer; the command palette from the keyboard, including `Ctrl+Enter` to open an entity in a new tab; the settings (profile and role, the dark theme, data sources and credits); the account menu and the shortcut list; a question card opening the path finder with its five two-hop paths; the entity page; the tabs and the active tab restored after a reload; a shared URL opening in a tab of its own; no console error and no content security policy violation.
 
+## Language models
+
+The base that every AI feature builds on: one function that creates the chat model, prompts kept as versioned files, and tracing in LangSmith. The agent and the other AI features of the roadmap use it from phase 8.
+
+| Setting | Default | Role |
+|---|---|---|
+| `LLM_PROVIDER` | `gemini` | `gemini` for the Gemini API, `ollama` for a model served by a local Ollama |
+| `LLM_MODEL` | `gemini-3.5-flash-lite` | Model name at the provider |
+| `GEMINI_API_KEY` | none | Key from Google AI Studio; the free tier is enough |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama server, with `LLM_PROVIDER=ollama` |
+| `LLM_MAX_TOKENS`, `LLM_TIMEOUT_SECONDS` | `16000`, `120` | Bounds of one answer |
+| `LANGSMITH_API_KEY` | none | Turns tracing on; empty, nothing is traced |
+| `LANGSMITH_PROJECT` | `biograph-studio` | Project that receives the runs |
+| `LANGSMITH_ENDPOINT` | `https://api.smith.langchain.com` | `https://eu.api.smith.langchain.com` for accounts in the EU region |
+
+`uv run biograph check-llm` sends one request through the configured model and, when tracing is on, waits until LangSmith has stored the run and prints its address:
+
+```text
+INFO Sending one request to gemini-3.5-flash-lite (gemini)
+INFO Answer 'ready' in 8.5s (50 input tokens, 1 output tokens)
+INFO Trace in project biograph-studio: https://smith.langchain.com/o/.../trace/.../run/...
+```
+
+Design decisions:
+
+- **A free model by default**: Gemini 3.5 Flash-Lite on the free tier of the Gemini API, which needs no payment method. Its quotas are set per project and model, shown in Google AI Studio, and a request over them is rejected with HTTP 429 until they reset. On the free tier Google may use prompts and answers to improve its products: acceptable for a graph of public data, not for private data. `gemini-3.8-flash` is a stronger free model, but during development it answered HTTP 503 (saturated) in two calls out of three and took 67 seconds for the third, where Flash-Lite answered in 6 to 9 seconds.
+- **The provider behind one function**: `create_chat_model` in `src/biograph/llm/models.py` returns a LangChain chat model whatever the provider, so the code that uses it does not change with the provider. Ollama runs the model on the local machine, with no key and no quota, but a model that handles tool calls well needs several GB of memory; it was not exercised on the 8 GB development machine.
+- **Prompts as versioned files**: each prompt is a TOML file in `src/biograph/prompts/` with a version number, a description and the text of its messages, and the loader rejects a file that lacks one. Every traced run records the prompt name and version in its metadata, so a change of behaviour seen in LangSmith can be tied to the prompt edit behind it.
+- **Tracing follows the settings**: the LangSmith client is built from the same `.env` file as the rest of the configuration and passed to `tracing_context`, instead of being switched on by environment variables, so nothing is traced without a key. Traces hold the prompts and the answers.
+- **No sampling parameters, few retries**: recent Gemini models use a fixed sampling and reject a temperature, so none is sent. On the free tier a 429 often means the daily quota is spent, which retrying cannot fix, so requests are not retried at length.
+
+Verified against the Gemini API free tier: `biograph check-llm` returned the expected answer, and the run read back from LangSmith has the status `success` and the prompt name and version in its metadata. Unit tests cover the prompt loader, the provider settings, the check and the trace lookup offline, with a fake chat model and a fake LangSmith client.
+
 ## Architecture
 
-Neo4j, the import, the graph algorithms, the read API, Keycloak and the web application exist today; the other components are planned.
+Neo4j, the import, the graph algorithms, the read API, Keycloak, the web application and the language model setup exist today; the other components are planned.
 
 ```mermaid
 flowchart LR
@@ -159,7 +192,7 @@ flowchart LR
     UI -->|REST + SSE| API[FastAPI backend]
     UI -->|chat + approvals| AG[Agent service<br/>LangGraph]
     AG -->|service account token| API
-    AG --> LLM[LLM provider<br/>hosted API or Ollama]
+    AG --> LLM[Language model<br/>Gemini API or Ollama]
     API --> NEO[(Neo4j + APOC + GDS)]
     API --> PG[(PostgreSQL<br/>proposals, audit)]
     API --> S3[(MinIO<br/>images)]
@@ -177,7 +210,7 @@ Two design rules shape the system:
 |---|---|
 | Graph database | Neo4j 5, Cypher, APOC, Graph Data Science |
 | Backend | Python, FastAPI, Pydantic, official Neo4j driver |
-| Agent | LangGraph, LangChain, LangSmith, hosted LLM API or Ollama |
+| Language models | LangChain, LangGraph, LangSmith, Gemini API or Ollama |
 | Frontend | Angular, Angular CDK and Material, Cytoscape.js, Transloco, Lucide icons, keycloak-angular |
 | Identity | Keycloak (OpenID Connect, roles, client credentials) |
 | Storage | PostgreSQL, MinIO |
@@ -194,7 +227,7 @@ Two design rules shape the system:
 | 4 | Authentication, roles and service account | Done |
 | 5 | Angular application: search, entity pages, graph explorer | Done |
 | 6 | Studio workspace (tabs, start page, explorer, path finder, settings), French translation, graph insights, Cypher console, molecule images | In progress |
-| 7 | Language model foundation: configurable provider, prompts, LangSmith tracing | Planned |
+| 7 | Language model foundation: configurable provider (Gemini, Ollama), versioned prompts, LangSmith tracing | Done |
 | 8 | Talk to the graph: agent with graph tools, streamed answers, cited subgraph | Planned |
 | 9 | Text-to-Cypher with validation and self-correction | Planned |
 | 10 | GraphRAG over documents with a Neo4j vector index | Planned |
@@ -207,7 +240,7 @@ Two design rules shape the system:
 
 Requirements: [Docker Desktop](https://www.docker.com/products/docker-desktop/) with Docker Compose v2, [uv](https://docs.astral.sh/uv/), Python 3.12, [Node.js](https://nodejs.org/) 24 for frontend development, and about 3 GB of free memory. Neo4j downloads the APOC and Graph Data Science plugins on first start, so the first run needs internet access.
 
-Create the local environment file and set your own passwords and client secret (Windows PowerShell):
+Create the local environment file and set your own passwords, client secret and API keys (Windows PowerShell):
 
 ```powershell
 Copy-Item .env.example .env
@@ -292,6 +325,12 @@ npm start
 ```
 
 Frontend checks: `npm test -- --watch=false` runs the unit tests once with Vitest, `npm run build` makes the production build.
+
+Check the language model setup. It needs a Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) in `GEMINI_API_KEY`, and a LangSmith key in `LANGSMITH_API_KEY` to trace the call; Neo4j does not have to run:
+
+```powershell
+uv run biograph check-llm
+```
 
 Run the backend tests and the linter. Integration tests start a throwaway Neo4j container through Testcontainers, so they need Docker; the second command runs only the tests that do not:
 

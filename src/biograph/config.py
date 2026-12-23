@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -10,9 +11,12 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
-    """Connection settings. Environment variables take precedence over .env."""
+    """Runtime settings. Environment variables take precedence over .env."""
 
-    model_config = SettingsConfigDict(env_file=PROJECT_ROOT / ".env", extra="ignore")
+    # An empty value counts as unset: `LANGSMITH_API_KEY=` turns tracing off.
+    model_config = SettingsConfigDict(
+        env_file=PROJECT_ROOT / ".env", env_ignore_empty=True, extra="ignore"
+    )
 
     neo4j_uri: str = "bolt://localhost:7687"
     neo4j_user: str = "neo4j"
@@ -28,6 +32,22 @@ class Settings(BaseSettings):
     # Where signing keys are fetched. Differs from the issuer inside Docker, where
     # Keycloak is reached by its service name. Defaults to the issuer's JWKS endpoint.
     auth_jwks_url: str | None = None
+
+    # Language model: Gemini through the Gemini API, which needs GEMINI_API_KEY and
+    # has a free tier, or a model served by a local Ollama, which needs no key.
+    llm_provider: Literal["gemini", "ollama"] = "gemini"
+    # Answers within seconds on the free tier, where gemini-3.8-flash is often saturated.
+    llm_model: str = "gemini-3.5-flash-lite"
+    llm_max_tokens: int = 16_000
+    llm_timeout_seconds: float = 120.0
+    gemini_api_key: SecretStr | None = None
+    ollama_base_url: str = "http://localhost:11434"
+
+    # LangSmith tracing, on when a key is set. Accounts in the EU region use
+    # https://eu.api.smith.langchain.com as the endpoint.
+    langsmith_api_key: SecretStr | None = None
+    langsmith_project: str = "biograph-studio"
+    langsmith_endpoint: str = "https://api.smith.langchain.com"
 
     @property
     def jwks_url(self) -> str:

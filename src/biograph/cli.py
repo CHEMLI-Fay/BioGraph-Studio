@@ -1,4 +1,4 @@
-"""Command line entry point: `biograph ingest`, `biograph analyze` and `biograph serve`."""
+"""Command line entry point of BioGraph Studio."""
 
 import argparse
 import logging
@@ -39,11 +39,18 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--port", type=int, default=8000, help="port (default: 8000)")
     serve.add_argument("--reload", action="store_true", help="restart on code changes")
 
+    commands.add_parser(
+        "check-llm", help="send one request to the language model and find its trace"
+    )
+
     args = parser.parse_args(argv)
     if args.command == "ingest" and args.batch_size < 1:
         parser.error("--batch-size must be a positive integer")
     if args.command == "serve":
         return run_serve(args)
+    if args.command == "check-llm":
+        configure_logging()
+        return run_check_llm()
 
     configure_logging()
     start = time.perf_counter()
@@ -69,6 +76,48 @@ def run_serve(args: argparse.Namespace) -> int:
         reload=args.reload,
     )
     return 0
+
+
+def run_check_llm() -> int:
+    # Imported here so the other commands do not load the language model libraries.
+    from biograph.llm.check import check_model, find_trace
+    from biograph.llm.models import ModelNotConfigured, create_chat_model
+    from biograph.llm.tracing import create_client
+
+    settings = get_settings()
+    try:
+        model = create_chat_model(settings)
+    except ModelNotConfigured as error:
+        logger.error("%s", error)
+        return 1
+    client = create_client(settings)
+
+    logger.info("Sending one request to %s (%s)", settings.llm_model, settings.llm_provider)
+    try:
+        result = check_model(model, client, settings.langsmith_project)
+    except Exception as error:  # whatever the provider raised: reporting it is the point
+        logger.error("The request failed: %s: %s", type(error).__name__, error)
+        return 1
+    logger.info(
+        "Answer %r in %.1fs (%s input tokens, %s output tokens)",
+        result.answer,
+        result.seconds,
+        result.input_tokens,
+        result.output_tokens,
+    )
+    status = 0
+    if not result.passed:
+        logger.error("Expected the answer 'ready' (finish reason: %s)", result.finish_reason)
+        status = 1
+
+    if client is None:
+        logger.info("Tracing is off: set LANGSMITH_API_KEY to send runs to LangSmith")
+    elif url := find_trace(client, settings.langsmith_project, result.run_id):
+        logger.info("Trace in project %s: %s", settings.langsmith_project, url)
+    else:
+        logger.error("LangSmith did not store the run: check LANGSMITH_API_KEY and its endpoint")
+        status = 1
+    return status
 
 
 def run_ingest(driver, args: argparse.Namespace) -> int:

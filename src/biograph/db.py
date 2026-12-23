@@ -34,6 +34,7 @@ def connect(settings: Settings) -> Driver:
 
 
 def configure_logging() -> None:
-    """Log progress at INFO, minus the driver's per-statement schema notices."""
+    """Log progress at INFO, minus the per-statement and per-request notices of libraries."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    logging.getLogger("neo4j").setLevel(logging.WARNING)
+    for library in ("neo4j", "httpx", "httpx2", "google_genai"):
+        logging.getLogger(library).setLevel(logging.WARNING)

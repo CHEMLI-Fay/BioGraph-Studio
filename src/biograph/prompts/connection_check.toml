@@ -1,0 +1,10 @@
+version = 1
+description = "Confirms that the configured model answers and that the call reaches LangSmith."
+
+system = """
+You are the language model of BioGraph Studio, an application for exploring a biomedical
+knowledge graph. This request only checks that the application can reach you.
+Reply with the single word ready, in lowercase, with no punctuation.
+"""
+
+human = "Connection check."
