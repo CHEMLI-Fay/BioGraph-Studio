@@ -159,6 +159,7 @@ The base that every AI feature builds on: one function that creates the chat mod
 | `LLM_MODEL` | `gemini-3.5-flash-lite` | Model name at the provider |
 | `GEMINI_API_KEY` | none | Key from Google AI Studio; the free tier is enough |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama server, with `LLM_PROVIDER=ollama` |
+| `LLM_FALLBACK_MODEL` | none; `gemini-3.1-flash-lite` in `.env.example` | Second model of the same provider, used when the first one fails |
 | `LLM_MAX_TOKENS`, `LLM_TIMEOUT_SECONDS` | `16000`, `120` | Bounds of one answer |
 | `LANGSMITH_API_KEY` | none | Turns tracing on; empty, nothing is traced |
 | `LANGSMITH_PROJECT` | `biograph-studio` | Project that receives the runs |
@@ -182,9 +183,58 @@ Design decisions:
 
 Verified against the Gemini API free tier: `biograph check-llm` returned the expected answer, and the run read back from LangSmith has the status `success` and the prompt name and version in its metadata. Unit tests cover the prompt loader, the provider settings, the check and the trace lookup offline, with a fake chat model and a fake LangSmith client.
 
+## Graph assistant
+
+`biograph ask` puts a question to an agent that reads the graph with tools and answers in the language of the question, citing every entity it names. This is the first part of phase 8; streamed answers in the web application come next.
+
+```text
+$ uv run biograph ask "Which diseases does metformin treat, and which genes does it bind most?"
+INFO Tool search_entities(query='metformin')
+INFO Tool get_neighbors(entity='Compound:DB00331', relationship_type='TREATS', neighbor_label='Disease', direction='out')
+INFO Tool get_neighbors(entity='Compound:DB00331', relationship_type='BINDS', neighbor_label='Gene', direction='out')
+INFO Answer from gemini-3.5-flash-lite in 21.6s, after 3 model calls
+INFO Trace in project biograph-studio: https://smith.langchain.com/o/.../trace/...
+Metformin [[Compound:DB00331]] treats the following diseases in Hetionet:
+- Polycystic ovary syndrome [[Disease:DOID:11612]]
+- Type 2 diabetes mellitus [[Disease:DOID:9352]]
+- Metabolic syndrome X [[Disease:DOID:14221]]
+...
+```
+
+The agent is a LangGraph graph built with LangChain's `create_agent`: the model chooses tools, reads their results and calls again until it can answer. Each of its five tools calls one read endpoint of the API:
+
+| Tool | Endpoint | Use |
+|---|---|---|
+| `search_entities` | `GET /api/search` | Resolve the names in a question to entities |
+| `get_entity` | `GET /api/entities/{label}/{id}` | Properties and relationship counts of one entity |
+| `get_neighbors` | `GET /api/entities/{label}/{id}/neighbors` | Linked entities, filtered by relationship type, label and direction |
+| `find_paths` | `GET /api/paths` | Shortest paths between two entities |
+| `rank_entities` | `GET /api/rankings` | Most central entities by PageRank |
+
+| Setting | Default | Role |
+|---|---|---|
+| `API_URL` | `http://localhost:8000` | API the tools call |
+| `BIOGRAPH_AGENT_CLIENT_SECRET` | none | Secret of the `biograph-agent` service account |
+| `AUTH_TOKEN_URL` | token endpoint of `AUTH_ISSUER` | Where tokens are requested, for a container that reaches Keycloak by its service name |
+| `AGENT_MAX_MODEL_CALLS` | `6` | Model calls allowed per question |
+
+Design decisions:
+
+- **Through the API, as a service account.** The tools call the API with a client credentials token of `biograph-agent`, which carries only the `viewer` role: the agent gets the same input validation, the same query time limit and the same read-only access as a person, and never reaches Neo4j. The token is reused until 30 seconds before it expires, and requested again once if the API rejects it.
+- **One reference format for calling and citing.** Tools write each entity as `name [[Label:id]]`; the model passes `Label:id` to the next tool and cites entities in its answer in the same form, which the interface can turn into links. A first version took the label and the id as two arguments, and the model kept giving the label of the neighbours it was looking for: in one run it spent its six calls retrying `get_neighbors` for metformin with the label `Gene`. Copying one reference removed that failure.
+- **Compact tool output.** Results are plain text, one entity per line; licences, provenance fields, InChI strings and analysis ids are left out. The API's JSON travels with the text as the artifact of the tool message, outside the model's context, for the interface to draw the subgraph.
+- **The schema in the prompt.** Labels and relationship patterns, with their counts, are read from `GET /api/schema` once when the agent is built and written into the system prompt, so no model call is spent discovering them.
+- **Bounded for the free tier.** Every model call counts against the provider's quota: a question gets at most `AGENT_MAX_MODEL_CALLS` of them, then fails with a message. When the model fails (saturated, or its quota spent), `LLM_FALLBACK_MODEL` takes over the call; on the Gemini free tier each model has its own quota. The prompt asks for independent tool calls in the same turn, as in the two neighbour lookups above.
+- **Errors the model can fix, and the others.** When the API rejects a call (unknown id, invalid filter, query too long), its reason goes back to the model as an error tool message, and the model corrects the call. A refused token or an unreachable API ends the run with a message, instead of letting the model retry in vain.
+- **Grounded answers.** The prompt has the model answer only from tool results, search with English names whatever the language of the question, give the total when a list is cut short, and state that the graph, built in 2017, is not medical advice when a question asks for treatment guidance.
+
+Verified against the running stack and the Gemini API free tier: the question above (3 model calls, 22 s); a question in French on how metformin relates to Alzheimer's disease, answered in French from a shortest path through the gene ND1 (4 model calls, 20 s); with the primary model replaced by an unknown name, the fallback model answered; a wrong client secret and an unreachable API each stop the run with a message. Every run reached LangSmith with the prompt name and version. Unit tests cover the token handling, the API errors, the tool output and the agent loop offline, with a simulated Keycloak and API and a scripted model.
+
+Limits: the answers come from a small free model, which can still describe an entity from its own knowledge despite the prompt, for instance calling a gene a transporter when no tool said so. The command answers one question at a time, without memory of the previous ones.
+
 ## Architecture
 
-Neo4j, the import, the graph algorithms, the read API, Keycloak, the web application and the language model setup exist today; the other components are planned.
+Neo4j, the import, the graph algorithms, the read API, Keycloak, the web application, the language model setup and the graph assistant (command line) exist today; the other components are planned.
 
 ```mermaid
 flowchart LR
@@ -228,7 +278,7 @@ Two design rules shape the system:
 | 5 | Angular application: search, entity pages, graph explorer | Done |
 | 6 | Studio workspace (tabs, start page, explorer, path finder, settings), French translation, graph insights, Cypher console, molecule images | In progress |
 | 7 | Language model foundation: configurable provider (Gemini, Ollama), versioned prompts, LangSmith tracing | Done |
-| 8 | Talk to the graph: agent with graph tools, streamed answers, cited subgraph | Planned |
+| 8 | Talk to the graph: agent with graph tools, streamed answers, cited subgraph | In progress |
 | 9 | Text-to-Cypher with validation and self-correction | Planned |
 | 10 | GraphRAG over documents with a Neo4j vector index | Planned |
 | 11 | Explanations of entities and paths, drug repurposing hypotheses | Planned |
@@ -330,6 +380,12 @@ Check the language model setup. It needs a Gemini API key from [Google AI Studio
 
 ```powershell
 uv run biograph check-llm
+```
+
+Ask the graph assistant a question. It needs the `app` profile running (or Keycloak and the API from source), `GEMINI_API_KEY` and `BIOGRAPH_AGENT_CLIENT_SECRET`:
+
+```powershell
+uv run biograph ask "Which genes does metformin bind?"
 ```
 
 Run the backend tests and the linter. Integration tests start a throwaway Neo4j container through Testcontainers, so they need Docker; the second command runs only the tests that do not:

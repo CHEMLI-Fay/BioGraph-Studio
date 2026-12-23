@@ -2,8 +2,10 @@
 
 import argparse
 import logging
+import sys
 import time
 from pathlib import Path
+from uuid import uuid4
 
 from biograph.analytics import gds
 from biograph.config import PROJECT_ROOT, get_settings
@@ -43,6 +45,9 @@ def main(argv: list[str] | None = None) -> int:
         "check-llm", help="send one request to the language model and find its trace"
     )
 
+    ask = commands.add_parser("ask", help="ask the graph assistant a question")
+    ask.add_argument("question", help="the question, between quotes")
+
     args = parser.parse_args(argv)
     if args.command == "ingest" and args.batch_size < 1:
         parser.error("--batch-size must be a positive integer")
@@ -51,6 +56,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "check-llm":
         configure_logging()
         return run_check_llm()
+    if args.command == "ask":
+        configure_logging()
+        return run_ask(args.question)
 
     configure_logging()
     start = time.perf_counter()
@@ -118,6 +126,96 @@ def run_check_llm() -> int:
         logger.error("LangSmith did not store the run: check LANGSMITH_API_KEY and its endpoint")
         status = 1
     return status
+
+
+def run_ask(question: str) -> int:
+    # Imported here so the other commands do not load the agent libraries.
+    import httpx2
+    from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
+    from langchain_core.messages import AIMessage, ToolMessage
+    from langsmith import tracing_context
+
+    from biograph.agent.assistant import create_assistant
+    from biograph.agent.graph_api import GraphApi, GraphApiError, ServiceAccountError
+    from biograph.llm.check import find_trace
+    from biograph.llm.models import ModelNotConfigured, create_chat_model
+    from biograph.llm.tracing import create_client
+
+    # Answers hold Greek letters and other characters a Windows locale encoding cannot write.
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+    settings = get_settings()
+    try:
+        model = create_chat_model(settings)
+        fallback = None
+        if settings.llm_fallback_model:
+            fallback = create_chat_model(settings, settings.llm_fallback_model)
+        api = GraphApi.from_settings(settings)
+    except (ModelNotConfigured, ServiceAccountError) as error:
+        logger.error("%s", error)
+        return 1
+    client = create_client(settings)
+    run_id = uuid4()
+
+    logger.info("Question for %s: %s", settings.llm_model, question)
+    start = time.perf_counter()
+    answer, model_calls = None, 0
+    tracing = tracing_context(
+        enabled=client is not None, client=client, project_name=settings.langsmith_project
+    )
+    with api, tracing:
+        try:
+            assistant = create_assistant(api, model, fallback, settings.agent_max_model_calls)
+            updates = assistant.stream(
+                {"messages": [("user", question)]},
+                config={"run_id": run_id},
+                stream_mode="updates",
+            )
+            for update in updates:
+                for state in update.values():
+                    for message in (state or {}).get("messages", []):
+                        if isinstance(message, AIMessage):
+                            model_calls += 1
+                            answer = None if message.tool_calls else message
+                            for call in message.tool_calls:
+                                arguments = ", ".join(f"{k}={v!r}" for k, v in call["args"].items())
+                                logger.info("Tool %s(%s)", call["name"], arguments)
+                        elif isinstance(message, ToolMessage) and message.status == "error":
+                            logger.warning("%s", message.text)
+        except ModelCallLimitExceededError:
+            logger.error(
+                "No answer within %d model calls: ask a narrower question",
+                settings.agent_max_model_calls,
+            )
+            return 1
+        except (ServiceAccountError, GraphApiError) as error:
+            logger.error("%s", error)
+            return 1
+        except httpx2.TransportError as error:
+            logger.error("Cannot reach %s: %s", error.request.url, error)
+            return 1
+        except Exception as error:  # whatever the provider raised: reporting it is the point
+            logger.error("The assistant failed: %s: %s", type(error).__name__, error)
+            return 1
+    if answer is None:
+        logger.error("The model ended without an answer")
+        return 1
+    logger.info(
+        "Answer from %s in %.1fs, after %d model calls",
+        answer.response_metadata.get("model_name", settings.llm_model),
+        time.perf_counter() - start,
+        model_calls,
+    )
+    print(answer.text)
+
+    if client is None:
+        logger.info("Tracing is off: set LANGSMITH_API_KEY to send runs to LangSmith")
+    elif url := find_trace(client, settings.langsmith_project, run_id):
+        logger.info("Trace in project %s: %s", settings.langsmith_project, url)
+    else:
+        logger.error("LangSmith did not store the run: check LANGSMITH_API_KEY and its endpoint")
+        return 1
+    return 0
 
 
 def run_ingest(driver, args: argparse.Namespace) -> int:

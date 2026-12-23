@@ -58,6 +58,19 @@ def test_prompt_renders_its_variables_and_carries_its_version(tmp_path):
     assert prompt.metadata == {"prompt": "explain", "prompt_version": 3}
 
 
+def test_agent_prompt_needs_no_human_message(tmp_path):
+    # An agent's human messages are the user's questions.
+    (tmp_path / "agent.toml").write_text(
+        'version = 1\ndescription = "An agent."\nsystem = "Graph schema: {schema}"\n',
+        encoding="utf-8",
+    )
+    prompt = load_prompt("agent", tmp_path)
+    assert len(prompt.template.messages) == 1
+    assert prompt.system_text(schema="(:Compound)-[:TREATS]->(:Disease)") == (
+        "Graph schema: (:Compound)-[:TREATS]->(:Disease)"
+    )
+
+
 def test_unknown_prompt_is_reported(tmp_path):
     with pytest.raises(PromptError, match="'missing'"):
         load_prompt("missing", tmp_path)
@@ -83,6 +96,11 @@ def test_gemini_model_follows_the_settings():
     assert (model.model, model.max_output_tokens) == ("gemini-3.5-flash-lite", 512)
     # Recent Gemini models use a fixed sampling: no temperature is sent.
     assert model.temperature is None
+
+
+def test_another_model_of_the_provider_can_be_named():
+    model = create_chat_model(settings(gemini_api_key="test-key"), "gemini-3.1-flash-lite")
+    assert model.model == "gemini-3.1-flash-lite"
 
 
 def test_gemini_needs_a_key():

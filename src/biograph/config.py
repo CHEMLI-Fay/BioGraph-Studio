@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 120.0
     gemini_api_key: SecretStr | None = None
     ollama_base_url: str = "http://localhost:11434"
+    # Another model of the same provider, used when the first one fails. On the free
+    # tier each Gemini model has its own quota, so it also covers a spent daily quota.
+    llm_fallback_model: str | None = None
 
     # LangSmith tracing, on when a key is set. Accounts in the EU region use
     # https://eu.api.smith.langchain.com as the endpoint.
@@ -49,9 +52,21 @@ class Settings(BaseSettings):
     langsmith_project: str = "biograph-studio"
     langsmith_endpoint: str = "https://api.smith.langchain.com"
 
+    # Graph assistant: it reads the graph through the API, authenticated as the
+    # biograph-agent service account. The token endpoint defaults to the issuer's.
+    api_url: str = "http://localhost:8000"
+    auth_token_url: str | None = None
+    biograph_agent_client_secret: SecretStr | None = None
+    # Each model call counts against the provider's quota: a question gets this many.
+    agent_max_model_calls: int = 6
+
     @property
     def jwks_url(self) -> str:
         return self.auth_jwks_url or f"{self.auth_issuer}/protocol/openid-connect/certs"
+
+    @property
+    def token_url(self) -> str:
+        return self.auth_token_url or f"{self.auth_issuer}/protocol/openid-connect/token"
 
 
 @lru_cache
