@@ -11,6 +11,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from biograph.api.auth import Role, get_principal, require_role
 from biograph.api.models import (
+    CommunityComposition,
+    ComponentSummary,
+    DegreeDistribution,
     Direction,
     Entity,
     Label,
@@ -126,3 +129,30 @@ def rankings(
     limit: Limit = 20,
 ) -> list[dict]:
     return repository.rankings(metric, label, limit)
+
+
+@router.get(
+    "/analytics/degrees",
+    response_model=DegreeDistribution,
+    summary="Degree distribution in logarithmic bins",
+)
+def degrees(repository: Repository, label: Label | None = None) -> dict:
+    return repository.degrees(label)
+
+
+@router.get(
+    "/analytics/components",
+    response_model=ComponentSummary,
+    summary="Connected components written by the analysis",
+)
+def components(repository: Repository, label: Label | None = None) -> dict:
+    return repository.components(label)
+
+
+@router.get(
+    "/analytics/communities",
+    response_model=CommunityComposition,
+    summary="Louvain communities and the labels they gather",
+)
+def communities(repository: Repository) -> dict:
+    return repository.communities()

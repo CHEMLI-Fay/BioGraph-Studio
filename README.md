@@ -73,6 +73,9 @@ A read-only FastAPI service serves the graph to the web application and, later, 
 | `GET /api/entities/{label}/{id}/neighbors` | One page of neighbours, most important first, filterable by type, direction and label |
 | `GET /api/paths` | Every shortest path between two entities, up to four hops, each step with its relationship type and direction |
 | `GET /api/rankings` | Entities ranked by PageRank, optionally for one label |
+| `GET /api/analytics/degrees` | Degree distribution: median, mean, maximum, isolated nodes and bins that double in width, optionally for one label |
+| `GET /api/analytics/components` | Weakly connected components and the share of nodes, optionally of one label, in the largest one |
+| `GET /api/analytics/communities` | Louvain communities of more than one node, largest first, with their composition by label |
 
 Design decisions:
 
@@ -81,11 +84,12 @@ Design decisions:
 - **Bounded queries.** Every query runs in a read transaction with a server-side timeout (10 s by default, `API_QUERY_TIMEOUT_SECONDS`). A timeout becomes a 504, an unreachable database a 503. Path searches are capped at four hops.
 - **Stable pagination.** Neighbours are ordered by PageRank, then id, so consecutive pages never skip or repeat a row.
 - **Honest direction.** For symmetric relationships (`INTERACTS`, `RESEMBLES`, `COVARIES`) the API reports the direction as `both`, since their stored arrow is arbitrary. A path step reports the direction as read from the source: `out` when the relationship points along the path, `in` when it points back.
+- **Aggregates in two stages.** Analytics queries group in Cypher (one row per degree value, or per community and label), and pure functions turn the rows into bins, medians and compositions. The functions are unit tested without a database; components and communities come from `biograph analyze`.
 - **Search input.** Free text becomes a Lucene query where each word must match as a prefix (`breast canc` finds "breast cancer"); Lucene operators typed by a user are escaped instead of raising a parse error.
 
 - **Counts without scans.** The schema endpoint reads label and relationship counts from Neo4j's count store (`db.stats.retrieve('GRAPH COUNTS')`). The store only keeps counts with one end labelled, so each `(source, type, target)` count is derived from the side that has a single label (every `PARTICIPATES` starts from a gene); a type with several labels on both ends would fall back to scanning that type alone. Scanning all 2.25 million relationships took 5 to 6 s and exceeded the timeout on a cold cache.
 
-Measured on the full graph with a warm cache: searches, entity pages, paths and rankings answer in 0.04 to 0.9 s, a page of neighbours of the densest node (23,879 relationships) in 0.33 s, and the schema in 0.3 s (2.3 s right after a restart).
+Measured on the full graph with a warm cache: searches, entity pages, paths and rankings answer in 0.04 to 0.9 s, a page of neighbours of the densest node (23,879 relationships) in 0.33 s, the schema in 0.3 s (2.3 s right after a restart), and the analytics endpoints, which read every node, in 0.7 to 0.9 s (6.2 s for the degree distribution right after a restart).
 
 ## Authentication
 

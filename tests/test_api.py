@@ -9,6 +9,9 @@ the schema and the loader. Test graph:
     GENEA -INTERACTS- GENEB                  (symmetric)
     GENEB -REGULATES-> GENEC                 (directed)
     GENED                                     (isolated)
+
+Component and community properties stand in for the output of `biograph analyze`:
+communities {Alphamycin, Betamycin} and {GENEA, GENEB, GENEC, test disease}, and GENED alone.
 """
 
 import pytest
@@ -26,8 +29,8 @@ NEO4J_IMAGE = "neo4j:5.26.35-community"
 PASSWORD = "integration-test"
 
 
-def node(node_id: str, name: str, pagerank: float | None = None) -> dict:
-    properties = {"id": node_id, "name": name}
+def node(node_id: str, name: str, pagerank: float | None = None, **analysis) -> dict:
+    properties = {"id": node_id, "name": name, **analysis}
     if pagerank is not None:
         properties["pagerank"] = pagerank
     return {"id": node_id, "properties": properties}
@@ -38,13 +41,13 @@ def edge(source: str, target: str, **properties) -> dict:
 
 
 NODES = [
-    ("Compound", node("DB01", "Alphamycin", 1.0)),
-    ("Compound", node("DB02", "Betamycin", 1.5)),
-    ("Gene", node("1", "GENEA", 3.0)),
-    ("Gene", node("2", "GENEB", 2.0)),
-    ("Gene", node("3", "GENEC", 0.5)),
-    ("Gene", node("4", "GENED")),
-    ("Disease", node("DOID:1", "test disease", 0.8)),
+    ("Compound", node("DB01", "Alphamycin", 1.0, component=0, community=10)),
+    ("Compound", node("DB02", "Betamycin", 1.5, component=0, community=10)),
+    ("Gene", node("1", "GENEA", 3.0, component=0, community=20)),
+    ("Gene", node("2", "GENEB", 2.0, component=0, community=20)),
+    ("Gene", node("3", "GENEC", 0.5, component=0, community=20)),
+    ("Gene", node("4", "GENED", component=1, community=30)),
+    ("Disease", node("DOID:1", "test disease", 0.8, component=0, community=20)),
 ]
 
 EDGES = [
@@ -230,3 +233,37 @@ def test_rankings_order_by_pagerank(client):
     genes = client.get("/api/rankings", params={"label": "Gene"}).json()
     assert names(genes) == ["GENEA", "GENEB", "GENEC"]
     assert genes[0]["score"] == 3.0
+
+
+def test_degrees_summarise_the_whole_graph_or_one_label(client):
+    # Degrees: GENED 0, GENEC 1, test disease 2, Alphamycin, Betamycin and GENEB 3, GENEA 4.
+    graph = client.get("/api/analytics/degrees").json()
+    assert (graph["nodes"], graph["isolated"], graph["median"], graph["max"]) == (7, 1, 3, 4)
+    assert [(b["min"], b["max"], b["count"]) for b in graph["bins"]] == [
+        (0, 0, 1),
+        (1, 1, 1),
+        (2, 3, 4),
+        (4, 7, 1),
+    ]
+    genes = client.get("/api/analytics/degrees", params={"label": "Gene"}).json()
+    assert (genes["nodes"], genes["median"], genes["mean"]) == (4, 1, 2.0)
+
+
+def test_components_compare_a_label_with_the_largest_component(client):
+    assert client.get("/api/analytics/components").json() == {
+        "components": 2,
+        "largest": 6,
+        "nodes": 7,
+        "in_largest": 6,
+    }
+    genes = client.get("/api/analytics/components", params={"label": "Gene"}).json()
+    assert (genes["nodes"], genes["in_largest"]) == (4, 3)
+
+
+def test_communities_list_their_labels_largest_first(client):
+    result = client.get("/api/analytics/communities").json()
+    assert result["singletons"] == 1
+    assert [(c["size"], c["labels"]) for c in result["communities"]] == [
+        (4, [{"label": "Gene", "count": 3}, {"label": "Disease", "count": 1}]),
+        (2, [{"label": "Compound", "count": 2}]),
+    ]

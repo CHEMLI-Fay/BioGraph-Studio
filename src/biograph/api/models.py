@@ -102,6 +102,43 @@ class Schema(BaseModel):
     metaedges: list[MetaedgeCount]
 
 
+class DegreeBin(BaseModel):
+    min: int
+    max: int
+    count: int = Field(description="Nodes whose degree lies between min and max")
+
+
+class DegreeDistribution(BaseModel):
+    nodes: int
+    isolated: int = Field(description="Nodes without any relationship")
+    median: int
+    mean: float
+    max: int
+    bins: list[DegreeBin] = Field(
+        description="Bin 0 holds degree 0, then each bin is twice as wide as the previous one"
+    )
+
+
+class ComponentSummary(BaseModel):
+    components: int = Field(description="Weakly connected components of the whole graph")
+    largest: int = Field(description="Nodes in the largest component")
+    nodes: int = Field(description="Nodes in scope: one label, or every node")
+    in_largest: int = Field(description="Nodes in scope that belong to the largest component")
+
+
+class Community(BaseModel):
+    id: int
+    size: int
+    labels: list[LabelCount]
+
+
+class CommunityComposition(BaseModel):
+    communities: list[Community] = Field(
+        description="Louvain communities of more than one node, largest first"
+    )
+    singletons: int = Field(description="Communities of a single node")
+
+
 class Health(BaseModel):
     status: str
     neo4j: str

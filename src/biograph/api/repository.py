@@ -95,6 +95,84 @@ def metaedge_counts(
     return metaedges, ambiguous
 
 
+def degree_distribution(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Summary and logarithmic bins of a degree histogram given as (degree, nodes) rows.
+
+    Bin 0 holds isolated nodes and bin k holds degrees from 2**(k-1) to 2**k - 1, which is
+    the bit length of the degree: each bin is twice as wide as the previous one, so a
+    heavy-tailed distribution fits on one readable axis. The median is the lower one.
+    """
+    rows = sorted(rows, key=lambda row: row["degree"])
+    total = sum(row["nodes"] for row in rows)
+    if not total:
+        return {"nodes": 0, "isolated": 0, "median": 0, "mean": 0.0, "max": 0, "bins": []}
+    counts: dict[int, int] = {}
+    for row in rows:
+        k = row["degree"].bit_length()
+        counts[k] = counts.get(k, 0) + row["nodes"]
+    bins = [
+        {"min": 2 ** (k - 1) if k else 0, "max": 2**k - 1, "count": counts.get(k, 0)}
+        for k in range(max(counts) + 1)
+    ]
+    seen, median = 0, 0
+    for row in rows:
+        seen += row["nodes"]
+        if seen >= (total + 1) // 2:
+            median = row["degree"]
+            break
+    return {
+        "nodes": total,
+        "isolated": counts.get(0, 0),
+        "median": median,
+        "mean": sum(row["degree"] * row["nodes"] for row in rows) / total,
+        "max": rows[-1]["degree"],
+        "bins": bins,
+    }
+
+
+def component_summary(rows: list[dict[str, Any]], label: str | None) -> dict[str, Any]:
+    """Component counts from (component, label, count) rows, scoped to one label or all.
+
+    The largest component is chosen over every label, so the share of one label inside
+    it compares with the share of the whole graph.
+    """
+    sizes: dict[int, int] = {}
+    for row in rows:
+        sizes[row["component"]] = sizes.get(row["component"], 0) + row["count"]
+    if not sizes:
+        return {"components": 0, "largest": 0, "nodes": 0, "in_largest": 0}
+    largest = max(sizes, key=lambda component: (sizes[component], -component))
+    scoped = [row for row in rows if label is None or row["label"] == label]
+    return {
+        "components": len(sizes),
+        "largest": sizes[largest],
+        "nodes": sum(row["count"] for row in scoped),
+        "in_largest": sum(row["count"] for row in scoped if row["component"] == largest),
+    }
+
+
+def community_composition(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Communities of more than one node, largest first, from (community, label, count) rows."""
+    labels: dict[int, list[dict[str, Any]]] = {}
+    for row in rows:
+        labels.setdefault(row["community"], []).append(
+            {"label": row["label"], "count": row["count"]}
+        )
+    communities = [
+        {
+            "id": community,
+            "size": sum(item["count"] for item in items),
+            "labels": sorted(items, key=lambda item: (-item["count"], item["label"])),
+        }
+        for community, items in labels.items()
+    ]
+    groups = sorted(
+        (community for community in communities if community["size"] > 1),
+        key=lambda community: (-community["size"], community["id"]),
+    )
+    return {"communities": groups, "singletons": len(communities) - len(groups)}
+
+
 class GraphRepository:
     def __init__(self, driver: Driver, database: str, timeout_seconds: float) -> None:
         self._driver = driver
@@ -246,6 +324,36 @@ class GraphRepository:
             limit=limit,
             known=KNOWN_LABELS,
         )
+
+    def degrees(self, label: Label | None) -> dict[str, Any]:
+        """Degree distribution of one label or of every node.
+
+        Counting `(n)--()` reads the degree stored with each node instead of following
+        relationships, so the whole graph is summarised in a fraction of a second.
+        """
+        match = f"MATCH (n:{label})" if label else "MATCH (n)"
+        rows = self._read(f"{match} RETURN COUNT {{ (n)--() }} AS degree, count(*) AS nodes")
+        return degree_distribution(rows)
+
+    def components(self, label: Label | None) -> dict[str, Any]:
+        """Weakly connected components, as written by `biograph analyze`."""
+        rows = self._read(
+            f"MATCH (n) WHERE n.component IS NOT NULL "
+            f"RETURN n.component AS component, {PRIMARY_LABEL.format(var='n')} AS label, "
+            f"count(*) AS count",
+            known=KNOWN_LABELS,
+        )
+        return component_summary(rows, str(label) if label else None)
+
+    def communities(self) -> dict[str, Any]:
+        """Louvain communities and the labels they gather, as written by `biograph analyze`."""
+        rows = self._read(
+            f"MATCH (n) WHERE n.community IS NOT NULL "
+            f"RETURN n.community AS community, {PRIMARY_LABEL.format(var='n')} AS label, "
+            f"count(*) AS count",
+            known=KNOWN_LABELS,
+        )
+        return community_composition(rows)
 
     def _read(self, query: str, **parameters: Any) -> list[dict[str, Any]]:
         try:
