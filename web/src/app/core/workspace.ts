@@ -11,7 +11,7 @@ import {
 
 import { Session } from './session';
 
-export type TabKind = 'start' | 'explore' | 'paths' | 'entity' | 'assistant';
+export type TabKind = 'start' | 'explore' | 'paths' | 'entity' | 'assistant' | 'insights';
 
 export interface WorkspaceTab {
   id: string;
@@ -50,6 +50,7 @@ export function kindOf(url: string): TabKind {
   if (path.startsWith('/paths')) return 'paths';
   if (path.startsWith('/entities/')) return 'entity';
   if (path.startsWith('/assistant')) return 'assistant';
+  if (path.startsWith('/insights')) return 'insights';
   return 'start';
 }
 
@@ -103,6 +104,12 @@ export class Workspace {
       ) {
         this.switching = false;
         this.openInNewTab = false;
+        // A navigation that only changes the query keeps its view and resolves nothing, so
+        // no ResolveEnd came before: the active tab takes the new URL here.
+        if (event instanceof NavigationEnd) {
+          this.sync(event.urlAfterRedirects);
+          this.switching = false;
+        }
       }
     });
 

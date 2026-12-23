@@ -104,6 +104,7 @@ export const LABELS = Object.keys(LABEL_STYLES).sort();
 
 /** Labels sharing a hue, for charts where shape cannot tell them apart. */
 export interface LabelFamily {
+  /** Translation key of the name. */
   title: string;
   labels: readonly string[];
   color: string;
@@ -114,16 +115,16 @@ export interface LabelFamily {
  * order and separate their parts with a gap of the surface colour.
  */
 export const LABEL_FAMILIES: LabelFamily[] = [
-  { title: 'Gene', labels: ['Gene'], color: themed('blue') },
-  { title: 'Compound', labels: ['Compound'], color: themed('orange') },
-  { title: 'Disease', labels: ['Disease'], color: themed('aqua') },
-  { title: 'Anatomy', labels: ['Anatomy'], color: themed('yellow') },
-  { title: 'Side effect and symptom', labels: ['SideEffect', 'Symptom'], color: themed('magenta') },
+  { title: 'families.gene', labels: ['Gene'], color: themed('blue') },
+  { title: 'families.compound', labels: ['Compound'], color: themed('orange') },
+  { title: 'families.disease', labels: ['Disease'], color: themed('aqua') },
+  { title: 'families.anatomy', labels: ['Anatomy'], color: themed('yellow') },
+  { title: 'families.phenotype', labels: ['SideEffect', 'Symptom'], color: themed('magenta') },
   {
-    title: 'Gene Ontology',
+    title: 'families.geneOntology',
     labels: ['BiologicalProcess', 'CellularComponent', 'MolecularFunction'],
     color: themed('green'),
   },
-  { title: 'Pathway', labels: ['Pathway'], color: themed('violet') },
-  { title: 'Pharmacologic class', labels: ['PharmacologicClass'], color: themed('red') },
+  { title: 'families.pathway', labels: ['Pathway'], color: themed('violet') },
+  { title: 'families.pharmacologicClass', labels: ['PharmacologicClass'], color: themed('red') },
 ];

@@ -27,6 +27,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/assistant/assistant-page').then((m) => m.AssistantPage),
   },
   {
+    path: 'insights',
+    loadComponent: () => import('./features/insights/insights-page').then((m) => m.InsightsPage),
+  },
+  {
     path: 'entities/:label/:id',
     loadComponent: () => import('./features/entity/entity-page').then((m) => m.EntityPage),
   },

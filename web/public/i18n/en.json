@@ -9,6 +9,7 @@
     "start": "Start",
     "explore": "Explore",
     "paths": "Paths",
+    "insights": "Insights",
     "assistant": "Assistant"
   },
   "tabs": {
@@ -19,7 +20,8 @@
     "explore": "Explorer",
     "paths": "Path finder",
     "entity": "Entity",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "insights": "Insights"
   },
   "shell": {
     "home": "BioGraph Studio, new tab",
@@ -171,7 +173,8 @@
       "explore": "Explorer",
       "paths": "Path finder",
       "entity": "Entity details",
-      "assistant": "Assistant"
+      "assistant": "Assistant",
+      "insights": "Insights"
     },
     "questionsTitle": "Start from a question",
     "questionsHint": "Each one opens a view already set up. Ctrl + click opens it in a new tab.",
@@ -207,49 +210,81 @@
   },
   "types": {
     "Gene": {
+      "title": "Gene",
       "plural": "Genes",
+      "noun": "genes",
       "description": "Human protein-coding genes. They link to the diseases they are associated with, the compounds that bind or regulate them, the pathways they take part in and their Gene Ontology terms."
     },
     "Compound": {
+      "title": "Compound",
       "plural": "Compounds",
+      "noun": "compounds",
       "description": "Approved small-molecule drugs, linked to the genes they bind or regulate, the diseases they treat or palliate, the side effects they cause and the compounds they resemble."
     },
     "Disease": {
+      "title": "Disease",
       "plural": "Diseases",
+      "noun": "diseases",
       "description": "Complex diseases, linked to their associated genes, the anatomy they localise to, the symptoms they present and the drugs that treat them."
     },
     "Anatomy": {
+      "title": "Anatomy",
       "plural": "Anatomy",
+      "noun": "anatomical structures",
       "description": "Anatomical structures, linked to the genes they express or regulate and to the diseases that localise to them."
     },
     "SideEffect": {
+      "title": "Side effect",
       "plural": "Side effects",
+      "noun": "side effects",
       "description": "Adverse reactions recorded on drug labels, linked to the compounds that cause them."
     },
     "Symptom": {
+      "title": "Symptom",
       "plural": "Symptoms",
+      "noun": "symptoms",
       "description": "Signs and symptoms, linked to the diseases that present them."
     },
     "BiologicalProcess": {
+      "title": "Biological process",
       "plural": "Biological processes",
+      "noun": "biological processes",
       "description": "Gene Ontology processes such as cell division or immune response, linked to the genes that take part in them."
     },
     "CellularComponent": {
+      "title": "Cellular component",
       "plural": "Cellular components",
+      "noun": "cellular components",
       "description": "Gene Ontology cellular components: the places in a cell where gene products act."
     },
     "MolecularFunction": {
+      "title": "Molecular function",
       "plural": "Molecular functions",
+      "noun": "molecular functions",
       "description": "Gene Ontology molecular functions: the activities of gene products, such as binding or catalysis."
     },
     "Pathway": {
+      "title": "Pathway",
       "plural": "Pathways",
+      "noun": "pathways",
       "description": "Molecular pathways, linked to the genes that take part in them."
     },
     "PharmacologicClass": {
+      "title": "Pharmacologic class",
       "plural": "Pharmacologic classes",
+      "noun": "pharmacologic classes",
       "description": "Drug classes that group compounds by mechanism of action, physiological effect or chemical structure."
     }
+  },
+  "families": {
+    "gene": "Gene",
+    "compound": "Compound",
+    "disease": "Disease",
+    "anatomy": "Anatomy",
+    "phenotype": "Side effect and symptom",
+    "geneOntology": "Gene Ontology",
+    "pathway": "Pathway",
+    "pharmacologicClass": "Pharmacologic class"
   },
   "explorer": {
     "canvas": "Graph canvas. Double-click a node to expand it, right-click for more actions.",
@@ -342,6 +377,74 @@
       "rank": "Most central entities",
       "rankType": "Most central {{type}}",
       "other": "Graph lookup"
+    }
+  },
+  "charts": {
+    "view": "Chart or table",
+    "chart": "Chart",
+    "table": "Table",
+    "legend": "Legend"
+  },
+  "insights": {
+    "title": "Graph insights",
+    "lede": "What the structure of Hetionet shows: how connected its entities are, how much of it holds together, which kinds of links dominate and how it divides into communities. Choose a type to see where it stands.",
+    "scope": "Scope of the findings",
+    "wholeGraph": "Whole graph",
+    "loading": "Computing the findings",
+    "unavailable": "The findings cannot be computed right now.",
+    "entities": "entities",
+    "everyEntity": "All entities",
+    "relationshipOne": "1 relationship",
+    "relationshipMany": "{{count}} relationships",
+    "columns": {
+      "relationships": "Relationships per entity",
+      "entities": "Entities",
+      "share": "Share",
+      "part": "Part of the graph",
+      "source": "Source",
+      "type": "Relationship",
+      "target": "Target",
+      "community": "Community"
+    },
+    "degree": {
+      "eyebrow": "Connections",
+      "headline": "Half of the {{noun}} have {{median}} or fewer, while the most connected one has {{max}}.",
+      "note": "As in most real networks, many entities have few relationships and a few hubs gather thousands.",
+      "caption": "Entities by number of relationships",
+      "axis": "Relationships per entity, in bins that double in width",
+      "tooltip": "{{range}}: {{count}} ({{share}})",
+      "none": "No relationship",
+      "range": "{{min}} to {{max}} relationships"
+    },
+    "reach": {
+      "eyebrow": "Connectivity",
+      "headline": "{{share}} of the {{noun}} belong to one connected network.",
+      "note": "From any of them, a chain of relationships leads to all the others. The rest sit in smaller groups or have no relationship at all.",
+      "caption": "Entities by the part of the graph they belong to",
+      "largest": "Largest network",
+      "smaller": "Smaller groups",
+      "isolated": "No relationship"
+    },
+    "links": {
+      "eyebrow": "Kinds of links",
+      "headline": "One kind of link, {{link}}, makes up {{share}} of the {{total}} relationships.",
+      "headlineScoped": "One kind of link, {{link}}, makes up {{share}} of the {{total}} relationships of {{noun}}.",
+      "headlineSingle": "Every relationship of {{noun}} is of one kind, {{link}}: {{total}} in all.",
+      "note": "The graph has {{count}} kinds of links, each joining a source type to a target type.",
+      "noteScoped": "{{count}} of the {{all}} kinds of links in the graph involve {{noun}}.",
+      "noteSingle": "It is one of the {{all}} kinds of links in the graph.",
+      "caption": "Relationships by kind of link",
+      "tooltip": "{{count}} relationships, {{share}} of the total"
+    },
+    "groups": {
+      "eyebrow": "Communities",
+      "headline": "The Louvain method splits the graph into {{count}} communities of entities more linked to each other than to the rest.",
+      "headlineScoped": "{{plural}} appear in {{count}} of the {{total}} communities found by the Louvain method.",
+      "note": "Each bar shows the types that make up one community, largest first.",
+      "noteSingletons": "Each bar shows the types that make up one community, largest first. {{count}} other entities each form a community on their own.",
+      "caption": "Types in each community",
+      "name": "Community {{rank}}",
+      "size": "{{count}} entities"
     }
   }
 }

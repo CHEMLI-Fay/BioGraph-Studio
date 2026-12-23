@@ -54,4 +54,15 @@ describe('GraphApi', () => {
     );
     request.flush([]);
   });
+
+  it('scopes analytics to a label only when one is given', () => {
+    api.degrees().subscribe();
+    api.components('Gene').subscribe();
+    api.communities().subscribe();
+    const degrees = http.expectOne('/api/analytics/degrees');
+    expect(degrees.request.params.keys()).toEqual([]);
+    degrees.flush({});
+    http.expectOne('/api/analytics/components?label=Gene').flush({});
+    http.expectOne('/api/analytics/communities').flush({});
+  });
 });

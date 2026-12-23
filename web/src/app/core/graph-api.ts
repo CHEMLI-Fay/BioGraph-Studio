@@ -4,6 +4,9 @@ import { Observable } from 'rxjs';
 
 import { API_PREFIX } from './config';
 import {
+  CommunityComposition,
+  ComponentSummary,
+  DegreeDistribution,
   Entity,
   NeighborPage,
   NeighborQuery,
@@ -75,5 +78,21 @@ export class GraphApi {
     return this.http.get<RankedEntity[]>(`${API_PREFIX}/rankings`, {
       params: toParams({ metric: 'pagerank', label, limit }),
     });
+  }
+
+  degrees(label?: string): Observable<DegreeDistribution> {
+    return this.http.get<DegreeDistribution>(`${API_PREFIX}/analytics/degrees`, {
+      params: toParams({ label }),
+    });
+  }
+
+  components(label?: string): Observable<ComponentSummary> {
+    return this.http.get<ComponentSummary>(`${API_PREFIX}/analytics/components`, {
+      params: toParams({ label }),
+    });
+  }
+
+  communities(): Observable<CommunityComposition> {
+    return this.http.get<CommunityComposition>(`${API_PREFIX}/analytics/communities`);
   }
 }

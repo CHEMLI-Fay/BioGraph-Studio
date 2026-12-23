@@ -1,0 +1,106 @@
+<div class="page" *transloco="let t">
+  <header class="intro rise">
+    <h1>{{ t('insights.title') }}</h1>
+    <p class="lede">{{ t('insights.lede') }}</p>
+  </header>
+
+  <div class="scopes rise" style="--i: 1" role="group" [attr.aria-label]="t('insights.scope')">
+    <button class="scope" type="button" [attr.aria-pressed]="!scope()" (click)="setScope('')">
+      <span class="scope-all" aria-hidden="true"><ng-icon name="lucideNetwork" size="12" /></span>
+      {{ t('insights.wholeGraph') }}
+    </button>
+    @for (label of labels; track label) {
+      <button
+        class="scope"
+        type="button"
+        [attr.aria-pressed]="scope() === label"
+        (click)="setScope(label)"
+      >
+        <app-entity-avatar [label]="label" [size]="22" [decorative]="true" />
+        {{ t('types.' + label + '.plural') }}
+      </button>
+    }
+  </div>
+
+  @if (failed()) {
+    <div class="error" role="alert">
+      <span>{{ t('insights.unavailable') }}</span>
+      <button class="btn sm" type="button" (click)="retry()">{{ t('common.retry') }}</button>
+    </div>
+  } @else if (!ready()) {
+    <div class="findings" role="status" [attr.aria-label]="t('insights.loading')">
+      @for (placeholder of [0, 1]; track placeholder) {
+        <div class="insight">
+          <div class="text">
+            <span class="skeleton line short"></span>
+            <span class="skeleton line"></span>
+            <span class="skeleton line"></span>
+          </div>
+          <span class="skeleton block"></span>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="findings">
+      @if (degree(); as view) {
+        <section class="insight rise" style="--i: 2" [class.busy]="refreshing()">
+          <div class="text">
+            <p class="eyebrow">{{ t('insights.degree.eyebrow') }}</p>
+            <h2>{{ view.headline }}</h2>
+            <p class="note">{{ t('insights.degree.note') }}</p>
+          </div>
+          <app-chart-card
+            [caption]="t('insights.degree.caption')"
+            [table]="view.table"
+            [busy]="refreshing()"
+          >
+            <app-column-chart [columns]="view.columns" [xTitle]="t('insights.degree.axis')" />
+          </app-chart-card>
+        </section>
+      }
+
+      @if (reach(); as view) {
+        <section class="insight rise" style="--i: 3" [class.busy]="refreshing()">
+          <div class="text">
+            <p class="eyebrow">{{ t('insights.reach.eyebrow') }}</p>
+            <h2>{{ view.headline }}</h2>
+            <p class="note">{{ t('insights.reach.note') }}</p>
+          </div>
+          <app-chart-card
+            [caption]="t('insights.reach.caption')"
+            [table]="view.table"
+            [busy]="refreshing()"
+          >
+            <app-stacked-bars [legend]="view.legend" [rows]="view.rows" />
+          </app-chart-card>
+        </section>
+      }
+
+      @if (links(); as view) {
+        <section class="insight rise" style="--i: 4">
+          <div class="text">
+            <p class="eyebrow">{{ t('insights.links.eyebrow') }}</p>
+            <h2>{{ view.headline }}</h2>
+            <p class="note">{{ view.note }}</p>
+          </div>
+          <app-chart-card [caption]="t('insights.links.caption')" [table]="view.table">
+            <app-bar-list [items]="view.bars" />
+          </app-chart-card>
+        </section>
+      }
+
+      @if (groups(); as view) {
+        <section class="insight rise" style="--i: 5">
+          <div class="text">
+            <p class="eyebrow">{{ t('insights.groups.eyebrow') }}</p>
+            <h2>{{ view.headline }}</h2>
+            <p class="note">{{ view.note }}</p>
+          </div>
+          <app-chart-card [caption]="t('insights.groups.caption')" [table]="view.table">
+            <app-stacked-bars [legend]="view.legend" [rows]="view.rows" />
+          </app-chart-card>
+        </section>
+      }
+    </div>
+  }
+</div>

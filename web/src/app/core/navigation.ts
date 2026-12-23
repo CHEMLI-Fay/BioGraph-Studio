@@ -7,6 +7,7 @@ export const KIND_ICONS: Record<TabKind, string> = {
   paths: 'lucideRoute',
   entity: 'lucideFocus',
   assistant: 'lucideSparkles',
+  insights: 'lucideChartColumn',
 };
 
 /** Destinations of the side rail and the command palette. */
@@ -22,5 +23,6 @@ export const NAV_ITEMS: NavItem[] = [
   { kind: 'start', icon: KIND_ICONS.start, title: 'nav.start', url: START_URL },
   { kind: 'explore', icon: KIND_ICONS.explore, title: 'nav.explore', url: START_URL },
   { kind: 'paths', icon: KIND_ICONS.paths, title: 'nav.paths', url: '/paths' },
+  { kind: 'insights', icon: KIND_ICONS.insights, title: 'nav.insights', url: '/insights' },
   { kind: 'assistant', icon: KIND_ICONS.assistant, title: 'nav.assistant', url: '/assistant' },
 ];

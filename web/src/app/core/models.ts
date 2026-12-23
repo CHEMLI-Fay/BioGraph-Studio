@@ -92,6 +92,45 @@ export interface Schema {
   metaedges: MetaedgeCount[];
 }
 
+export interface DegreeBin {
+  min: number;
+  max: number;
+  count: number;
+}
+
+/** Bin 0 holds degree 0, then each bin is twice as wide as the previous one. */
+export interface DegreeDistribution {
+  nodes: number;
+  isolated: number;
+  median: number;
+  mean: number;
+  max: number;
+  bins: DegreeBin[];
+}
+
+export interface ComponentSummary {
+  /** Weakly connected components of the whole graph. */
+  components: number;
+  /** Nodes in the largest component. */
+  largest: number;
+  /** Nodes in scope: one label, or every node. */
+  nodes: number;
+  /** Nodes in scope that belong to the largest component. */
+  in_largest: number;
+}
+
+export interface Community {
+  id: number;
+  size: number;
+  labels: LabelCount[];
+}
+
+export interface CommunityComposition {
+  /** Louvain communities of more than one node, largest first. */
+  communities: Community[];
+  singletons: number;
+}
+
 export interface Principal {
   subject: string;
   username: string;

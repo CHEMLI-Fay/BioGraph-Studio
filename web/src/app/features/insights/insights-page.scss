@@ -1,0 +1,149 @@
+// The view scrolls as a whole (see styles.scss). Layouts follow the width of the view, not
+// of the window.
+:host {
+  container-type: inline-size;
+}
+
+.page {
+  display: grid;
+  gap: 28px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 32px 56px;
+}
+
+.intro {
+  display: grid;
+  gap: 8px;
+  max-width: 720px;
+}
+
+.lede {
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+
+  &:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+}
+
+.scope-all {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--brand-gradient);
+  color: #ffffff;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.findings {
+  display: grid;
+  gap: 32px;
+}
+
+// The finding on the left stays in view while a tall chart scrolls past it.
+.insight {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  align-items: start;
+  gap: 20px 40px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+}
+
+.text {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 10px;
+  transition: opacity var(--duration) ease;
+}
+
+.insight.busy .text {
+  opacity: 0.55;
+}
+
+h2 {
+  font-size: 20px;
+  font-weight: 620;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.note {
+  color: var(--text-2);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.line {
+  display: block;
+  height: 16px;
+
+  &.short {
+    width: 35%;
+    height: 11px;
+  }
+}
+
+.block {
+  display: block;
+  height: 280px;
+  border-radius: var(--radius-lg);
+}
+
+@container (width < 880px) {
+  .page {
+    padding-inline: 20px;
+  }
+
+  .insight {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .text {
+    position: static;
+  }
+}

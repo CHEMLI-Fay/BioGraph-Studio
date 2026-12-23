@@ -187,3 +187,9 @@
     transform: translateY(4px);
   }
 }
+
+// Chart tooltips list one figure per line.
+.chart-tooltip .mdc-tooltip__surface {
+  text-align: left;
+  white-space: pre-line;
+}

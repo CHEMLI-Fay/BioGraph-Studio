@@ -39,6 +39,16 @@ describe('Workspace', () => {
     expect(workspace.active()?.kind).toBe('explore');
   });
 
+  it('moves the active tab to a URL that only changes the query', async () => {
+    const { workspace, router, urls } = await setUp();
+    await router.navigateByUrl('/paths');
+    const tab = workspace.activeId();
+
+    await router.navigate([], { queryParams: { from: 'Gene:672' } });
+    expect(urls()).toEqual(['/paths?from=Gene:672']);
+    expect(workspace.activeId()).toBe(tab);
+  });
+
   it('opens a new tab on request and returns to an open URL instead of duplicating it', async () => {
     const { workspace, router, settle, urls } = await setUp();
     await router.navigateByUrl('/explore/Gene/672');
@@ -92,9 +102,14 @@ describe('Workspace', () => {
     workspace.describe(id, { title: 'BRCA1', label: 'Gene' });
 
     expect(workspace.tabs()[0].title).toBe('BRCA1');
-    expect(workspace.recent().map((item) => item.title)).toEqual(['BRCA1', 'BRCA1 → breast cancer']);
+    expect(workspace.recent().map((item) => item.title)).toEqual([
+      'BRCA1',
+      'BRCA1 → breast cancer',
+    ]);
     TestBed.tick();
-    expect(TestBed.inject(Session).read<{ recent: unknown[] }>('workspace')?.recent).toHaveLength(2);
+    expect(TestBed.inject(Session).read<{ recent: unknown[] }>('workspace')?.recent).toHaveLength(
+      2,
+    );
   });
 
   it('can be described from an effect without running the effect again', async () => {
