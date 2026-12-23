@@ -8,7 +8,8 @@
   "nav": {
     "start": "Start",
     "explore": "Explore",
-    "paths": "Paths"
+    "paths": "Paths",
+    "assistant": "Assistant"
   },
   "tabs": {
     "label": "Open tabs",
@@ -17,7 +18,8 @@
     "start": "New tab",
     "explore": "Explorer",
     "paths": "Path finder",
-    "entity": "Entity"
+    "entity": "Entity",
+    "assistant": "Assistant"
   },
   "shell": {
     "home": "BioGraph Studio, new tab",
@@ -168,7 +170,8 @@
       "start": "New tab",
       "explore": "Explorer",
       "paths": "Path finder",
-      "entity": "Entity details"
+      "entity": "Entity details",
+      "assistant": "Assistant"
     },
     "questionsTitle": "Start from a question",
     "questionsHint": "Each one opens a view already set up. Ctrl + click opens it in a new tab.",
@@ -306,5 +309,39 @@
     "connectionsHint": "Choose one to add those neighbours.",
     "unavailable": "The details could not be loaded.",
     "properties": "Properties"
+  },
+  "assistant": {
+    "title": "Ask the graph",
+    "lede": "Questions in plain language, answered from Hetionet with the same data as the explorer. Each entity an answer cites opens its page.",
+    "suggestionsTitle": "Start with a question",
+    "suggestions": {
+      "metformin": "What does metformin treat, and which genes does it bind?",
+      "alzheimer": "How could metformin be connected to Alzheimer's disease?",
+      "brca1": "Which genes interact with BRCA1?",
+      "tp53": "Which pathways does TP53 take part in?"
+    },
+    "placeholder": "Ask about genes, compounds, diseases...",
+    "question": "Your question",
+    "send": "Send",
+    "newConversation": "New conversation",
+    "disclaimer": "Answers come from Hetionet v1.0 (2017) and can be incomplete. They are not medical advice.",
+    "reading": "Reading the question",
+    "lookupsOne": "Looked up the graph once",
+    "lookups": "Looked up the graph {{count}} times",
+    "graph": "Entities of this answer and their relationships. Select one to open its page.",
+    "restoreFailed": "The earlier questions of this conversation could not be loaded.",
+    "limit": "No answer within the step limit. Ask about one entity or one relationship at a time.",
+    "unavailable": "The assistant is not available right now.",
+    "steps": {
+      "search": "Search for \"{{query}}\"",
+      "searchType": "Search {{type}} for \"{{query}}\"",
+      "entity": "Details of {{name}}",
+      "neighbors": "Neighbours of {{name}}",
+      "neighborsType": "{{type}} linked to {{name}}",
+      "paths": "Paths from {{source}} to {{target}}",
+      "rank": "Most central entities",
+      "rankType": "Most central {{type}}",
+      "other": "Graph lookup"
+    }
   }
 }

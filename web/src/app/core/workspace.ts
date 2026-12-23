@@ -11,7 +11,7 @@ import {
 
 import { Session } from './session';
 
-export type TabKind = 'start' | 'explore' | 'paths' | 'entity';
+export type TabKind = 'start' | 'explore' | 'paths' | 'entity' | 'assistant';
 
 export interface WorkspaceTab {
   id: string;
@@ -49,6 +49,7 @@ export function kindOf(url: string): TabKind {
   if (path.startsWith('/explore/')) return 'explore';
   if (path.startsWith('/paths')) return 'paths';
   if (path.startsWith('/entities/')) return 'entity';
+  if (path.startsWith('/assistant')) return 'assistant';
   return 'start';
 }
 

@@ -1,0 +1,159 @@
+<div class="page" *transloco="let t">
+  @if (turns().length) {
+    <header class="bar">
+      <h1 class="bar-title"><ng-icon name="lucideSparkles" size="16" />{{ t('nav.assistant') }}</h1>
+      <button class="btn ghost sm" type="button" (click)="startOver()">
+        <ng-icon name="lucideSquarePen" />
+        {{ t('assistant.newConversation') }}
+      </button>
+    </header>
+
+    <div class="thread" role="log" [attr.aria-busy]="conversation().answering()">
+      @for (turn of turns(); track $index; let last = $last) {
+        <article class="turn">
+          <p class="question">{{ turn.question }}</p>
+
+          <div class="reply">
+            <span class="mark" aria-hidden="true"><ng-icon name="lucideSparkles" size="15" /></span>
+            <div class="reply-body">
+              @if (turn.steps.length) {
+                <details class="steps" [open]="turn.status === 'answering'">
+                  <summary>
+                    @if (turn.status === 'answering') {
+                      <ng-icon class="spin" name="lucideLoaderCircle" size="14" />
+                    } @else {
+                      <ng-icon name="lucideCheck" size="14" />
+                    }
+                    <span>
+                      {{
+                        turn.steps.length === 1
+                          ? t('assistant.lookupsOne')
+                          : t('assistant.lookups', { count: turn.steps.length })
+                      }}
+                    </span>
+                    <ng-icon class="chevron" name="lucideChevronDown" size="14" />
+                  </summary>
+                  <ol>
+                    @for (step of turn.steps; track step.id) {
+                      @let view = stepView(step);
+                      <li [class]="step.status">
+                        @switch (step.status) {
+                          @case ('running') {
+                            <ng-icon class="spin" name="lucideLoaderCircle" size="13" />
+                          }
+                          @case ('success') {
+                            <ng-icon name="lucideCheck" size="13" />
+                          }
+                          @case ('error') {
+                            <ng-icon name="lucideX" size="13" />
+                          }
+                        }
+                        <span>{{ view.text }}</span>
+                        @if (view.relationship) {
+                          <code>{{ view.relationship }}</code>
+                        }
+                      </li>
+                    }
+                  </ol>
+                </details>
+              }
+
+              @if (turn.answer) {
+                <app-answer-text
+                  [text]="turn.answer"
+                  [entities]="entities()"
+                  [streaming]="turn.status === 'answering'"
+                />
+              } @else if (turn.status === 'answering') {
+                <p class="reading">
+                  <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  @if (!turn.steps.length) {
+                    <span>{{ t('assistant.reading') }}</span>
+                  }
+                </p>
+              }
+
+              @switch (turn.status) {
+                @case ('answered') {
+                  <app-answer-graph
+                    [answer]="turn.answer"
+                    [graph]="turn.graph"
+                    [entities]="entities()"
+                  />
+                }
+                @case ('limit') {
+                  <p class="notice info"><ng-icon name="lucideInfo" />{{ t('assistant.limit') }}</p>
+                }
+                @case ('unavailable') {
+                  <p class="notice error" role="alert">
+                    <ng-icon name="lucideTriangleAlert" />
+                    <span>{{ t('assistant.unavailable') }}</span>
+                    @if (last) {
+                      <button class="btn sm" type="button" (click)="retry()">
+                        <ng-icon name="lucideRotateCcw" />
+                        {{ t('common.retry') }}
+                      </button>
+                    }
+                  </p>
+                }
+              }
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  } @else {
+    <section class="welcome">
+      <div class="hero">
+        <img src="/images/scenes/cells.webp" alt="" fetchpriority="high" />
+        <div class="hero-text">
+          <h1>{{ t('assistant.title') }}</h1>
+          <p>{{ t('assistant.lede') }}</p>
+        </div>
+      </div>
+
+      @if (conversation().restoreFailed()) {
+        <p class="error" role="alert">{{ t('assistant.restoreFailed') }}</p>
+      }
+
+      <h2 class="eyebrow">{{ t('assistant.suggestionsTitle') }}</h2>
+      <ul class="suggestions">
+        @for (suggestion of suggestions; track suggestion.key; let index = $index) {
+          <li class="rise" [style.--i]="index">
+            <button type="button" (click)="ask(t('assistant.suggestions.' + suggestion.key))">
+              <app-entity-avatar [label]="suggestion.label" [size]="40" [decorative]="true" />
+              <span class="suggestion-text">{{
+                t('assistant.suggestions.' + suggestion.key)
+              }}</span>
+              <ng-icon class="arrow" name="lucideArrowRight" />
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <form class="composer" (submit)="send($event)">
+    <div class="composer-box">
+      <textarea
+        #field
+        rows="1"
+        maxlength="2000"
+        [value]="draft()"
+        [placeholder]="t('assistant.placeholder')"
+        [attr.aria-label]="t('assistant.question')"
+        (input)="onInput(field)"
+        (keydown.enter)="onEnter($event)"
+      ></textarea>
+      <button
+        class="send"
+        type="submit"
+        [disabled]="!canSend()"
+        [attr.aria-label]="t('assistant.send')"
+      >
+        <ng-icon name="lucideArrowUp" size="18" />
+      </button>
+    </div>
+    <p class="disclaimer">{{ t('assistant.disclaimer') }}</p>
+  </form>
+</div>

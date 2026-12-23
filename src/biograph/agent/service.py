@@ -6,7 +6,8 @@ call returned, the text of the answer as it streams, then a final event.
 
 Conversations are kept in the service's memory by a LangGraph checkpointer, one thread per
 person and conversation: the thread id starts with the subject of the caller's token, so
-nobody can read or continue another person's conversation. A restart clears them.
+nobody can read or continue another person's conversation. A restart clears them. A turn
+that ends without an answer is removed, so a conversation only holds complete exchanges.
 """
 
 import json
@@ -24,12 +25,14 @@ from langchain_core.messages import (
     AIMessageChunk,
     BaseMessage,
     HumanMessage,
+    RemoveMessage,
     ToolMessage,
 )
 from langchain_core.runnables import Runnable, RunnableConfig
 from langchain_core.tracers.langchain import LangChainTracer
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import END
 from pydantic import BaseModel, Field
 
 from biograph.agent.assistant import build_assistant
@@ -60,6 +63,7 @@ class GraphEdge(BaseModel):
     source: str = Field(description="Label:id of the start node")
     target: str = Field(description="Label:id of the end node")
     type: str
+    directed: bool = Field(description="False for symmetric types such as INTERACTS")
 
 
 class Subgraph(BaseModel):
@@ -120,24 +124,17 @@ def create_app(
         response_class=StreamingResponse,
     )
     def ask(conversation_id: UUID, question: Question, caller: Caller) -> StreamingResponse:
-        config = thread(caller, conversation_id)
-
-        def forget() -> None:
-            # A failed turn can leave tool calls without results, which the model rejects
-            # in the next turn: the conversation starts over instead.
-            checkpointer.delete_thread(config["configurable"]["thread_id"])
-
-        events = stream_answer(assistant, config, question.text, forget)
+        events = stream_answer(assistant, thread(caller, conversation_id), question.text)
         return StreamingResponse(events, media_type="text/event-stream", headers=STREAM_HEADERS)
 
     @router.get(
         "/conversations/{conversation_id}",
         response_model=list[Turn],
-        summary="The questions and answers of a conversation",
+        summary="The answered questions of a conversation",
     )
     def conversation(conversation_id: UUID, caller: Caller) -> list[Turn]:
         saved = checkpointer.get_tuple(thread(caller, conversation_id))
-        return turns(saved.checkpoint["channel_values"]["messages"] if saved else [])
+        return turns(saved.checkpoint["channel_values"].get("messages", []) if saved else [])
 
     @router.delete(
         "/conversations/{conversation_id}", status_code=204, summary="Forget a conversation"
@@ -156,20 +153,20 @@ def create_app(
 
 
 def stream_answer(
-    assistant: Callable[[], Runnable],
-    config: RunnableConfig,
-    question: str,
-    on_failure: Callable[[], None],
+    assistant: Callable[[], Runnable], config: RunnableConfig, question: str
 ) -> Iterator[str]:
     """Run one turn of the conversation and translate it into server-sent events.
 
     Events: tool (a call starts), result (its subgraph), token (a piece of the answer),
     then done (the whole answer) or error (limit: no answer within the model calls,
-    unavailable: the model, the API or the configuration failed).
+    unavailable: the model, the API or the configuration failed). A turn that ends
+    without an answer is removed, and so is one interrupted earlier (see drop_unanswered).
     """
-    start, model_calls, answer = time.perf_counter(), 0, None
+    start, model_calls, answer, runnable = time.perf_counter(), 0, None, None
     try:
-        chunks = assistant().stream(
+        runnable = assistant()
+        drop_unanswered(runnable, config)
+        chunks = runnable.stream(
             {"messages": [("user", question)]}, config, stream_mode=["messages", "updates"]
         )
         for mode, chunk in chunks:
@@ -193,15 +190,17 @@ def stream_answer(
                             graph=message.artifact,
                         )
     except ModelCallLimitExceededError:
+        drop_unanswered(runnable, config)
         yield event("error", code="limit")
         return
     except Exception:  # the model, the API or the configuration: logged here, not shown
         logger.exception("The assistant failed")
-        on_failure()
+        if runnable is not None:
+            drop_unanswered(runnable, config)
         yield event("error", code="unavailable")
         return
     if answer is None:
-        on_failure()
+        drop_unanswered(runnable, config)
         yield event("error", code="unavailable")
         return
     seconds = time.perf_counter() - start
@@ -210,12 +209,30 @@ def stream_answer(
     yield event("done", answer=answer.text, model=model, model_calls=model_calls)
 
 
+def drop_unanswered(assistant: Runnable, config: RunnableConfig) -> None:
+    """Remove the messages after the last answer of a conversation.
+
+    A turn that failed, or that stopped when the client went away, can leave tool calls
+    without results, which the model rejects in the next turn.
+    """
+    thread: RunnableConfig = {"configurable": config["configurable"]}
+    messages = assistant.get_state(thread).values.get("messages", [])
+    answers = [i for i, m in enumerate(messages) if isinstance(m, AIMessage) and not m.tool_calls]
+    unanswered = messages[answers[-1] + 1 :] if answers else messages
+    if unanswered:
+        # The state shows the steps that finished before the turn stopped, even those not
+        # saved yet: saving them first, and dropping the pending ones, makes them removable.
+        assistant.update_state(thread, None, as_node=END)
+        removals = [RemoveMessage(id=message.id) for message in unanswered]
+        assistant.update_state(thread, {"messages": removals})
+
+
 def event(kind: str, /, **data: Any) -> str:
     return f"event: {kind}\ndata: {json.dumps(data)}\n\n"
 
 
 def turns(messages: list[BaseMessage]) -> list[Turn]:
-    """A conversation as questions and answers, each with the subgraph of its tool calls."""
+    """The answered questions of a conversation, each with the subgraph of its tool calls."""
     result: list[dict[str, Any]] = []
     for message in messages:
         if isinstance(message, HumanMessage):
@@ -240,4 +257,5 @@ def turns(messages: list[BaseMessage]) -> list[Turn]:
             graph=Subgraph(nodes=list(turn["nodes"].values()), edges=list(turn["edges"].values())),
         )
         for turn in result
+        if turn["answer"] is not None
     ]

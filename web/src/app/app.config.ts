@@ -42,10 +42,12 @@ export const appConfig: ApplicationConfig = {
       providers: [AutoRefreshTokenService, UserActivityService],
     }),
     {
-      // The token is attached to API calls only, never to another origin.
+      // The token is attached to calls to the API and the assistant only, never to another origin.
       provide: INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG,
       useValue: [
-        createInterceptorCondition<IncludeBearerTokenCondition>({ urlPattern: /^\/api(\/.*)?$/ }),
+        createInterceptorCondition<IncludeBearerTokenCondition>({
+          urlPattern: /^\/(api|agent)(\/.*)?$/,
+        }),
       ],
     },
     provideHttpClient(withInterceptors([includeBearerTokenInterceptor])),

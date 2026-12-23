@@ -1,0 +1,122 @@
+<ng-template #blockList let-blocks>
+  @for (block of blocks; track $index) {
+    @switch (block.kind) {
+      @case ('paragraph') {
+        <p>
+          <ng-container *ngTemplateOutlet="inlineList; context: { $implicit: block.children }" />
+        </p>
+      }
+      @case ('heading') {
+        <h3>
+          <ng-container *ngTemplateOutlet="inlineList; context: { $implicit: block.children }" />
+        </h3>
+      }
+      @case ('list') {
+        @if (block.ordered) {
+          <ol [start]="block.start">
+            @for (item of block.items; track $index) {
+              <li><ng-container *ngTemplateOutlet="blockList; context: { $implicit: item }" /></li>
+            }
+          </ol>
+        } @else {
+          <ul>
+            @for (item of block.items; track $index) {
+              <li><ng-container *ngTemplateOutlet="blockList; context: { $implicit: item }" /></li>
+            }
+          </ul>
+        }
+      }
+      @case ('quote') {
+        <blockquote>
+          <ng-container *ngTemplateOutlet="blockList; context: { $implicit: block.children }" />
+        </blockquote>
+      }
+      @case ('code') {
+        <pre><code>{{ block.text }}</code></pre>
+      }
+      @case ('rule') {
+        <hr />
+      }
+      @case ('table') {
+        <div class="table">
+          <table>
+            <thead>
+              <tr>
+                @for (cell of block.header; track $index) {
+                  <th>
+                    <ng-container *ngTemplateOutlet="inlineList; context: { $implicit: cell }" />
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of block.rows; track $index) {
+                <tr>
+                  @for (cell of row; track $index) {
+                    <td>
+                      <ng-container *ngTemplateOutlet="inlineList; context: { $implicit: cell }" />
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+</ng-template>
+
+<!-- Angular drops the blank text between these elements: spaces come from the answer itself. -->
+<ng-template #inlineList let-nodes>
+  @for (node of nodes; track $index) {
+    @switch (node.kind) {
+      @case ('text') {
+        <ng-container>{{ node.text }}</ng-container>
+      }
+      @case ('code') {
+        <code>{{ node.text }}</code>
+      }
+      @case ('strong') {
+        <strong
+          ><ng-container *ngTemplateOutlet="inlineList; context: { $implicit: node.children }"
+        /></strong>
+      }
+      @case ('em') {
+        <em
+          ><ng-container *ngTemplateOutlet="inlineList; context: { $implicit: node.children }"
+        /></em>
+      }
+      @case ('del') {
+        <del
+          ><ng-container *ngTemplateOutlet="inlineList; context: { $implicit: node.children }"
+        /></del>
+      }
+      @case ('link') {
+        <a [href]="node.href" target="_blank" rel="noopener noreferrer"
+          ><ng-container *ngTemplateOutlet="inlineList; context: { $implicit: node.children }"
+        /></a>
+      }
+      @case ('break') {
+        <br />
+      }
+      @case ('entity') {
+        <button
+          type="button"
+          class="entity"
+          [class.marker]="!node.shown"
+          [attr.title]="node.shown ? null : node.name"
+          [attr.aria-label]="node.shown ? null : node.name"
+          (click)="open(node)"
+        >
+          <app-entity-avatar [label]="node.label" [size]="18" [decorative]="true" />
+          @if (node.shown) {
+            <span>{{ node.name }}</span>
+          }
+        </button>
+      }
+    }
+  }
+</ng-template>
+
+<ng-container *ngTemplateOutlet="blockList; context: { $implicit: blocks() }" />

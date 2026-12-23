@@ -29,6 +29,11 @@ export function provideTestSession(initial: Record<string, unknown> = {}): Provi
   return { provide: Session, useValue: session };
 }
 
+/** An event of the assistant's answer stream, as the assistant service writes it. */
+export function serverEvent(kind: string, data: unknown): string {
+  return `event: ${kind}\ndata: ${JSON.stringify(data)}\n\n`;
+}
+
 /** The application's English texts, available at once. */
 export function provideTestTranslations(): EnvironmentProviders {
   return importProvidersFrom(

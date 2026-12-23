@@ -12,6 +12,7 @@ from langchain_core.messages import AIMessage, AIMessageChunk, ToolMessage
 from langchain_core.messages.tool import tool_call_chunk
 from langchain_core.outputs import ChatGenerationChunk
 from langchain_core.tracers.context import collect_runs
+from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import Field
 
 from biograph.agent.assistant import create_assistant
@@ -21,15 +22,20 @@ from biograph.agent.graph_api import (
     ServiceAccountAuth,
     ServiceAccountError,
 )
-from biograph.agent.service import create_app
-from biograph.agent.tools import create_tools, split_reference
+from biograph.agent.service import create_app, stream_answer
+from biograph.agent.tools import create_tools, relationship, split_reference
 from biograph.config import Settings
 
 TOKEN_URL = "http://keycloak.test/realms/biograph/protocol/openid-connect/token"
 METFORMIN = {"label": "Compound", "id": "DB00331", "name": "Metformin"}
 DIABETES = {"label": "Disease", "id": "DOID:9352", "name": "type 2 diabetes mellitus"}
 NEIGHBORS = "/api/entities/Compound/DB00331/neighbors"
-TREATS = {"source": "Compound:DB00331", "target": "Disease:DOID:9352", "type": "TREATS"}
+TREATS = {
+    "source": "Compound:DB00331",
+    "target": "Disease:DOID:9352",
+    "type": "TREATS",
+    "directed": True,
+}
 # A neighbour page does not name its own entity.
 NEIGHBORS_SUBGRAPH = {
     "nodes": [{"label": "Compound", "id": "DB00331", "name": None}, DIABETES],
@@ -164,8 +170,16 @@ class ScriptedModel(GenericFakeChatModel):
 
 
 class FailingModel(ScriptedModel):
+    """Fails on every call, or only on the calls numbered in fail_on, from 1."""
+
+    fail_on: frozenset[int] | None = None
+    calls: int = 0
+
     def _generate(self, messages, *args, **kwargs):
-        raise RuntimeError("503 The model is overloaded")
+        self.calls += 1
+        if self.fail_on is None or self.calls in self.fail_on:
+            raise RuntimeError("503 The model is overloaded")
+        return super()._generate(messages, *args, **kwargs)
 
 
 def scripted(*messages: AIMessage) -> ScriptedModel:
@@ -281,6 +295,19 @@ def test_api_errors_carry_the_reason(status, response, reason):
 )
 def test_references_are_split_at_the_first_colon(reference, parts):
     assert split_reference(reference) == parts
+
+
+@pytest.mark.parametrize(
+    ("rel_type", "direction", "source", "directed"),
+    [
+        ("TREATS", "out", "Compound:DB00331", True),
+        ("TREATS", "in", "Disease:DOID:9352", True),
+        ("RESEMBLES", "both", "Compound:DB00331", False),
+    ],
+)
+def test_relationships_keep_their_direction(rel_type, direction, source, directed):
+    edge = relationship(METFORMIN, rel_type, direction, DIABETES)
+    assert (edge["source"], edge["directed"]) == (source, directed)
 
 
 def test_tools_cite_entities_and_return_their_subgraph():
@@ -502,15 +529,51 @@ def test_turn_beyond_the_model_calls_ends_with_limit(verifier, auth_headers):
     model = scripted(*[call("search_entities", query="metformin")] * 3)
     with service(verifier, model, max_model_calls=1) as client:
         stream = ask(client, auth_headers, "Loop")
+        history = client.get(CONVERSATION, headers=auth_headers).json()
     assert [name for name, _ in stream] == ["tool", "result", "error"]
     assert stream[-1][1] == {"code": "limit"}
+    # The unanswered turn is not kept: its tool results would mislead the next one.
+    assert history == []
 
 
-def test_failed_turn_ends_with_unavailable_and_starts_over(verifier, auth_headers):
-    with service(verifier, FailingModel(messages=iter([]))) as client:
-        stream = ask(client, auth_headers, "Anything?")
-        assert client.get(CONVERSATION, headers=auth_headers).json() == []
-    assert stream == [("error", {"code": "unavailable"})]
+def test_failed_turn_is_undone_and_the_conversation_goes_on(verifier, auth_headers):
+    script = [
+        AIMessage("First answer."),
+        call("search_entities", query="metformin"),
+        AIMessage("Third answer."),
+    ]
+    # The third model call fails, after the tool call of the second question.
+    model = FailingModel(messages=iter(script), fail_on=frozenset({3}))
+    with service(verifier, model) as client:
+        ask(client, auth_headers, "First?")
+        failed = ask(client, auth_headers, "Second?")
+        ask(client, auth_headers, "Third?")
+        history = client.get(CONVERSATION, headers=auth_headers).json()
+
+    assert [name for name, _ in failed] == ["tool", "result", "error"]
+    assert failed[-1][1] == {"code": "unavailable"}
+    assert [turn["question"] for turn in history] == ["First?", "Third?"]
+    # Nothing of the failed turn is left, not even its tool call and result.
+    assert [message.text for message in model.received[-1][1:]] == [
+        "First?",
+        "First answer.",
+        "Third?",
+    ]
+
+
+def test_interrupted_turn_is_dropped_before_the_next_question():
+    model = scripted(call("search_entities", query="metformin"), AIMessage("Fresh answer."))
+    assistant = create_assistant(FakeServer().api(), model, None, 6, InMemorySaver())
+    config = {"configurable": {"thread_id": "alice:conversation"}}
+
+    interrupted = stream_answer(lambda: assistant, config, "First?")
+    assert next(interrupted).startswith("event: tool")
+    # The client goes away while the tool call is pending.
+    interrupted.close()
+    answered = list(stream_answer(lambda: assistant, config, "Second?"))
+
+    assert answered[-1].startswith("event: done")
+    assert [message.text for message in model.received[-1][1:]] == ["Second?"]
 
 
 def test_assistant_that_cannot_be_built_is_reported_in_the_stream(verifier, auth_headers):

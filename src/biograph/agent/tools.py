@@ -50,14 +50,22 @@ def arrow(rel_type: str, direction: str) -> str:
 
 def relationship(
     start: dict[str, Any], rel_type: str, direction: str, end: dict[str, Any]
-) -> dict[str, str]:
-    """A relationship read from start, stored the other way round when direction is in."""
+) -> dict[str, Any]:
+    """A relationship read from start, stored the other way round when direction is in.
+
+    Symmetric types such as INTERACTS come with direction both: they have no direction.
+    """
     source, target = (end, start) if direction == "in" else (start, end)
-    return {"source": key(source), "target": key(target), "type": rel_type}
+    return {
+        "source": key(source),
+        "target": key(target),
+        "type": rel_type,
+        "directed": direction != "both",
+    }
 
 
 def subgraph(
-    entities: Iterable[dict[str, Any]], relationships: Iterable[dict[str, str]] = ()
+    entities: Iterable[dict[str, Any]], relationships: Iterable[dict[str, Any]] = ()
 ) -> dict[str, list]:
     """The artifact of a tool call: entities and relationships, each listed once."""
     nodes = {

@@ -20,6 +20,12 @@ export const routes: Routes = [
     path: 'paths',
     loadComponent: () => import('./features/paths/paths-page').then((m) => m.PathsPage),
   },
+  // Each visit starts a conversation of its own, kept in the URL like any other view.
+  { path: 'assistant', pathMatch: 'full', redirectTo: () => `/assistant/${crypto.randomUUID()}` },
+  {
+    path: 'assistant/:conversation',
+    loadComponent: () => import('./features/assistant/assistant-page').then((m) => m.AssistantPage),
+  },
   {
     path: 'entities/:label/:id',
     loadComponent: () => import('./features/entity/entity-page').then((m) => m.EntityPage),

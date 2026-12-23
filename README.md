@@ -127,6 +127,7 @@ An Angular application, served by nginx, gives access to the graph after a Keycl
 | Graph explorer | A Cytoscape canvas filling the tab, centred on an entity, with floating panels: the entity in focus, a legend that hides or shows each kind and can be moved, a toolbar (zoom, fit, organic, radial or grouped layout, neighbours per expansion, kind of neighbours to add) and an inspector with the selected entity's figures and relationship counts. Double-clicking a node adds its next neighbours; right-clicking opens a menu to expand, find paths, explore from the node, open its details or remove it |
 | Path finder | Two entity fields with suggestions and a limit of one to four hops; the shortest paths are drawn as a graph and listed step by step, and selecting a path or a node highlights it. Entity pages and the explorer open it with an entity as the source |
 | Entity page | Properties, a summary of relationships by type, direction and neighbour kind, and a paginated table of neighbours; selecting a summary row filters the table |
+| Assistant | A conversation with the graph assistant. While it works, each lookup appears as a sentence, such as `Search for "metformin"` or `Disease linked to Metformin`; the answer is written as it arrives, every cited entity is a chip with its photograph that opens the entity page, and a small graph under the answer draws the cited entities and the relationships between them. Suggested questions start a conversation; each conversation has its own URL and comes back after a reload |
 | Command palette | `Ctrl+K` searches recent items, views, actions (new tab, theme, settings, shortcuts) and entities by name; `Enter` opens the choice in the current tab, `Ctrl+Enter` in a new one |
 | Settings | The profile and role, with a link to the Keycloak account pages (password, sessions); the theme (light, dark or the system's) and motion; graph preferences (neighbours per expansion, relationship names on every edge); the data sources and photo credits |
 
@@ -135,8 +136,8 @@ Design decisions:
 - **Current Angular.** Standalone components, zoneless change detection and signals: `rxResource` loads data from route inputs, `linkedSignal` resets filters and pagination when the entity changes, effects keep the tab names and the saved workspace up to date. The Angular CDK provides the dialogs, the side sheet and drag and drop; Angular Material provides form fields, tables, menus and tooltips, themed from the application's own design tokens.
 - **Tabs on top of the router.** The router stays the source of truth: a navigation either moves the active tab to a new URL, activates the tab already showing that URL, or opens a new tab. A custom `RouteReuseStrategy` never reuses a view across tabs, so two explorer tabs are two independent canvases. Every view keeps its own URL, and a bookmarked or shared link opens in a tab of its own.
 - **Saved per person.** Tabs, recent items and preferences are stored in the browser's local storage under the Keycloak subject of the person signed in, so two people sharing a browser keep separate workspaces. Nothing is stored on the server yet.
-- **Login with PKCE.** `keycloak-angular` redirects to Keycloak before the application starts, refreshes the token while the user is active and signs out after 30 minutes of inactivity. An interceptor adds the token to `/api` requests only, so it never leaves for another origin.
-- **One origin.** nginx serves the application and forwards `/api` to the API container; in development the Angular dev server does the same through `proxy.conf.json`. The browser never makes a cross-origin call to the API, so no CORS configuration is needed.
+- **Login with PKCE.** `keycloak-angular` redirects to Keycloak before the application starts, refreshes the token while the user is active and signs out after 30 minutes of inactivity. An interceptor adds the token to `/api` and `/agent` requests only, so it never leaves for another origin.
+- **One origin.** nginx serves the application and forwards `/api` to the API container and `/agent` to the assistant service; in development the Angular dev server does the same through `proxy.conf.json`. The browser never makes a cross-origin call to the API, so no CORS configuration is needed.
 - **Strict content security policy.** nginx allows scripts from the application's own origin only, with no inline script; the build's critical CSS inlining is turned off because it injects one. The icons (Lucide), the Inter font and the photographs are bundled rather than loaded from a CDN.
 - **Bounded explorer.** Each expansion loads one page of neighbours ordered by PageRank, and the view stops growing at 400 nodes. New nodes are placed around the node they came from before the force-directed layout runs, so the picture stays stable.
 - **Readable encoding.** Each label has a fixed colour and a distinct shape, so labels stay distinguishable for colour-blind readers and in greyscale. Relationship names appear when hovering over an edge and on the edges of a selected path.
@@ -144,10 +145,16 @@ Design decisions:
 - **Searches in the URL.** A path search is part of the address (`/paths?from=Compound:DB00331&to=Disease:DOID:1612&hops=3`), so it can be bookmarked, shared and replayed with the back button. The names in the fields come from the paths found; an entity is looked up only when no path brings its name.
 - **Two themes from one definition.** Every colour of the Material theme and of the labels is a CSS `light-dark()` pair, so switching theme only changes `color-scheme` on the page. The label hues are stepped separately for the light and the dark surface, each set checked for lightness, contrast and colour-blind separation. The graph canvas cannot read CSS variables, so both graph views read the computed colours back and restyle the graph when the theme changes.
 - **Keyboard first.** The palette and the start page search are ARIA comboboxes: arrow keys move the highlighted option, `Enter` opens it, `Escape` closes it. Tabs have their own shortcuts (`Alt+T`, `Alt+W`, `Alt+1` to `Alt+9`), and so does the explorer (`E` expands, `F` fits, `L` runs the layout again, `Delete` removes); `?` lists them all.
-- **Text in a translation file.** The frame, the start page, the explorer, the palette and the settings read their text from `public/i18n/en.json` through Transloco, and dates and numbers are formatted with `Intl` in the active language. The path finder and the entity page follow with the French translation.
+- **Answers rendered from tokens.** The assistant writes Markdown and cites entities as `[[Label:id]]`. The answer is split into tokens by `marked`, extended with a citation token, and each token is drawn by an Angular template: no HTML from the model reaches the page, and only `http` and `https` links are kept. A citation of an entity that no tool returned is dropped, so a chip always points to an entity the graph provided, and a name followed by its citation becomes a single chip.
+- **A stream read from a POST.** `EventSource` can only send a GET, without an `Authorization` header. The page posts the question with Angular's `HttpClient` and reads the server-sent events from the progress events of the response, so the token interceptor and its refresh apply as to every other call.
+- **Conversations that outlive the view.** Conversations are kept by an application-wide service, so an answer goes on streaming while another tab is open. The conversation id is part of the URL (`/assistant/<uuid>`): after a reload, the page asks the service for the answered questions and shows them again with their graphs.
+- **A graph of what the answer cites.** The figure under an answer keeps only the cited entities and the relationships between them found in the tool results. Arrows are drawn for directed relationships only; a symmetric one such as `INTERACTS` is drawn once, without arrow. Tapping a node opens its entity page.
+- **Text in a translation file.** The frame, the start page, the explorer, the palette, the assistant and the settings read their text from `public/i18n/en.json` through Transloco, and dates and numbers are formatted with `Intl` in the active language. The path finder and the entity page follow with the French translation.
 - **Photographs.** Each kind of entity has a photograph, shown in the tiles of the start page, the inspector and as a small round avatar next to entity names. The 14 photographs come from Flickr and Wikimedia Commons under CC BY 2.0, CC BY-SA 3.0, CC0 or public domain terms, resized and converted to WebP (750 KB in total). Each is credited with its author, source and licence in [web/src/app/core/credits.ts](web/src/app/core/credits.ts), shown under Settings, About.
 
 Verified in a headless browser against the full stack running from the Docker images: the login redirect with PKCE; the start page in both themes with the totals read from the graph; a type sheet; the start page search opening an entity in the explorer; the command palette from the keyboard, including `Ctrl+Enter` to open an entity in a new tab; the settings (profile and role, the dark theme, data sources and credits); the account menu and the shortcut list; a question card opening the path finder with its five two-hop paths; the entity page; the tabs and the active tab restored after a reload; a shared URL opening in a tab of its own; no console error and no content security policy violation.
+
+The assistant view was verified the same way, with the Gemini API free tier: a suggested question showed its first lookup after 8 s and its whole answer after 16 s, with 13 entity chips and the graph of the cited entities; a chip opened the entity page in a new tab; a follow-up question in the same conversation listed 50 of the 265 genes that interact with BRCA1, drawn without arrows; after a reload the conversation came back with its chips and graph; "New conversation" opened an empty one at a new URL; no console error and no content security policy violation. The running stack used about 1.7 GB of memory, the assistant service 160 MB of it.
 
 ## Language models
 
@@ -239,7 +246,7 @@ Limits: the answers come from a small free model, which can still describe an en
 | Endpoint | Role |
 |---|---|
 | `POST /agent/conversations/{id}/messages` | Ask a question in a conversation; the answer streams as server-sent events |
-| `GET /agent/conversations/{id}` | The questions, answers and subgraphs of a conversation, to show it again after a reload |
+| `GET /agent/conversations/{id}` | The answered questions of a conversation, with their answers and subgraphs, to show it again after a reload |
 | `DELETE /agent/conversations/{id}` | Forget a conversation |
 
 The conversation id is a UUID chosen by the client. The stream carries these events, as JSON:
@@ -247,7 +254,7 @@ The conversation id is a UUID chosen by the client. The stream carries these eve
 | Event | When | Data |
 |---|---|---|
 | `tool` | The model calls a tool | Call id, tool name, arguments |
-| `result` | The tool has answered | Call id, `success` or `error`, the subgraph it returned |
+| `result` | The tool has answered | Call id, `success` or `error`, the subgraph it returned, each relationship marked as directed or not |
 | `token` | The answer is being written | The next piece of text |
 | `done` | The turn is over | The whole answer, the model that wrote it, the number of model calls |
 | `error` | The turn failed | `limit` when the model calls ran out, `unavailable` otherwise |
@@ -258,14 +265,14 @@ Design decisions:
 - **Server-sent events over a POST.** A turn produces a sequence of events in one direction, which is what server-sent events are for; WebSockets would add a second protocol for nothing. The question goes in the body of a POST, so the token stays in the `Authorization` header instead of an `EventSource` URL. nginx passes each event on at once (`proxy_buffering off`) and allows a turn five minutes.
 - **One thread per person and conversation.** A LangGraph checkpointer keeps the messages of each conversation, so a follow-up question such as "and which genes does it bind?" is understood without searching again. The thread id starts with the subject of the caller's token: the same conversation id gives another, empty conversation to anyone else.
 - **Bounded conversations.** When a conversation grows past about 12,000 tokens, the results of older tool calls are replaced by a placeholder, while the answers that cited them stay; the last five results are always kept. Each turn is still bounded by `AGENT_MAX_MODEL_CALLS`.
-- **Errors without details.** The stream reports only `limit` or `unavailable`; the cause (quota, unreachable API, missing key) goes to the service log. A failed turn can leave tool calls without results, which the model rejects in the next turn, so the conversation is forgotten and starts over.
+- **Errors without details.** The stream reports only `limit` or `unavailable`; the cause (quota, unreachable API, missing key) goes to the service log. A turn that fails, or stops because the client went away, can leave tool calls without results, which the model rejects in the next turn: its messages are removed, at the latest before the next question, and the conversation keeps its earlier exchanges, so asking again works with the same context.
 - **Kept in memory.** Conversations live in the service's memory and a restart clears them. The curation assistant of phase 12 needs durable runs that wait for a human approval; the checkpointer moves to PostgreSQL then.
 
-Verified against the running stack: a two-turn conversation streamed its events as they happened (first tool call after 8 s, answer text from 14 s), the second question was answered from the conversation in 2 model calls instead of 3, the conversation came back with its subgraphs, then was forgotten; a request without a token got 401; the same conversation went through nginx with the events still arriving one by one; each turn reached LangSmith under its conversation thread, at 4,500 to 5,800 tokens per turn. Unit tests cover the event stream, the per-person threads, the roles, the input validation and the failure paths offline.
+Verified against the running stack: a two-turn conversation streamed its events as they happened (first tool call after 8 s, answer text from 14 s), the second question was answered from the conversation in 2 model calls instead of 3, the conversation came back with its subgraphs, then was forgotten; a request without a token got 401; the same conversation went through nginx with the events still arriving one by one; each turn reached LangSmith under its conversation thread, at 4,500 to 5,800 tokens per turn. Unit tests cover the event stream, the per-person threads, the roles, the input validation and the failure paths offline, including the removal of a failed or interrupted turn before the next question.
 
 ## Architecture
 
-Neo4j, the import, the graph algorithms, the read API, Keycloak, the web application, the language model setup and the graph assistant with its service exist today; the other components are planned.
+Neo4j, the import, the graph algorithms, the read API, Keycloak, the web application, the language model setup and the graph assistant with its service and its view in the web application exist today; the other components are planned.
 
 ```mermaid
 flowchart LR
@@ -309,7 +316,7 @@ Two design rules shape the system:
 | 5 | Angular application: search, entity pages, graph explorer | Done |
 | 6 | Studio workspace (tabs, start page, explorer, path finder, settings), French translation, graph insights, Cypher console, molecule images | In progress |
 | 7 | Language model foundation: configurable provider (Gemini, Ollama), versioned prompts, LangSmith tracing | Done |
-| 8 | Talk to the graph: agent with graph tools, streamed answers, cited subgraph | In progress |
+| 8 | Talk to the graph: agent with graph tools, streamed answers, cited subgraph | Done |
 | 9 | Text-to-Cypher with validation and self-correction | Planned |
 | 10 | GraphRAG over documents with a Neo4j vector index | Planned |
 | 11 | Explanations of entities and paths, drug repurposing hypotheses | Planned |
