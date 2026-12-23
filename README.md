@@ -18,7 +18,7 @@ The project is under active development. This README describes the target design
 | [Hetionet v1.0](https://github.com/hetio/hetionet) | 11 node types and 24 relationship types integrated from 29 public resources | CC0 1.0 |
 | [ChEMBL](https://www.ebi.ac.uk/chembl/) | Chemical structures, bioactivity measurements and mechanisms of action | CC BY-SA 3.0 |
 
-Molecule images are rendered locally from ChEMBL structures with RDKit (*planned*). Raw datasets are not versioned: `biograph-ingest` downloads Hetionet, verifies its SHA-256 checksum and rebuilds the graph from scratch.
+Molecule images are rendered locally from ChEMBL structures with RDKit (*planned*). Raw datasets are not versioned: `biograph ingest` downloads Hetionet, verifies its SHA-256 checksum and rebuilds the graph from scratch.
 
 ## Graph model
 
@@ -41,6 +41,23 @@ Modeling decisions:
 - **Qualified relationships.** Evidence lives on the relationship: `similarity` on `RESEMBLES`, `actions` on `BINDS`, `z_score` on compound-gene regulation. Provenance is normalized to a `sources` list on every node and relationship, since the source data alternates between `source` and `sources`.
 
 Indexes: one uniqueness constraint per label on `id`, range indexes on the names people search by (`Compound.name`, `Disease.name`, `Gene.name`) and on `Compound.inchikey`, plus a full-text index over the names of all 11 labels for the search bar and the agent's search tool.
+
+## Graph algorithms
+
+`biograph analyze` runs three algorithms from Neo4j Graph Data Science on the whole graph and stores the results as node properties:
+
+| Property | Algorithm | Measured result |
+|---|---|---|
+| `pagerank` | PageRank | converges after 89 iterations (the library default of 20 stops before the scores settle) |
+| `component` | Weakly connected components | one component of 45,158 nodes (96%) and 1,873 isolated nodes |
+| `community` | Louvain | 9 communities of more than one node, modularity 0.34 |
+
+GDS computes on a projection, an in-memory copy of the graph. Two decisions shape it:
+
+- **Orientation.** Only `REGULATES` is projected as directed. Every other type is projected as undirected, which GDS stores as two arcs, so the projection holds 4,234,722 arcs for 2,250,197 stored relationships. Projecting symmetric relationships as stored would hide half of every neighbourhood from PageRank.
+- **Lifecycle.** A projection holds server heap until it is dropped. `biograph.analytics.gds.projection` is a context manager that always drops it, and each run first estimates the memory it needs. The whole run takes about 30 seconds within Neo4j's 1 GB heap.
+
+The second notebook shows the main lesson. Over every relationship type, PageRank ranks organs first, because 402 anatomy nodes carry 726,000 expression relationships: it measures how much data exists about a node (Spearman correlation with degree: 0.97). On a projection restricted to compounds, genes and diseases, the same algorithm ranks diseases first. The projection defines the question.
 
 ## Architecture (planned)
 
@@ -80,8 +97,8 @@ Two design rules shape the system:
 |---|---|---|
 | 0 | Repository setup and Neo4j in Docker Compose | Done |
 | 1 | Graph model, constraints, indexes and the Hetionet import | Done |
-| 2 | Graph algorithms with Graph Data Science | In progress |
-| 3 | Read API with integration tests | Planned |
+| 2 | Graph algorithms with Graph Data Science | Done |
+| 3 | Read API with integration tests | In progress |
 | 4 | Authentication, roles and service account | Planned |
 | 5 | Angular application: search, entity pages, graph explorer | Planned |
 | 6 | Molecule images and file storage | Planned |
@@ -118,15 +135,26 @@ Install the Python environment and import the graph. The dataset is 16 MB compre
 
 ```powershell
 uv sync
-uv run biograph-ingest
+uv run biograph ingest
 ```
 
 The import is idempotent and self-checking: it ends by comparing, for every label and every relationship pattern, the rows read from the dataset against the rows stored in Neo4j, and exits non-zero on any mismatch. Running it again changes nothing.
 
-Explore the result in the notebook, which covers the graph vocabulary, the schema, degree, direction, paths, metapaths and index behaviour:
+Then compute the graph algorithms (about 30 seconds):
 
 ```powershell
-uv run jupyter lab notebooks/01_graph_fundamentals.ipynb
+uv run biograph analyze
+```
+
+Two notebooks explore the result:
+
+- `notebooks/01_graph_fundamentals.ipynb`: graph vocabulary, schema, degree, direction, paths, metapaths and index behaviour.
+- `notebooks/02_graph_algorithms.ipynb`: projections, PageRank, betweenness with sampling, connected components, Louvain communities and node similarity.
+
+Open them in VS Code with the `.venv` interpreter as kernel, or execute one headless:
+
+```powershell
+uv run jupyter execute --inplace notebooks/02_graph_algorithms.ipynb
 ```
 
 Run the tests and the linter:

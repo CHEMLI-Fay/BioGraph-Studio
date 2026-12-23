@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-biograph-ingest = "biograph.ingest.cli:main"
+biograph = "biograph.cli:main"
 
 [dependency-groups]
 dev = [
