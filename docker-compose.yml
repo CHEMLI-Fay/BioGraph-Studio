@@ -42,9 +42,12 @@ services:
       JAVA_OPTS_KC_HEAP: -Xms128m -Xmx384m
       # Substituted into the realm file at import time.
       BIOGRAPH_AGENT_CLIENT_SECRET: ${BIOGRAPH_AGENT_CLIENT_SECRET:?Set BIOGRAPH_AGENT_CLIENT_SECRET in .env}
+      BIOGRAPH_ADMIN_CLIENT_SECRET: ${BIOGRAPH_ADMIN_CLIENT_SECRET:?Set BIOGRAPH_ADMIN_CLIENT_SECRET in .env}
       BIOGRAPH_USER_PASSWORD: ${BIOGRAPH_USER_PASSWORD:?Set BIOGRAPH_USER_PASSWORD in .env}
     volumes:
       - ./config/keycloak:/opt/keycloak/data/import:ro
+      # The login pages in the colours of the application (loginTheme of the realm).
+      - ./config/keycloak/themes/biograph:/opt/keycloak/themes/biograph:ro
     ports:
       - "127.0.0.1:8080:8080"
     healthcheck:
@@ -76,6 +79,10 @@ services:
       AUTH_ISSUER: http://localhost:8080/realms/biograph
       # Signing keys are fetched over the internal network, not through the public URL.
       AUTH_JWKS_URL: http://keycloak:8080/realms/biograph/protocol/openid-connect/certs
+      # User administration through the Keycloak admin API, as the biograph-admin service account.
+      AUTH_TOKEN_URL: http://keycloak:8080/realms/biograph/protocol/openid-connect/token
+      AUTH_ADMIN_URL: http://keycloak:8080/admin/realms/biograph
+      BIOGRAPH_ADMIN_CLIENT_SECRET: ${BIOGRAPH_ADMIN_CLIENT_SECRET:?Set BIOGRAPH_ADMIN_CLIENT_SECRET in .env}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

@@ -6,8 +6,9 @@ import { RouterOutlet } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
 
-import { NAV_ITEMS, NavItem } from './core/navigation';
+import { NavItem, navFor } from './core/navigation';
 import { Preferences } from './core/preferences';
+import { Session } from './core/session';
 import { Workspace } from './core/workspace';
 import { Glossary } from './features/glossary/glossary';
 import { setNumberLocale } from './shared/numbers';
@@ -38,9 +39,10 @@ export class App {
   protected readonly workspace = inject(Workspace);
   protected readonly shell = inject(Shell);
   protected readonly glossary = inject(Glossary);
+  private readonly session = inject(Session);
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly nav = NAV_ITEMS;
+  protected readonly nav = computed(() => navFor(this.session.role()));
 
   /** The rail highlights the view of the active tab; an entity page belongs to exploring. */
   protected readonly activeKind = computed(() => {

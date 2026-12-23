@@ -1,7 +1,8 @@
 """Request enumerations and response models: the contract of the HTTP API."""
 
+from datetime import datetime
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -150,3 +151,46 @@ class Principal(BaseModel):
     subject: str
     username: str
     roles: list[str]
+
+
+# User administration. The application roles, from the narrowest: each includes the ones before.
+AppRole = Literal["viewer", "curator", "admin"]
+
+
+class ManagedUser(BaseModel):
+    """A person's account as an administrator sees it. Service accounts are not listed."""
+
+    id: str
+    username: str
+    first_name: str
+    last_name: str
+    email: str | None
+    enabled: bool
+    role: AppRole | None
+    created: datetime
+
+
+class NewUser(BaseModel):
+    username: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{2,31}$")
+    first_name: str = Field(min_length=1, max_length=60)
+    last_name: str = Field(min_length=1, max_length=60)
+    email: str = Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    role: AppRole = "viewer"
+
+
+class RoleChange(BaseModel):
+    role: AppRole
+
+
+class EnabledChange(BaseModel):
+    enabled: bool
+
+
+class TemporaryPassword(BaseModel):
+    """Shown once to the administrator; Keycloak asks for a new password at the first sign-in."""
+
+    temporary_password: str
+
+
+class CreatedUser(TemporaryPassword):
+    user: ManagedUser

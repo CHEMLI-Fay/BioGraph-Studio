@@ -136,3 +136,34 @@ export interface Principal {
   username: string;
   roles: string[];
 }
+
+export type AppRole = 'admin' | 'curator' | 'viewer';
+
+/** An account of the realm, as administrators see it. */
+export interface ManagedUser {
+  id: string;
+  username: string;
+  first_name: string;
+  last_name: string;
+  email: string | null;
+  enabled: boolean;
+  role: AppRole | null;
+  created: string;
+}
+
+export interface NewUser {
+  username: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  role: AppRole;
+}
+
+/** Shown once to the administrator, who passes it on; it must be changed at first sign-in. */
+export interface TemporaryPassword {
+  temporary_password: string;
+}
+
+export interface CreatedUser extends TemporaryPassword {
+  user: ManagedUser;
+}

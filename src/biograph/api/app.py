@@ -16,11 +16,18 @@ from biograph.api.auth import IdentityProviderUnavailable, TokenVerifier
 from biograph.api.models import Health
 from biograph.api.repository import GraphRepository, QueryTimeout
 from biograph.api.routes import router
+from biograph.api.users import KeycloakUsers, UserAdminError
+from biograph.api.users import router as users_router
 from biograph.config import Settings, get_settings
 from biograph.db import connect
+from biograph.service_account import ServiceAccountError
 
 
-def create_app(settings: Settings | None = None, verifier: TokenVerifier | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    verifier: TokenVerifier | None = None,
+    users: KeycloakUsers | None = None,
+) -> FastAPI:
     settings = settings or get_settings()
     verifier = verifier or TokenVerifier.from_jwks(
         settings.auth_issuer, settings.auth_audience, settings.jwks_url
@@ -45,7 +52,9 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
         lifespan=lifespan,
     )
     app.state.verifier = verifier
+    app.state.users = users or KeycloakUsers.from_settings(settings)
     app.include_router(router)
+    app.include_router(users_router)
 
     @app.get("/health", response_model=Health, tags=["health"])
     def health(request: Request) -> Health | JSONResponse:
@@ -58,6 +67,16 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
     @app.exception_handler(QueryTimeout)
     def query_timeout(request: Request, error: QueryTimeout) -> JSONResponse:
         return JSONResponse(status_code=504, content={"detail": str(error)})
+
+    @app.exception_handler(UserAdminError)
+    def user_admin_error(request: Request, error: UserAdminError) -> JSONResponse:
+        return JSONResponse(status_code=error.status, content={"detail": str(error)})
+
+    @app.exception_handler(ServiceAccountError)
+    def service_account_error(request: Request, error: ServiceAccountError) -> JSONResponse:
+        return JSONResponse(
+            status_code=503, content={"detail": "Keycloak refused the API's service account"}
+        )
 
     @app.exception_handler(ServiceUnavailable)
     def database_unavailable(request: Request, error: ServiceUnavailable) -> JSONResponse:

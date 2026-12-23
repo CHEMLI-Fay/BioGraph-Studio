@@ -4,19 +4,26 @@ import { Observable } from 'rxjs';
 
 import { API_PREFIX } from './config';
 import {
+  AppRole,
   CommunityComposition,
   ComponentSummary,
+  CreatedUser,
   DegreeDistribution,
   Entity,
+  ManagedUser,
   NeighborPage,
   NeighborQuery,
+  NewUser,
   Path,
   PathQuery,
   Principal,
   RankedEntity,
   Schema,
   SearchHit,
+  TemporaryPassword,
 } from './models';
+
+const USERS = `${API_PREFIX}/admin/users`;
 
 type QueryValue = string | number | undefined;
 
@@ -94,5 +101,27 @@ export class GraphApi {
 
   communities(): Observable<CommunityComposition> {
     return this.http.get<CommunityComposition>(`${API_PREFIX}/analytics/communities`);
+  }
+
+  // User administration: the API answers only to administrators.
+
+  users(): Observable<ManagedUser[]> {
+    return this.http.get<ManagedUser[]>(USERS);
+  }
+
+  createUser(user: NewUser): Observable<CreatedUser> {
+    return this.http.post<CreatedUser>(USERS, user);
+  }
+
+  setUserRole(id: string, role: AppRole): Observable<ManagedUser> {
+    return this.http.put<ManagedUser>(`${USERS}/${id}/role`, { role });
+  }
+
+  setUserEnabled(id: string, enabled: boolean): Observable<ManagedUser> {
+    return this.http.put<ManagedUser>(`${USERS}/${id}/enabled`, { enabled });
+  }
+
+  resetUserPassword(id: string): Observable<TemporaryPassword> {
+    return this.http.post<TemporaryPassword>(`${USERS}/${id}/password`, {});
   }
 }

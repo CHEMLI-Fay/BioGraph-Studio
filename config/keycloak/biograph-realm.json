@@ -1,6 +1,11 @@
 {
   "realm": "biograph",
   "displayName": "BioGraph Studio",
+  "displayNameHtml": "<span class=\"brand\">BioGraph <b>Studio</b></span>",
+  "loginTheme": "biograph",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["en", "fr"],
+  "defaultLocale": "en",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,
@@ -80,6 +85,19 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "biograph-admin",
+      "name": "BioGraph Studio user administration",
+      "description": "Service account the API uses to manage the accounts of the realm.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${BIOGRAPH_ADMIN_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false
     }
   ],
   "scopeMappings": [
@@ -92,6 +110,12 @@
       "enabled": true,
       "serviceAccountClientId": "biograph-agent",
       "realmRoles": ["viewer"]
+    },
+    {
+      "username": "service-account-biograph-admin",
+      "enabled": true,
+      "serviceAccountClientId": "biograph-admin",
+      "clientRoles": { "realm-management": ["view-users", "manage-users"] }
     },
     {
       "username": "viewer",

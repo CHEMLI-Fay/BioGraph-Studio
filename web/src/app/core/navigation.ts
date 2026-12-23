@@ -1,3 +1,4 @@
+import { Role } from './session';
 import { START_URL, TabKind } from './workspace';
 
 /** The icon of each kind of view, in tabs, the side rail, the palette and the start page. */
@@ -9,6 +10,7 @@ export const KIND_ICONS: Record<TabKind, string> = {
   assistant: 'lucideSparkles',
   insights: 'lucideChartColumn',
   atlas: 'lucidePersonStanding',
+  people: 'lucideUsers',
 };
 
 /** Destinations of the side rail and the command palette. */
@@ -18,6 +20,8 @@ export interface NavItem {
   /** Translation key of the name. */
   title: string;
   url: string;
+  /** Shown only to administrators; the API refuses the others anyway. */
+  adminOnly?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -27,4 +31,10 @@ export const NAV_ITEMS: NavItem[] = [
   { kind: 'insights', icon: KIND_ICONS.insights, title: 'nav.insights', url: '/insights' },
   { kind: 'atlas', icon: KIND_ICONS.atlas, title: 'nav.atlas', url: '/atlas' },
   { kind: 'assistant', icon: KIND_ICONS.assistant, title: 'nav.assistant', url: '/assistant' },
+  { kind: 'people', icon: KIND_ICONS.people, title: 'nav.people', url: '/people', adminOnly: true },
 ];
+
+/** The destinations open to someone with this role. */
+export function navFor(role: Role | null): NavItem[] {
+  return NAV_ITEMS.filter((item) => !item.adminOnly || role === 'admin');
+}

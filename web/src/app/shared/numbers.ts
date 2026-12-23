@@ -19,6 +19,11 @@ export function numberFormat(options: Intl.NumberFormatOptions = {}): Intl.Numbe
   return format;
 }
 
+/** A calendar date in the interface language: Dec 22, 2025 in English, 22 déc. 2025 in French. */
+export function formatDate(value: string | Date): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(value));
+}
+
 /**
  * A number in the interface language: 47,031 in English, 47 031 in French. Impure, so a
  * change of language shows at once; each format is built once.

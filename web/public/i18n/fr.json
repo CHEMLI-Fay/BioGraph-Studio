@@ -15,7 +15,8 @@
     "paths": "Chemins",
     "atlas": "Atlas",
     "insights": "Analyses",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "people": "Personnes"
   },
   "tabs": {
     "label": "Onglets ouverts",
@@ -27,7 +28,8 @@
     "entity": "Entité",
     "assistant": "Assistant",
     "insights": "Analyses",
-    "atlas": "Atlas du corps"
+    "atlas": "Atlas du corps",
+    "people": "Personnes"
   },
   "shell": {
     "home": "BioGraph Studio, nouvel onglet",
@@ -189,7 +191,8 @@
       "entity": "Fiche entité",
       "assistant": "Assistant",
       "insights": "Analyses",
-      "atlas": "Atlas du corps"
+      "atlas": "Atlas du corps",
+      "people": "Personnes"
     },
     "questionsTitle": "Partir d'une question",
     "questionsHint": "Chacune ouvre une vue déjà configurée. Ctrl + clic l'ouvre dans un nouvel onglet.",
@@ -576,6 +579,62 @@
       "spinalCord": "Moelle épinière",
       "boneMarrow": "Moelle osseuse",
       "skin": "Peau"
+    }
+  },
+  "people": {
+    "title": "Personnes",
+    "lede": "Les comptes qui peuvent se connecter à BioGraph Studio. Le rôle fixe ce que chaque personne peut faire ; un compte désactivé ne peut plus se connecter.",
+    "add": "Ajouter une personne",
+    "adminsOnly": "Seuls les administrateurs peuvent gérer les comptes.",
+    "filter": "Filtrer par nom, identifiant ou e-mail",
+    "countOne": "1 compte",
+    "countMany": "{{count}} comptes",
+    "none": "Aucun compte ne correspond à ce filtre.",
+    "you": "Vous",
+    "noRole": "Aucun rôle",
+    "active": "Peut se connecter",
+    "disabled": "Désactivé",
+    "roleOf": "Rôle de {{name}}",
+    "accessOf": "{{name}} peut se connecter",
+    "resetPassword": "Nouveau mot de passe temporaire",
+    "resetPasswordOf": "Donner à {{name}} un nouveau mot de passe temporaire",
+    "columns": {
+      "person": "Personne",
+      "username": "Identifiant",
+      "role": "Rôle",
+      "access": "Accès",
+      "created": "Ajouté le",
+      "actions": "Actions"
+    },
+    "fields": {
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "email": "E-mail",
+      "username": "Identifiant",
+      "usernameHint": "Sert à se connecter. Proposé à partir du nom.",
+      "usernameRule": "3 à 32 caractères : lettres minuscules, chiffres, point, tiret ou tiret bas.",
+      "role": "Rôle"
+    },
+    "roleHints": {
+      "viewer": "Explore le graphe et interroge l'assistant.",
+      "curator": "Propose aussi des corrections des données.",
+      "admin": "Gère aussi les comptes."
+    },
+    "create": "Créer le compte",
+    "creating": "Création…",
+    "cancel": "Annuler",
+    "created": "Compte créé",
+    "newPassword": "Nouveau mot de passe temporaire",
+    "giveIt": "Transmettez ce mot de passe à {{name}}, qui choisira le sien à la première connexion.",
+    "copy": "Copier",
+    "copied": "Copié",
+    "onlyOnce": "Il n'est affiché qu'une fois et n'est conservé nulle part dans l'interface.",
+    "done": "Terminé",
+    "errors": {
+      "taken": "Un autre compte utilise déjà cet identifiant ou cet e-mail.",
+      "unavailable": "La gestion des comptes est indisponible pour le moment. Réessayez dans un instant.",
+      "failed": "La modification n'a pas pu être enregistrée. Réessayez dans un instant.",
+      "load": "Les comptes n'ont pas pu être chargés. Réessayez dans un instant."
     }
   },
   "charts": {

@@ -112,7 +112,7 @@ class FakeServer:
     def api(self) -> GraphApi:
         return GraphApi(
             "http://api.test",
-            ServiceAccountAuth(TOKEN_URL, "test-secret"),
+            ServiceAccountAuth(TOKEN_URL, "biograph-agent", "test-secret"),
             httpx2.MockTransport(self),
         )
 
@@ -131,7 +131,7 @@ def api_answering(status: int, **response) -> GraphApi:
 
     return GraphApi(
         "http://api.test",
-        ServiceAccountAuth(TOKEN_URL, "test-secret"),
+        ServiceAccountAuth(TOKEN_URL, "biograph-agent", "test-secret"),
         httpx2.MockTransport(answer),
     )
 
@@ -255,7 +255,9 @@ def test_token_refused_twice_stops_the_assistant():
 
 def test_refused_credentials_are_reported():
     keycloak = httpx2.MockTransport(lambda request: httpx2.Response(401, json={"error": "denied"}))
-    api = GraphApi("http://api.test", ServiceAccountAuth(TOKEN_URL, "wrong"), keycloak)
+    api = GraphApi(
+        "http://api.test", ServiceAccountAuth(TOKEN_URL, "biograph-agent", "wrong"), keycloak
+    )
     with api, pytest.raises(ServiceAccountError, match="BIOGRAPH_AGENT_CLIENT_SECRET"):
         api.schema()
 

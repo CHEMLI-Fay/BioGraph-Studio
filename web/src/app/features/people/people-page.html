@@ -1,0 +1,137 @@
+<div class="people" *transloco="let t">
+  <header class="intro">
+    <div class="intro-text">
+      <h1>{{ t('people.title') }}</h1>
+      <p class="lede">{{ t('people.lede') }}</p>
+    </div>
+    @if (allowed()) {
+      <button class="btn primary" type="button" (click)="add()">
+        <ng-icon name="lucideUserPlus" />{{ t('people.add') }}
+      </button>
+    }
+  </header>
+
+  @if (session.role() && !allowed()) {
+    <p class="notice muted">{{ t('people.adminsOnly') }}</p>
+  } @else if (allowed()) {
+    <div class="toolbar">
+      <input
+        class="field search"
+        type="search"
+        [placeholder]="t('people.filter')"
+        [attr.aria-label]="t('people.filter')"
+        (input)="filter.set($any($event.target).value)"
+      />
+      @if (accounts.hasValue()) {
+        <span class="faint">{{
+          t(shown().length === 1 ? 'people.countOne' : 'people.countMany', {
+            count: shown().length,
+          })
+        }}</span>
+      }
+    </div>
+
+    @if (problem() ?? (accounts.error() ? 'people.errors.load' : null); as key) {
+      <p class="problem" role="alert">
+        <ng-icon name="lucideTriangleAlert" size="16" />{{ t(key) }}
+      </p>
+    }
+
+    <div class="panel table rise">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{{ t('people.columns.person') }}</th>
+            <th scope="col">{{ t('people.columns.username') }}</th>
+            <th scope="col">{{ t('people.columns.role') }}</th>
+            <th scope="col">{{ t('people.columns.access') }}</th>
+            <th scope="col">{{ t('people.columns.created') }}</th>
+            <th scope="col">
+              <span class="visually-hidden">{{ t('people.columns.actions') }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (accounts.isLoading() && !people().length) {
+            @for (row of [1, 2, 3]; track row) {
+              <tr>
+                <td colspan="6"><span class="skeleton line"></span></td>
+              </tr>
+            }
+          }
+          @for (person of shown(); track person.id) {
+            <tr [class.off]="!person.enabled">
+              <td>
+                <div class="who">
+                  <span class="initials" aria-hidden="true">{{ initials(person) }}</span>
+                  <div class="who-text">
+                    <strong
+                      >{{ displayName(person) }}
+                      @if (isSelf(person)) {
+                        <span class="chip you">{{ t('people.you') }}</span>
+                      }
+                    </strong>
+                    <span class="faint">{{ person.email }}</span>
+                  </div>
+                </div>
+              </td>
+              <td class="mono username">{{ person.username }}</td>
+              <td>
+                <select
+                  class="field compact"
+                  [disabled]="isSelf(person) || busy() === person.id"
+                  [attr.aria-label]="t('people.roleOf', { name: displayName(person) })"
+                  (change)="setRole(person, $any($event.target).value)"
+                >
+                  @if (!person.role) {
+                    <option value="" selected disabled>{{ t('people.noRole') }}</option>
+                  }
+                  @for (role of roles; track role) {
+                    <option [value]="role" [selected]="person.role === role">
+                      {{ t('roles.' + role) }}
+                    </option>
+                  }
+                </select>
+              </td>
+              <td>
+                <label class="access">
+                  <button
+                    class="switch"
+                    type="button"
+                    role="switch"
+                    [attr.aria-checked]="person.enabled"
+                    [attr.aria-label]="t('people.accessOf', { name: displayName(person) })"
+                    [disabled]="isSelf(person) || busy() === person.id"
+                    (click)="setEnabled(person, !person.enabled)"
+                  >
+                    <span class="knob"></span>
+                  </button>
+                  <span>{{ t(person.enabled ? 'people.active' : 'people.disabled') }}</span>
+                </label>
+              </td>
+              <td class="faint">{{ formatDate(person.created) }}</td>
+              <td class="actions">
+                <button
+                  class="icon-btn"
+                  type="button"
+                  [matTooltip]="t('people.resetPassword')"
+                  [attr.aria-label]="t('people.resetPasswordOf', { name: displayName(person) })"
+                  [disabled]="busy() === person.id"
+                  (click)="resetPassword(person)"
+                >
+                  <ng-icon name="lucideKeyRound" />
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            @if (accounts.hasValue()) {
+              <tr>
+                <td colspan="6" class="empty faint">{{ t('people.none') }}</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

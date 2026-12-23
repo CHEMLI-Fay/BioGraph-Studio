@@ -13,8 +13,9 @@ import {
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
 
-import { KIND_ICONS, NAV_ITEMS } from '../../core/navigation';
+import { KIND_ICONS, navFor } from '../../core/navigation';
 import { Preferences } from '../../core/preferences';
+import { Session } from '../../core/session';
 import { Workspace } from '../../core/workspace';
 import { EntityAvatar } from '../../shared/entity-avatar';
 import { MIN_QUERY, entitySearch } from '../../shared/entity-search';
@@ -50,6 +51,7 @@ export class CommandPalette {
   private readonly ref = inject<DialogRef<PaletteResult>>(DialogRef);
   private readonly workspace = inject(Workspace);
   private readonly preferences = inject(Preferences);
+  private readonly session = inject(Session);
   private readonly transloco = inject(TranslocoService);
 
   protected readonly mode =
@@ -93,15 +95,17 @@ export class CommandPalette {
           }));
     const dark = this.preferences.mode() === 'dark';
     const commands: PaletteItem[] = [
-      ...NAV_ITEMS.filter((item) => item.kind !== 'explore').map((item): PaletteItem => ({
-        group: 'views',
-        title: t(item.title),
-        icon: item.icon,
-        run: () =>
-          item.kind === 'start'
-            ? this.workspace.newTab()
-            : this.workspace.focusKind(item.kind, item.url),
-      })),
+      ...navFor(this.session.role())
+        .filter((item) => item.kind !== 'explore')
+        .map((item): PaletteItem => ({
+          group: 'views',
+          title: t(item.title),
+          icon: item.icon,
+          run: () =>
+            item.kind === 'start'
+              ? this.workspace.newTab()
+              : this.workspace.focusKind(item.kind, item.url),
+        })),
       {
         group: 'actions',
         title: t('palette.newTab'),

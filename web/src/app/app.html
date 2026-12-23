@@ -52,7 +52,7 @@
   </header>
 
   <nav class="rail" [attr.aria-label]="t('shell.navigation')">
-    @for (item of nav; track item.kind) {
+    @for (item of nav(); track item.kind) {
       <button
         class="rail-item"
         type="button"

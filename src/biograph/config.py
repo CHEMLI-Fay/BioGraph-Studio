@@ -58,6 +58,11 @@ class Settings(BaseSettings):
     api_url: str = "http://localhost:8000"
     auth_token_url: str | None = None
     biograph_agent_client_secret: SecretStr | None = None
+
+    # User administration: the API calls the Keycloak admin API as the biograph-admin
+    # service account. Off until its secret is set. The admin URL defaults to the issuer's.
+    biograph_admin_client_secret: SecretStr | None = None
+    auth_admin_url: str | None = None
     # Each model call counts against the provider's quota: a question gets this many.
     agent_max_model_calls: int = 6
 
@@ -68,6 +73,10 @@ class Settings(BaseSettings):
     @property
     def token_url(self) -> str:
         return self.auth_token_url or f"{self.auth_issuer}/protocol/openid-connect/token"
+
+    @property
+    def admin_url(self) -> str:
+        return self.auth_admin_url or self.auth_issuer.replace("/realms/", "/admin/realms/", 1)
 
 
 @lru_cache

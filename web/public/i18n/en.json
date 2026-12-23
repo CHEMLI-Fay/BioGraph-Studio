@@ -15,7 +15,8 @@
     "paths": "Paths",
     "atlas": "Atlas",
     "insights": "Insights",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "people": "People"
   },
   "tabs": {
     "label": "Open tabs",
@@ -27,7 +28,8 @@
     "entity": "Entity",
     "assistant": "Assistant",
     "insights": "Insights",
-    "atlas": "Body atlas"
+    "atlas": "Body atlas",
+    "people": "People"
   },
   "shell": {
     "home": "BioGraph Studio, new tab",
@@ -189,7 +191,8 @@
       "entity": "Entity details",
       "assistant": "Assistant",
       "insights": "Insights",
-      "atlas": "Body atlas"
+      "atlas": "Body atlas",
+      "people": "People"
     },
     "questionsTitle": "Start from a question",
     "questionsHint": "Each one opens a view already set up. Ctrl + click opens it in a new tab.",
@@ -576,6 +579,62 @@
       "spinalCord": "Spinal cord",
       "boneMarrow": "Bone marrow",
       "skin": "Skin"
+    }
+  },
+  "people": {
+    "title": "People",
+    "lede": "Accounts that can sign in to BioGraph Studio. The role decides what each person may do; a disabled account can no longer sign in.",
+    "add": "Add a person",
+    "adminsOnly": "Only administrators can manage accounts.",
+    "filter": "Filter by name, username or email",
+    "countOne": "1 account",
+    "countMany": "{{count}} accounts",
+    "none": "No account matches this filter.",
+    "you": "You",
+    "noRole": "No role",
+    "active": "Can sign in",
+    "disabled": "Disabled",
+    "roleOf": "Role of {{name}}",
+    "accessOf": "{{name}} can sign in",
+    "resetPassword": "New temporary password",
+    "resetPasswordOf": "Give {{name}} a new temporary password",
+    "columns": {
+      "person": "Person",
+      "username": "Username",
+      "role": "Role",
+      "access": "Access",
+      "created": "Added",
+      "actions": "Actions"
+    },
+    "fields": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email",
+      "username": "Username",
+      "usernameHint": "Used to sign in. Suggested from the name.",
+      "usernameRule": "3 to 32 characters: lower-case letters, digits, dot, dash or underscore.",
+      "role": "Role"
+    },
+    "roleHints": {
+      "viewer": "Explores the graph and asks the assistant.",
+      "curator": "Also proposes corrections to the data.",
+      "admin": "Also manages accounts."
+    },
+    "create": "Create the account",
+    "creating": "Creating…",
+    "cancel": "Cancel",
+    "created": "Account created",
+    "newPassword": "New temporary password",
+    "giveIt": "Give this password to {{name}}. They will choose their own when they first sign in.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "onlyOnce": "It is shown only this once and is not kept anywhere in the interface.",
+    "done": "Done",
+    "errors": {
+      "taken": "Another account already uses this username or email.",
+      "unavailable": "Account management is not available right now. Try again in a moment.",
+      "failed": "The change could not be saved. Try again in a moment.",
+      "load": "The accounts could not be loaded. Try again in a moment."
     }
   },
   "charts": {

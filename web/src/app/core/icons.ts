@@ -20,6 +20,7 @@ import {
   lucideGripVertical,
   lucideHouse,
   lucideInfo,
+  lucideKeyRound,
   lucideKeyboard,
   lucideLanguages,
   lucideLayers,
@@ -46,6 +47,8 @@ import {
   lucideTrash2,
   lucideTriangleAlert,
   lucideUser,
+  lucideUserPlus,
+  lucideUsers,
   lucideWaypoints,
   lucideX,
 } from '@ng-icons/lucide';
@@ -72,6 +75,7 @@ const ICONS = {
   lucideGripVertical,
   lucideHouse,
   lucideInfo,
+  lucideKeyRound,
   lucideKeyboard,
   lucideLanguages,
   lucideLayers,
@@ -98,6 +102,8 @@ const ICONS = {
   lucideTrash2,
   lucideTriangleAlert,
   lucideUser,
+  lucideUserPlus,
+  lucideUsers,
   lucideWaypoints,
   lucideX,
 };

@@ -61,7 +61,7 @@ The second notebook shows the main lesson. Over every relationship type, PageRan
 
 ## HTTP API
 
-A read-only FastAPI service serves the graph to the web application and, later, to the agent. Interactive documentation is generated at `/docs`; its Authorize button accepts an access token.
+A FastAPI service serves the graph, read-only, to the web application and the agent, and lets administrators manage accounts. Interactive documentation is generated at `/docs`; its Authorize button accepts an access token.
 
 | Endpoint | Returns |
 |---|---|
@@ -76,6 +76,10 @@ A read-only FastAPI service serves the graph to the web application and, later, 
 | `GET /api/analytics/degrees` | Degree distribution: median, mean, maximum, isolated nodes and bins that double in width, optionally for one label |
 | `GET /api/analytics/components` | Weakly connected components and the share of nodes, optionally of one label, in the largest one |
 | `GET /api/analytics/communities` | Louvain communities of more than one node, largest first, with their composition by label |
+| `GET /api/admin/users` | The accounts of the realm with their role, without service accounts (administrators only) |
+| `POST /api/admin/users` | Creates an account with a role and returns its temporary password (administrators only) |
+| `PUT /api/admin/users/{id}/role`, `PUT /api/admin/users/{id}/enabled` | Changes the role of another account, or whether it can sign in (administrators only) |
+| `POST /api/admin/users/{id}/password` | Sets a new temporary password and returns it (administrators only) |
 
 Design decisions:
 
@@ -100,7 +104,9 @@ Keycloak authenticates people and machines and issues signed access tokens; the 
 | Roles | `viewer`, `curator`, `admin`, as composite realm roles: `admin` includes `curator`, which includes `viewer` |
 | `biograph-web` | Public client for the Angular application: authorization code flow with PKCE (S256), redirects limited to `http://localhost:4200`, password grant disabled |
 | `biograph-agent` | Confidential client with a service account only (client credentials), granted `viewer` |
+| `biograph-admin` | Confidential client with a service account only, used by the API to manage accounts, granted the `realm-management` roles `view-users` and `manage-users` and nothing else |
 | Accounts | `viewer`, `curator` and `admin`, one per role, each with a name and an email address, sharing the password `BIOGRAPH_USER_PASSWORD` |
+| Login page | A theme of its own in [config/keycloak/themes/biograph](config/keycloak/themes/biograph), extending Keycloak's, in the colours of the application, in English or French |
 
 Every `/api` endpoint requires a token granting at least `viewer`; `GET /api/me` returns the identity and roles the token carries.
 
@@ -109,10 +115,13 @@ Design decisions:
 - **Stateless verification.** Each request checks the RS256 signature against the realm's public keys, then the issuer, the audience, the expiry and the subject. Keys are fetched from the JWKS endpoint, cached, and fetched again when a token names an unknown key, so a key rotation needs no restart. The algorithm is pinned, which rejects unsigned tokens and HMAC tokens forged with the public key.
 - **Audience.** An audience mapper on each client adds `biograph-api` to its tokens. A token the realm issued for another application is rejected.
 - **Least privilege.** Full scope is disabled on both clients: a token carries only the roles its client is allowed to carry, whatever the account holds. Tokens of the agent can never exceed `viewer`.
+- **Accounts managed through the API.** The administration page never calls Keycloak: the API checks the `admin` role, then calls the Keycloak admin API as `biograph-admin`. That service account can read and change accounts but not the realm settings, so roles are read account by account rather than per role, which would need `view-realm`. An administrator cannot change the role or the access of their own account, which could lock everyone out. Temporary passwords come from Python's `secrets` module and must be replaced at the first sign-in; the API returns them once and never logs them.
 - **Status codes.** A missing or invalid token gets a 401 with `WWW-Authenticate: Bearer`, a missing role a 403. When the signing keys cannot be fetched the API answers 503, since the token itself may be valid. `/health` stays public for container health checks.
 - **Stable issuer.** `KC_HOSTNAME` fixes the issuer to `http://localhost:8080/realms/biograph` for tokens requested from the host or from another container, while the API container fetches keys over the internal network (`AUTH_JWKS_URL`).
 
 Verified against a running Keycloak: a client credentials token of the agent is accepted; a user login through the authorization code flow with PKCE yields a token whose roles include the expanded composites; a wrong PKCE verifier, a tampered token, a missing token, a wrong client secret and the password grant are all rejected; recreating Keycloak with new keys is picked up by the running API. Unit tests cover the same rules with locally signed tokens, without Keycloak.
+
+User administration was verified against the running Keycloak: listing the accounts, creating one with a temporary password, changing its role, disabling it and resetting its password all succeeded as `biograph-admin`, while reading the holders of a role was refused for lack of `view-realm`. Unit tests cover the endpoints, the roles, the validation of new accounts, conflicts and unknown accounts against a simulated admin API.
 
 Keycloak runs in development mode with an embedded H2 database: its state is rebuilt from the realm file whenever the container is recreated. A production setup would add HTTPS and an external database.
 
@@ -131,6 +140,7 @@ An Angular application, served by nginx, gives access to the graph after a Keycl
 | Insights | What the structure of the graph shows, one finding per section written as a sentence from the figures: how many relationships entities have, how much of the graph forms one connected network, which kinds of links dominate and the communities found by the Louvain method. Each finding comes with its chart and a table of the same values; a type chosen at the top, kept in the URL, scopes every finding |
 | Body atlas | A stylised human body drawn with three.js, with 16 organs of Hetionet's anatomy placed inside a translucent skin. Hovering an organ names it, and choosing one, on the body or in the list beside it, shows how many diseases localise to it and how many genes it expresses, the first ones ranked by PageRank, with links to its entity page and to the explorer. The organ is kept in the URL |
 | Glossary | A side sheet that defines the words of the graph and of its analysis (entity, kind of link, hop, degree, connected network, Louvain community, PageRank) and the eleven kinds of entities, with a search over terms and definitions. It opens from the rail and the command palette; in the views, a dotted word shows its definition on hover and opens the glossary at that word on a click |
+| People | For administrators only: the accounts with their role, whether they can sign in and when they were added, with a filter. The role and the access of another account change in place; a new account, or a new password, comes with a temporary password shown once with a copy button, to pass on. The rail and the palette show the page only to administrators, and the API refuses everyone else |
 | Command palette | `Ctrl+K` searches recent items, views, actions (new tab, theme, language, settings, shortcuts, glossary) and entities by name; `Enter` opens the choice in the current tab, `Ctrl+Enter` in a new one |
 | Settings | The profile and role, with a link to the Keycloak account pages (password, sessions); the language (English or French), the theme (light, dark or the system's) and motion; graph preferences (neighbours per expansion, relationship names on every edge); the data sources and photo credits |
 
@@ -165,6 +175,8 @@ The insights view was verified the same way: the four findings of the whole grap
 The French interface was verified the same way: choosing French in the account menu translated the start page, the rail and the dates at once, with the totals written 47 031 and 2 250 197; the choice survived a reload; the insights findings and the entity page of metformin ("229 relations", "1 à 25 sur 229") read in French; the command palette switched back to English; no console error and no content security policy violation.
 
 The glossary was verified the same way: hovering the communities heading of the insights view showed its definition, a click opened the glossary with that term highlighted and scrolled into view, a search for "louvain" kept the two terms that mention it, and the rail button and the command palette opened it with the search field focused; no console error and no content security policy violation.
+
+The people page was verified the same way: the login page in the application's colours, the page reached from the rail as `admin`, the administrator's own row marked and locked, a new curator account created with the username suggested from the name and its temporary password shown once, then listed; no console error.
 
 The body atlas was verified the same way: the body drawn with WebGL in the headless browser, hovering the neck named the thyroid gland and a click chose it (11 diseases, 12,082 genes); the liver chosen from the list showed its 20 diseases and 11,246 expressed genes; dragging turned the body without changing the selection; "Open the page" opened the entity page of the liver; no console error and no content security policy violation.
 
@@ -328,7 +340,7 @@ Two design rules shape the system:
 | 3 | Read API with integration tests | Done |
 | 4 | Authentication, roles and service account | Done |
 | 5 | Angular application: search, entity pages, graph explorer | Done |
-| 6 | Studio workspace (tabs, start page, explorer, path finder, settings), French translation, graph insights, glossary, body atlas, Cypher console, molecule images | In progress |
+| 6 | Studio workspace (tabs, start page, explorer, path finder, settings), French translation, graph insights, glossary, body atlas, user administration, Cypher console, molecule images | In progress |
 | 7 | Language model foundation: configurable provider (Gemini, Ollama), versioned prompts, LangSmith tracing | Done |
 | 8 | Talk to the graph: agent with graph tools, streamed answers, cited subgraph | Done |
 | 9 | Text-to-Cypher with validation and self-correction | Planned |

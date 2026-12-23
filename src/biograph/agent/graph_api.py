@@ -4,70 +4,22 @@ The assistant reads the graph only through the API, never through Neo4j: it is h
 the same validation, query time limit and viewer role as a person using the application.
 """
 
-import time
-from collections.abc import Generator
 from typing import Any, Self
 from urllib.parse import quote
 
 import httpx2
 
 from biograph.config import Settings
+from biograph.service_account import ServiceAccountAuth, ServiceAccountError
 
 CLIENT_ID = "biograph-agent"
-# A token is renewed this long before it expires, so that it never expires in flight.
-RENEWAL_MARGIN_SECONDS = 30
 # Longer than the API's own query time limit, so that a slow query is reported by the
 # API, with its reason, rather than cut short by the client.
 TIMEOUT_SECONDS = 30.0
 
 
-class ServiceAccountError(RuntimeError):
-    """The service account cannot get a token, or the API refuses it."""
-
-
 class GraphApiError(RuntimeError):
     """A request the API cannot serve as written. The message gives the reason."""
-
-
-class ServiceAccountAuth(httpx2.Auth):
-    """Bearer tokens from the client credentials grant, reused until shortly before expiry."""
-
-    requires_response_body = True
-
-    def __init__(self, token_url: str, client_secret: str):
-        self.token_url = token_url
-        self._form = {
-            "grant_type": "client_credentials",
-            "client_id": CLIENT_ID,
-            "client_secret": client_secret,
-        }
-        self._token: tuple[str, float] | None = None  # the token and when to renew it
-
-    def auth_flow(
-        self, request: httpx2.Request
-    ) -> Generator[httpx2.Request, httpx2.Response, None]:
-        if self._token is None or time.monotonic() >= self._token[1]:
-            self._store((yield self._token_request()))
-        request.headers["Authorization"] = f"Bearer {self._token[0]}"
-        response = yield request
-        # A token revoked, or signed with a key Keycloak has since rotated: one new try.
-        if response.status_code == 401:
-            self._store((yield self._token_request()))
-            request.headers["Authorization"] = f"Bearer {self._token[0]}"
-            yield request
-
-    def _token_request(self) -> httpx2.Request:
-        return httpx2.Request("POST", self.token_url, data=self._form)
-
-    def _store(self, response: httpx2.Response) -> None:
-        if response.is_error:
-            raise ServiceAccountError(
-                f"No token from {self.token_url} (HTTP {response.status_code}): "
-                "check BIOGRAPH_AGENT_CLIENT_SECRET and that Keycloak is running"
-            )
-        body = response.json()
-        renewal = time.monotonic() + body["expires_in"] - RENEWAL_MARGIN_SECONDS
-        self._token = (body["access_token"], renewal)
 
 
 class GraphApi:
@@ -85,7 +37,7 @@ class GraphApi:
         if settings.biograph_agent_client_secret is None:
             raise ServiceAccountError("Set BIOGRAPH_AGENT_CLIENT_SECRET in .env")
         secret = settings.biograph_agent_client_secret.get_secret_value()
-        return cls(settings.api_url, ServiceAccountAuth(settings.token_url, secret))
+        return cls(settings.api_url, ServiceAccountAuth(settings.token_url, CLIENT_ID, secret))
 
     def __enter__(self) -> Self:
         return self

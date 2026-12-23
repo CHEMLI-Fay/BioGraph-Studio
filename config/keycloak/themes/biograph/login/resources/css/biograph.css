@@ -1,0 +1,85 @@
+/* BioGraph Studio on top of the keycloak.v2 login theme (PatternFly 5). */
+:root {
+  --pf-v5-global--FontFamily--text: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --pf-v5-global--FontFamily--heading: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --pf-v5-global--primary-color--100: #4f46e5;
+  --pf-v5-global--primary-color--200: #4338ca;
+  --pf-v5-global--link--Color: #4f46e5;
+  --pf-v5-global--link--Color--hover: #4338ca;
+  --pf-v5-global--BorderRadius--sm: 9px;
+  --keycloak-card-top-color: transparent;
+}
+
+.login-pf body,
+body#keycloak-bg {
+  background:
+    radial-gradient(1100px 560px at 12% 8%, rgb(124 92 255 / 16%), transparent 62%),
+    radial-gradient(900px 520px at 88% 92%, rgb(34 211 238 / 14%), transparent 62%),
+    #f5f6fb;
+  color: #101828;
+}
+
+.pf-v5-c-login__container {
+  grid-template-columns: minmax(0, 27rem);
+}
+
+#kc-header-wrapper {
+  color: #101828;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+#kc-header-wrapper .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  /* The parent theme writes the header in white, for a dark background. */
+  color: #101828;
+}
+
+#kc-header-wrapper .brand::before {
+  content: "";
+  width: 36px;
+  height: 36px;
+  background: url("../img/logo.svg") center / contain no-repeat;
+}
+
+#kc-header-wrapper .brand b {
+  color: #475467;
+  font-weight: 450;
+}
+
+.pf-v5-c-login__main {
+  overflow: hidden;
+  border: 1px solid #e4e7ec;
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px rgb(16 24 40 / 6%),
+    0 14px 36px -10px rgb(16 24 40 / 16%);
+}
+
+.pf-v5-c-login__main-header {
+  border-top: 0;
+}
+
+#kc-page-title {
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.pf-v5-c-form-control {
+  border-radius: 9px;
+}
+
+.pf-v5-c-button.pf-m-primary {
+  border-radius: 9px;
+  background: #4f46e5;
+  font-weight: 600;
+}
+
+.pf-v5-c-button.pf-m-primary:hover,
+.pf-v5-c-button.pf-m-primary:focus {
+  background: #4338ca;
+}
