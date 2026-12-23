@@ -11,7 +11,7 @@ import {
 
 import { Session } from './session';
 
-export type TabKind = 'start' | 'explore' | 'paths' | 'entity' | 'assistant' | 'insights';
+export type TabKind = 'start' | 'explore' | 'paths' | 'entity' | 'assistant' | 'insights' | 'atlas';
 
 export interface WorkspaceTab {
   id: string;
@@ -51,6 +51,7 @@ export function kindOf(url: string): TabKind {
   if (path.startsWith('/entities/')) return 'entity';
   if (path.startsWith('/assistant')) return 'assistant';
   if (path.startsWith('/insights')) return 'insights';
+  if (path.startsWith('/atlas')) return 'atlas';
   return 'start';
 }
 
@@ -269,7 +270,10 @@ export class Workspace {
     }
     // Navigating inside the active tab: a different subject starts with a blank state.
     const samePage = active.kind === kind && pathOf(active.url) === pathOf(url);
-    this.patch(active.id, samePage ? { url } : { url, kind, title: '', label: undefined, state: undefined });
+    this.patch(
+      active.id,
+      samePage ? { url } : { url, kind, title: '', label: undefined, state: undefined },
+    );
   }
 }
 
@@ -282,7 +286,10 @@ export class TabReuseStrategy extends BaseRouteReuseStrategy {
   // Resolved lazily: the workspace depends on the router, which depends on this strategy.
   private readonly injector = inject(Injector);
 
-  override shouldReuseRoute(future: ActivatedRouteSnapshot, current: ActivatedRouteSnapshot): boolean {
+  override shouldReuseRoute(
+    future: ActivatedRouteSnapshot,
+    current: ActivatedRouteSnapshot,
+  ): boolean {
     if (future.routeConfig !== current.routeConfig) {
       return false;
     }

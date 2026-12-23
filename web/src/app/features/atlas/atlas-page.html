@@ -1,0 +1,134 @@
+<div class="atlas" *transloco="let t">
+  <section class="stage">
+    <header class="intro">
+      <h1>{{ t('atlas.title') }}</h1>
+      <p class="lede">{{ t('atlas.lede') }}</p>
+    </header>
+    @if (webgl()) {
+      <app-body-scene
+        class="scene"
+        [selected]="organ() ?? null"
+        (picked)="select($event)"
+        (unavailable)="webgl.set(false)"
+      />
+      <p class="hint faint">{{ t('atlas.hint') }}</p>
+    } @else {
+      <p class="notice muted">{{ t('atlas.noWebgl') }}</p>
+    }
+  </section>
+
+  <aside class="side">
+    @if (current(); as shown) {
+      <article class="panel detail rise">
+        <header class="detail-head">
+          <span class="swatch large" [style.background]="shown.color"></span>
+          <div class="detail-title">
+            <h2>{{ t('atlas.organs.' + shown.key) }}</h2>
+            <span class="faint">{{ shown.id }}</span>
+          </div>
+          <button
+            class="icon-btn"
+            type="button"
+            [attr.aria-label]="t('common.close')"
+            (click)="select(shown.key)"
+          >
+            <ng-icon name="lucideX" />
+          </button>
+        </header>
+
+        @if (details.error()) {
+          <div class="failed">
+            <p class="error">{{ t('atlas.unavailable') }}</p>
+            <button class="btn sm" type="button" (click)="details.reload()">
+              {{ t('common.retry') }}
+            </button>
+          </div>
+        } @else if (details.value(); as data) {
+          <dl class="figures">
+            <div>
+              <dt>{{ t('atlas.diseases') }}</dt>
+              <dd>{{ data.diseases.total | count }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('atlas.genes') }}</dt>
+              <dd>{{ data.genes.total | count }}</dd>
+            </div>
+          </dl>
+
+          <h3 class="eyebrow">{{ t('atlas.topDiseases') }}</h3>
+          @if (data.diseases.items.length) {
+            <ul class="entities">
+              @for (item of data.diseases.items; track item.entity.id) {
+                <li>
+                  <a class="entity" [routerLink]="['/entities', item.entity.label, item.entity.id]">
+                    <app-entity-avatar
+                      [label]="item.entity.label"
+                      [size]="20"
+                      [decorative]="true"
+                    />
+                    {{ item.entity.name }}
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="faint">{{ t('atlas.noDisease') }}</p>
+          }
+
+          @if (data.genes.items.length) {
+            <h3 class="eyebrow">{{ t('atlas.topGenes') }}</h3>
+            <ul class="entities">
+              @for (item of data.genes.items; track item.entity.id) {
+                <li>
+                  <a class="entity" [routerLink]="['/entities', item.entity.label, item.entity.id]">
+                    <app-entity-avatar
+                      [label]="item.entity.label"
+                      [size]="20"
+                      [decorative]="true"
+                    />
+                    {{ item.entity.name }}
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+
+          <div class="actions">
+            <a class="btn" [routerLink]="['/entities', 'Anatomy', shown.id]">
+              {{ t('atlas.openPage') }}
+            </a>
+            <a class="btn primary" [routerLink]="['/explore', 'Anatomy', shown.id]">
+              {{ t('atlas.explore') }}
+            </a>
+          </div>
+        } @else {
+          <div class="loading" [attr.aria-label]="t('atlas.loading')">
+            <div class="skeleton"></div>
+            <div class="skeleton"></div>
+            <div class="skeleton tall"></div>
+          </div>
+        }
+      </article>
+    } @else {
+      <p class="panel choose muted">{{ t('atlas.choose') }}</p>
+    }
+
+    <nav class="panel organs" [attr.aria-label]="t('atlas.organsTitle')">
+      <h2 class="eyebrow">{{ t('atlas.organsTitle') }}</h2>
+      <ul>
+        @for (item of organs; track item.key) {
+          <li>
+            <button
+              type="button"
+              [attr.aria-pressed]="item.key === organ()"
+              (click)="select(item.key)"
+            >
+              <span class="swatch" [style.background]="item.color"></span>
+              {{ t('atlas.organs.' + item.key) }}
+            </button>
+          </li>
+        }
+      </ul>
+    </nav>
+  </aside>
+</div>

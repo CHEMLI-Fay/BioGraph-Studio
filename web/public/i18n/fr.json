@@ -13,6 +13,7 @@
     "start": "Accueil",
     "explore": "Explorer",
     "paths": "Chemins",
+    "atlas": "Atlas",
     "insights": "Analyses",
     "assistant": "Assistant"
   },
@@ -25,7 +26,8 @@
     "paths": "Recherche de chemins",
     "entity": "Entité",
     "assistant": "Assistant",
-    "insights": "Analyses"
+    "insights": "Analyses",
+    "atlas": "Atlas du corps"
   },
   "shell": {
     "home": "BioGraph Studio, nouvel onglet",
@@ -186,7 +188,8 @@
       "paths": "Recherche de chemins",
       "entity": "Fiche entité",
       "assistant": "Assistant",
-      "insights": "Analyses"
+      "insights": "Analyses",
+      "atlas": "Atlas du corps"
     },
     "questionsTitle": "Partir d'une question",
     "questionsHint": "Chacune ouvre une vue déjà configurée. Ctrl + clic l'ouvre dans un nouvel onglet.",
@@ -536,6 +539,43 @@
       "rank": "Entités les plus centrales",
       "rankType": "Classement des {{type}} par centralité",
       "other": "Consultation du graphe"
+    }
+  },
+  "atlas": {
+    "title": "Atlas du corps",
+    "lede": "Les organes de l'anatomie de Hetionet sur un corps stylisé. Choisissez-en un pour voir les maladies qui s'y localisent et les gènes qu'il exprime.",
+    "canvas": "Corps humain stylisé. Choisissez un organe avec le pointeur ou dans la liste.",
+    "hint": "Faites glisser pour tourner le corps, utilisez la molette pour zoomer, cliquez sur un organe pour le choisir.",
+    "noWebgl": "La vue 3D nécessite WebGL, que ce navigateur ne fournit pas. Choisissez un organe dans la liste.",
+    "choose": "Choisissez un organe sur le corps ou dans la liste.",
+    "organsTitle": "Organes",
+    "loading": "Chargement de l'organe",
+    "diseases": "Maladies qui s'y localisent",
+    "genes": "Gènes exprimés",
+    "topDiseases": "Maladies",
+    "topGenes": "Gènes exprimés les plus centraux",
+    "noDisease": "Aucune maladie ne se localise dans cet organe dans Hetionet.",
+    "openPage": "Ouvrir la fiche",
+    "explore": "Explorer le graphe",
+    "unavailable": "Les détails de cet organe n'ont pas pu être chargés.",
+    "organs": {
+      "brain": "Cerveau",
+      "pituitaryGland": "Hypophyse",
+      "eye": "Œil",
+      "thyroidGland": "Glande thyroïde",
+      "trachea": "Trachée",
+      "lymphNode": "Ganglion lymphatique",
+      "lung": "Poumon",
+      "heart": "Cœur",
+      "liver": "Foie",
+      "gallBladder": "Vésicule biliaire",
+      "digestiveSystem": "Appareil digestif",
+      "pancreas": "Pancréas",
+      "adrenalGland": "Glande surrénale",
+      "kidney": "Rein",
+      "spinalCord": "Moelle épinière",
+      "boneMarrow": "Moelle osseuse",
+      "skin": "Peau"
     }
   },
   "charts": {

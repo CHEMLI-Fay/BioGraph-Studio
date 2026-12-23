@@ -44,6 +44,12 @@ describe('CommandPalette', () => {
       await pause(250);
       await fixture.whenStable();
     };
+    // The entity search answers even an empty query after its debounce, which resets the
+    // highlight to the first option.
+    const settle = async () => {
+      await pause(250);
+      await fixture.whenStable();
+    };
     const press = async (key: string) => {
       input.dispatchEvent(new KeyboardEvent('keydown', { key }));
       await fixture.whenStable();
@@ -53,7 +59,7 @@ describe('CommandPalette', () => {
         text: option.textContent!.trim(),
         selected: option.getAttribute('aria-selected') === 'true',
       }));
-    return { element, navigate, type, press, options };
+    return { element, navigate, type, press, options, settle };
   }
 
   beforeEach(() => {
@@ -69,7 +75,8 @@ describe('CommandPalette', () => {
   });
 
   it('moves the highlight with the arrow keys and wraps around', async () => {
-    const { press, options } = await render();
+    const { press, options, settle } = await render();
+    await settle();
     const count = options().length;
     expect(count).toBeGreaterThan(1);
     expect(options()[0].selected).toBe(true);

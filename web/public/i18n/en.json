@@ -13,6 +13,7 @@
     "start": "Start",
     "explore": "Explore",
     "paths": "Paths",
+    "atlas": "Atlas",
     "insights": "Insights",
     "assistant": "Assistant"
   },
@@ -25,7 +26,8 @@
     "paths": "Path finder",
     "entity": "Entity",
     "assistant": "Assistant",
-    "insights": "Insights"
+    "insights": "Insights",
+    "atlas": "Body atlas"
   },
   "shell": {
     "home": "BioGraph Studio, new tab",
@@ -186,7 +188,8 @@
       "paths": "Path finder",
       "entity": "Entity details",
       "assistant": "Assistant",
-      "insights": "Insights"
+      "insights": "Insights",
+      "atlas": "Body atlas"
     },
     "questionsTitle": "Start from a question",
     "questionsHint": "Each one opens a view already set up. Ctrl + click opens it in a new tab.",
@@ -536,6 +539,43 @@
       "rank": "Most central entities",
       "rankType": "Most central {{type}}",
       "other": "Graph lookup"
+    }
+  },
+  "atlas": {
+    "title": "Body atlas",
+    "lede": "Organs of Hetionet's anatomy on a stylised body. Choose one to see the diseases that localise to it and the genes it expresses.",
+    "canvas": "Stylised human body. Choose an organ with the pointer or in the list.",
+    "hint": "Drag to turn the body, scroll to zoom, click an organ to choose it.",
+    "noWebgl": "The 3D view needs WebGL, which this browser does not provide. Choose an organ in the list.",
+    "choose": "Choose an organ on the body or in the list.",
+    "organsTitle": "Organs",
+    "loading": "Loading the organ",
+    "diseases": "Diseases that localise here",
+    "genes": "Genes expressed",
+    "topDiseases": "Diseases",
+    "topGenes": "Most central genes expressed",
+    "noDisease": "No disease localises to this organ in Hetionet.",
+    "openPage": "Open the page",
+    "explore": "Explore the graph",
+    "unavailable": "The details of this organ could not be loaded.",
+    "organs": {
+      "brain": "Brain",
+      "pituitaryGland": "Pituitary gland",
+      "eye": "Eye",
+      "thyroidGland": "Thyroid gland",
+      "trachea": "Trachea",
+      "lymphNode": "Lymph node",
+      "lung": "Lung",
+      "heart": "Heart",
+      "liver": "Liver",
+      "gallBladder": "Gall bladder",
+      "digestiveSystem": "Digestive system",
+      "pancreas": "Pancreas",
+      "adrenalGland": "Adrenal gland",
+      "kidney": "Kidney",
+      "spinalCord": "Spinal cord",
+      "boneMarrow": "Bone marrow",
+      "skin": "Skin"
     }
   },
   "charts": {
