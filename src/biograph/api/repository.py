@@ -53,40 +53,80 @@ def fulltext_query(text: str) -> str:
     return " ".join(f"+{term}*" for term in terms)
 
 
+def metaedge_counts(
+    relationships: list[dict[str, Any]], known: set[str]
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Derive (source, type, target) counts from count store rows.
+
+    The count store holds counts for a type with only its start or only its end
+    labelled. When every relationship of a type starts from one label (Gene
+    PARTICIPATES in four kinds of node), the per-target counts are the metaedge
+    counts, and symmetrically when they all end on one label. Types with several
+    labels on both ends are returned separately for an exact count.
+    """
+    starts: dict[str, dict[str, int]] = {}
+    ends: dict[str, dict[str, int]] = {}
+    for row in relationships:
+        rel_type = row.get("relationshipType")
+        if rel_type is None:
+            continue
+        if row.get("startLabel") in known:
+            starts.setdefault(rel_type, {})[row["startLabel"]] = row["count"]
+        elif row.get("endLabel") in known:
+            ends.setdefault(rel_type, {})[row["endLabel"]] = row["count"]
+
+    metaedges: list[dict[str, Any]] = []
+    ambiguous: list[str] = []
+    for rel_type in sorted(starts.keys() | ends.keys()):
+        sources, targets = starts.get(rel_type, {}), ends.get(rel_type, {})
+        if len(sources) == 1:
+            (source,) = sources
+            pairs = [(source, target, count) for target, count in targets.items()]
+        elif len(targets) == 1:
+            (target,) = targets
+            pairs = [(source, target, count) for source, count in sources.items()]
+        else:
+            ambiguous.append(rel_type)
+            continue
+        metaedges += [
+            {"source": source, "type": rel_type, "target": target, "count": count}
+            for source, target, count in pairs
+        ]
+    return metaedges, ambiguous
+
+
 class GraphRepository:
     def __init__(self, driver: Driver, database: str, timeout_seconds: float) -> None:
         self._driver = driver
         self._database = database
         self._timeout = timeout_seconds
-        self._schema: dict[str, list[dict[str, Any]]] | None = None
 
     def ping(self) -> None:
         self._read("RETURN 1 AS ok")
 
     def schema(self) -> dict[str, list[dict[str, Any]]]:
-        """Label and metaedge counts, computed once.
+        """Label and metaedge counts, read from the count store.
 
-        Label counts come from the count store in constant time. Metaedge counts
-        need a scan of every relationship, a few seconds, so the result is cached
-        for the life of the process: the graph only changes through an import.
+        Neo4j maintains counts per label and per relationship type with one end
+        labelled, so most metaedges are known in constant time (see
+        metaedge_counts). Only an ambiguous type is counted by scanning its
+        relationships.
         """
-        if self._schema is None:
-            labels = [
-                {
-                    "label": label,
-                    "count": self._read(f"MATCH (n:{label}) RETURN count(n) AS c")[0]["c"],
-                }
-                for label in KNOWN_LABELS
-            ]
-            metaedges = self._read(
-                f"MATCH (a)-[r]->(b) "
+        data = self._read("CALL db.stats.retrieve('GRAPH COUNTS') YIELD data RETURN data")[0][
+            "data"
+        ]
+        node_counts = {row["label"]: row["count"] for row in data["nodes"] if "label" in row}
+        labels = [{"label": label, "count": node_counts.get(label, 0)} for label in KNOWN_LABELS]
+        metaedges, ambiguous = metaedge_counts(data["relationships"], set(KNOWN_LABELS))
+        for rel_type in ambiguous:
+            metaedges += self._read(
+                f"MATCH (a)-[r:{rel_type}]->(b) "
                 f"RETURN {PRIMARY_LABEL.format(var='a')} AS source, type(r) AS type, "
-                f"{PRIMARY_LABEL.format(var='b')} AS target, count(*) AS count "
-                f"ORDER BY count DESC",
+                f"{PRIMARY_LABEL.format(var='b')} AS target, count(*) AS count",
                 known=KNOWN_LABELS,
             )
-            self._schema = {"labels": labels, "metaedges": metaedges}
-        return self._schema
+        metaedges.sort(key=lambda row: row["count"], reverse=True)
+        return {"labels": labels, "metaedges": metaedges}
 
     def search(self, text: str, label: Label | None, limit: int) -> list[dict[str, Any]]:
         return self._read(

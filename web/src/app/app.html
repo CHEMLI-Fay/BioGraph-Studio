@@ -1,0 +1,49 @@
+<mat-toolbar class="topbar">
+  <a class="brand" routerLink="/">
+    <mat-icon aria-hidden="true">hub</mat-icon>
+    <span>BioGraph Studio</span>
+  </a>
+  <nav class="nav">
+    <a
+      mat-button
+      routerLink="/"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      >Overview</a
+    >
+  </nav>
+  <app-search-box class="search" />
+  <span class="spacer"></span>
+  @if (user.value(); as me) {
+    <button mat-button [matMenuTriggerFor]="account" aria-label="Account menu">
+      <mat-icon>account_circle</mat-icon>
+      {{ me.username }}
+    </button>
+    <mat-menu #account="matMenu" xPosition="before">
+      <div class="account" (click)="$event.stopPropagation()">
+        <div class="account-name">{{ me.username }}</div>
+        <div class="account-roles">
+          @for (role of me.roles; track role) {
+            <span class="role">{{ role }}</span>
+          } @empty {
+            <span class="muted">No role</span>
+          }
+        </div>
+      </div>
+      <mat-divider />
+      <button mat-menu-item (click)="signOut()">
+        <mat-icon>logout</mat-icon>
+        <span>Sign out</span>
+      </button>
+    </mat-menu>
+  } @else if (user.error()) {
+    <button mat-button (click)="signOut()">
+      <mat-icon>logout</mat-icon>
+      Sign out
+    </button>
+  }
+</mat-toolbar>
+
+<main class="content">
+  <router-outlet />
+</main>

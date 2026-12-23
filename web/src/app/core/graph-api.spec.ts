@@ -1,0 +1,42 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+
+import { GraphApi } from './graph-api';
+
+describe('GraphApi', () => {
+  let api: GraphApi;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    api = TestBed.inject(GraphApi);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it('omits unset filters from the query string', () => {
+    api.search('breast canc').subscribe();
+    const request = http.expectOne((req) => req.url === '/api/search');
+    expect(request.request.params.keys()).toEqual(['q', 'limit']);
+    expect(request.request.params.get('q')).toBe('breast canc');
+    request.flush([]);
+  });
+
+  it('encodes identifiers in the path', () => {
+    api.entity('Disease', 'DOID:1612').subscribe();
+    http.expectOne('/api/entities/Disease/DOID%3A1612').flush({});
+  });
+
+  it('sends neighbour filters and pagination', () => {
+    api
+      .neighbors('Gene', '1', { direction: 'out', rel_type: undefined, limit: 25, offset: 50 })
+      .subscribe();
+    const request = http.expectOne((req) => req.url === '/api/entities/Gene/1/neighbors');
+    expect(request.request.params.toString()).toBe('direction=out&limit=25&offset=50');
+    request.flush({ total: 0, limit: 25, offset: 50, items: [] });
+  });
+});

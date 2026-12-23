@@ -1,0 +1,64 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+import { API_PREFIX } from './config';
+import {
+  Entity,
+  NeighborPage,
+  NeighborQuery,
+  Principal,
+  RankedEntity,
+  Schema,
+  SearchHit,
+} from './models';
+
+type QueryValue = string | number | undefined;
+
+/** Drops unset values, so optional filters are omitted instead of sent as empty strings. */
+export function toParams(query: Record<string, QueryValue>): HttpParams {
+  let params = new HttpParams();
+  for (const [name, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '') {
+      params = params.set(name, value);
+    }
+  }
+  return params;
+}
+
+/** The only class that talks to the API. The bearer token is added by an interceptor. */
+@Injectable({ providedIn: 'root' })
+export class GraphApi {
+  private readonly http = inject(HttpClient);
+
+  me(): Observable<Principal> {
+    return this.http.get<Principal>(`${API_PREFIX}/me`);
+  }
+
+  schema(): Observable<Schema> {
+    return this.http.get<Schema>(`${API_PREFIX}/schema`);
+  }
+
+  search(q: string, label?: string, limit = 10): Observable<SearchHit[]> {
+    return this.http.get<SearchHit[]>(`${API_PREFIX}/search`, {
+      params: toParams({ q, label, limit }),
+    });
+  }
+
+  entity(label: string, id: string): Observable<Entity> {
+    return this.http.get<Entity>(`${API_PREFIX}/entities/${label}/${encodeURIComponent(id)}`);
+  }
+
+  neighbors(label: string, id: string, query: NeighborQuery = {}): Observable<NeighborPage> {
+    return this.http.get<NeighborPage>(
+      `${API_PREFIX}/entities/${label}/${encodeURIComponent(id)}/neighbors`,
+      { params: toParams({ ...query }) },
+    );
+  }
+
+  rankings(label?: string, limit = 10): Observable<RankedEntity[]> {
+    return this.http.get<RankedEntity[]>(`${API_PREFIX}/rankings`, {
+      params: toParams({ metric: 'pagerank', label, limit }),
+    });
+  }
+}

@@ -83,7 +83,9 @@ Design decisions:
 - **Honest direction.** For symmetric relationships (`INTERACTS`, `RESEMBLES`, `COVARIES`) the API reports the direction as `both`, since their stored arrow is arbitrary.
 - **Search input.** Free text becomes a Lucene query where each word must match as a prefix (`breast canc` finds "breast cancer"); Lucene operators typed by a user are escaped instead of raising a parse error.
 
-Measured on the full graph with a warm cache: searches, entity pages, paths and rankings answer in 0.04 to 0.9 s, and a page of neighbours of the densest node (23,879 relationships) in 0.33 s. The schema endpoint scans every relationship on its first call (about 6 s) and is cached for the life of the process.
+- **Counts without scans.** The schema endpoint reads label and relationship counts from Neo4j's count store (`db.stats.retrieve('GRAPH COUNTS')`). The store only keeps counts with one end labelled, so each `(source, type, target)` count is derived from the side that has a single label (every `PARTICIPATES` starts from a gene); a type with several labels on both ends would fall back to scanning that type alone. Scanning all 2.25 million relationships took 5 to 6 s and exceeded the timeout on a cold cache.
+
+Measured on the full graph with a warm cache: searches, entity pages, paths and rankings answer in 0.04 to 0.9 s, a page of neighbours of the densest node (23,879 relationships) in 0.33 s, and the schema in 0.3 s (2.3 s right after a restart).
 
 ## Authentication
 
@@ -110,9 +112,31 @@ Verified against a running Keycloak: a client credentials token of the agent is 
 
 Keycloak runs in development mode with an embedded H2 database: its state is rebuilt from the realm file whenever the container is recreated. A production setup would add HTTPS and an external database.
 
+## Web application
+
+An Angular application, served by nginx, gives access to the graph after a Keycloak login.
+
+| Page | Content |
+|---|---|
+| Overview | Node counts per label and the entities with the highest PageRank, filterable by label |
+| Search | A search bar in the toolbar that suggests entities as you type (debounced, at least two characters) |
+| Entity | Properties, a summary of relationships by type, direction and neighbour label, and a paginated table of neighbours; selecting a summary row filters the table |
+| Graph explorer | An interactive Cytoscape view centred on an entity: double-clicking a node adds the next page of its neighbours, a side panel shows details, nodes can be removed |
+
+Design decisions:
+
+- **Current Angular.** Standalone components, zoneless change detection and signals: `rxResource` loads data from route inputs, `linkedSignal` resets filters and pagination when the entity changes. Angular Material provides the components and the Material 3 theme.
+- **Login with PKCE.** `keycloak-angular` redirects to Keycloak before the application starts, refreshes the token while the user is active and signs out after 30 minutes of inactivity. An interceptor adds the token to `/api` requests only, so it never leaves for another origin.
+- **One origin.** nginx serves the application and forwards `/api` to the API container; in development the Angular dev server does the same through `proxy.conf.json`. The browser never makes a cross-origin call to the API, so no CORS configuration is needed.
+- **Strict content security policy.** nginx allows scripts from the application's own origin only, with no inline script; the build's critical CSS inlining is turned off because it injects one. Icons and fonts are bundled rather than loaded from a CDN.
+- **Bounded explorer.** Each expansion loads one page of neighbours ordered by PageRank, and the view stops growing at 400 nodes. New nodes are placed around the node they came from before the force-directed layout runs, so the picture stays stable.
+- **Readable encoding.** Each label has a fixed colour and a distinct shape, so labels stay distinguishable for colour-blind readers and in greyscale. Relationship names appear when hovering over an edge.
+
+Verified in a headless browser against the running stack: the login redirect with PKCE, the overview, search suggestions, entity filters and pagination, expanding the explorer, a 401 for a request without a token, and no content security policy violation.
+
 ## Architecture
 
-Neo4j, the import, the graph algorithms, the read API and Keycloak exist today; the other components are planned.
+Neo4j, the import, the graph algorithms, the read API, Keycloak and the web application exist today; the other components are planned.
 
 ```mermaid
 flowchart LR
@@ -139,7 +163,7 @@ Two design rules shape the system:
 | Graph database | Neo4j 5, Cypher, APOC, Graph Data Science |
 | Backend | Python, FastAPI, Pydantic, official Neo4j driver |
 | Agent | LangGraph, LangChain, Ollama |
-| Frontend | Angular, graph visualization library |
+| Frontend | Angular, Angular Material, Cytoscape.js, keycloak-angular |
 | Identity | Keycloak (OpenID Connect, roles, client credentials) |
 | Storage | PostgreSQL, MinIO |
 | Delivery | Docker, Docker Compose, GitHub Actions, GitHub Container Registry |
@@ -153,7 +177,7 @@ Two design rules shape the system:
 | 2 | Graph algorithms with Graph Data Science | Done |
 | 3 | Read API with integration tests | Done |
 | 4 | Authentication, roles and service account | Done |
-| 5 | Angular application: search, entity pages, graph explorer | Planned |
+| 5 | Angular application: search, entity pages, graph explorer | Done |
 | 6 | Molecule images and file storage | Planned |
 | 7 | Write workflow: change proposals, review and audit | Planned |
 | 8 | Agent with read tools and streamed answers | Planned |
@@ -163,7 +187,7 @@ Two design rules shape the system:
 
 ## Getting started
 
-Requirements: [Docker Desktop](https://www.docker.com/products/docker-desktop/) with Docker Compose v2, [uv](https://docs.astral.sh/uv/), Python 3.12, and about 3 GB of free memory. Neo4j downloads the APOC and Graph Data Science plugins on first start, so the first run needs internet access.
+Requirements: [Docker Desktop](https://www.docker.com/products/docker-desktop/) with Docker Compose v2, [uv](https://docs.astral.sh/uv/), Python 3.12, [Node.js](https://nodejs.org/) 24 for frontend development, and about 3 GB of free memory. Neo4j downloads the APOC and Graph Data Science plugins on first start, so the first run needs internet access.
 
 Create the local environment file and set your own passwords and client secret (Windows PowerShell):
 
@@ -184,9 +208,11 @@ Open Neo4j Browser at <http://localhost:7474>, log in as `neo4j` with the passwo
 RETURN apoc.version() AS apoc, gds.version() AS gds;
 ```
 
-Install the Python environment and import the graph. The dataset is 16 MB compressed; the import streams it and takes about 12 minutes:
+Install the Python environment and import the graph. The dataset is 16 MB compressed; the import streams it and takes about 12 minutes. The import and the graph algorithms need a larger Neo4j heap than serving the application, so restart Neo4j with 1 GB first:
 
 ```powershell
+$env:NEO4J_HEAP = '1G'
+docker compose up -d --wait
 uv sync
 uv run biograph ingest
 ```
@@ -210,11 +236,15 @@ Open them in VS Code with the `.venv` interpreter as kernel, or execute one head
 uv run jupyter execute --inplace notebooks/02_graph_algorithms.ipynb
 ```
 
-Run the whole stack (Neo4j, Keycloak and the API as a container). Profiles keep `docker compose up` alone limited to Neo4j:
+Run the whole stack (Neo4j, Keycloak, the API and the web application as containers). Profiles keep `docker compose up` alone limited to Neo4j. Building the images first, before the databases start, keeps the build and the running services from competing for memory:
 
 ```powershell
-docker compose --profile app up -d --build --wait
+Remove-Item Env:NEO4J_HEAP -ErrorAction SilentlyContinue
+docker compose --profile app build
+docker compose --profile app up -d --wait
 ```
+
+Open <http://localhost:4200> and sign in as `demo-viewer`, `demo-curator` or `demo-admin` with the password `BIOGRAPH_DEMO_PASSWORD`.
 
 To run the API from source instead, start Keycloak with the `auth` profile, then the API, and open <http://127.0.0.1:8000/docs>:
 
@@ -235,7 +265,17 @@ The Keycloak console is at <http://localhost:8080/admin> (user `admin`, password
 
 The image is built in two stages from `uv.lock`, runs as a non-root user and reports its health through `/health`. `.dockerignore` keeps `.env` and local data out of every layer.
 
-Run the tests and the linter. Integration tests start a throwaway Neo4j container through Testcontainers, so they need Docker; the second command runs only the tests that do not:
+To work on the frontend, start the stack without the `web` container (or stop it), then run the Angular dev server, which reloads on change and forwards `/api` to the API on port 8000:
+
+```powershell
+cd web
+npm ci
+npm start
+```
+
+Frontend checks: `npm test -- --watch=false` runs the unit tests once with Vitest, `npm run build` makes the production build.
+
+Run the backend tests and the linter. Integration tests start a throwaway Neo4j container through Testcontainers, so they need Docker; the second command runs only the tests that do not:
 
 ```powershell
 uv run pytest
@@ -247,7 +287,7 @@ Stop everything with `docker compose --profile app stop`, which frees the memory
 
 ### Memory
 
-Neo4j is capped at 1 GB of heap and 512 MB of page cache in `docker-compose.yml`, which fits the dataset on a machine with 8 GB of RAM. Keycloak is capped at 384 MB of heap within a 768 MB container limit; the full `app` profile uses about 1.8 GB. On Windows, Docker runs inside a WSL virtual machine whose own limit is set in `%USERPROFILE%\.wslconfig`, not by Compose:
+The stack is sized for a machine with 8 GB of RAM. By default Neo4j runs with 512 MB of heap and 256 MB of page cache, enough to serve reads; `NEO4J_HEAP` and `NEO4J_PAGECACHE` raise them, and the import and `biograph analyze` need `NEO4J_HEAP=1G`. Keycloak is capped at 384 MB of heap within a 768 MB container limit. Measured with the `app` profile running: Neo4j 1.3 GB (the JVM adds about 400 MB of native memory to heap and page cache), Keycloak 470 MB, the API 110 MB and nginx 15 MB, about 1.9 GB in total. On Windows, Docker runs inside a WSL virtual machine whose own limit is set in `%USERPROFILE%\.wslconfig`, not by Compose:
 
 ```ini
 [wsl2]

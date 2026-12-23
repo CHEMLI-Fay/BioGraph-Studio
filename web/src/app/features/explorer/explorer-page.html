@@ -1,0 +1,133 @@
+<header class="explorer-header">
+  <div>
+    <h1>Graph explorer</h1>
+    <p class="muted">
+      Double-click a node to add its neighbours; each double-click loads the next page. Select a
+      node for details.
+    </p>
+  </div>
+  @if (root(); as start) {
+    <a mat-button [routerLink]="['/entities', start.label, start.id]">
+      <mat-icon>arrow_back</mat-icon>
+      Back to {{ start.name }}
+    </a>
+  }
+</header>
+
+<div class="toolbar" role="toolbar" aria-label="Explorer controls">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Neighbours per expansion</mat-label>
+    <mat-select [value]="pageSize()" (valueChange)="pageSize.set($event)">
+      @for (size of [10, 25, 50]; track size) {
+        <mat-option [value]="size">{{ size }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Expand with</mat-label>
+    <mat-select [value]="expandLabel()" (valueChange)="expandLabel.set($event)">
+      <mat-option value="">Any label</mat-option>
+      @for (label of labels; track label) {
+        <mat-option [value]="label">{{ labelStyles[label].title }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <span class="spacer"></span>
+  <button mat-icon-button matTooltip="Fit to screen" aria-label="Fit to screen" (click)="fit()">
+    <mat-icon>fit_screen</mat-icon>
+  </button>
+  <button
+    mat-icon-button
+    matTooltip="Re-run layout"
+    aria-label="Re-run layout"
+    (click)="relayout()"
+  >
+    <mat-icon>auto_awesome_mosaic</mat-icon>
+  </button>
+  <button mat-icon-button matTooltip="Start over" aria-label="Start over" (click)="restart()">
+    <mat-icon>restart_alt</mat-icon>
+  </button>
+</div>
+
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+@if (full()) {
+  <p class="notice" role="status">
+    The view holds its maximum of {{ maxNodes }} nodes. Remove nodes or start over to explore
+    further.
+  </p>
+}
+
+<div class="workspace">
+  <div class="canvas-frame">
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" class="progress" aria-label="Loading neighbours" />
+    }
+    <div #canvas class="canvas" aria-label="Graph canvas" role="img"></div>
+    <div class="stats muted">
+      {{ counts().nodes | number }} nodes · {{ counts().edges | number }} relationships
+    </div>
+  </div>
+
+  <aside class="panel">
+    @if (selection(); as selected) {
+      <app-label-badge [label]="selected.node.label" />
+      <h2>{{ selected.node.name }}</h2>
+      <p class="muted">
+        <code>{{ selected.node.entityId }}</code>
+      </p>
+      @if (selected.total !== null) {
+        <p>
+          {{ selected.loaded | number }} of {{ selected.total | number }} neighbours loaded
+          @if (expandLabel()) {
+            <span class="muted">({{ labelStyles[expandLabel()].title }} only)</span>
+          }
+        </p>
+      } @else {
+        <p class="muted">Neighbours not loaded yet.</p>
+      }
+      <div class="actions">
+        <button
+          mat-flat-button
+          (click)="expandSelected()"
+          [disabled]="
+            loading() || full() || (selected.total !== null && selected.loaded >= selected.total)
+          "
+        >
+          <mat-icon>add_circle</mat-icon>
+          Expand
+        </button>
+        <a
+          mat-stroked-button
+          [routerLink]="['/entities', selected.node.label, selected.node.entityId]"
+        >
+          <mat-icon>open_in_new</mat-icon>
+          Open page
+        </a>
+        @if (selected.node.id !== rootId()) {
+          <button mat-button (click)="removeSelected()">
+            <mat-icon>delete</mat-icon>
+            Remove
+          </button>
+        }
+      </div>
+    } @else {
+      <p class="muted">Select a node to see its details.</p>
+    }
+
+    @if (legend().length) {
+      <h3 class="legend-title">Legend</h3>
+      <ul class="legend">
+        @for (entry of legend(); track entry[0]) {
+          <li>
+            <app-shape-icon [shape]="entry[1].shape" [color]="entry[1].color" />
+            {{ entry[1].title }}
+          </li>
+        }
+        <li><span class="arrow">→</span> directed relationship</li>
+        <li><span class="arrow">—</span> symmetric relationship</li>
+      </ul>
+    }
+  </aside>
+</div>
