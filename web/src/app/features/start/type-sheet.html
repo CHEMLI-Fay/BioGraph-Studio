@@ -1,12 +1,17 @@
 <div class="sheet" *transloco="let t">
   <figure class="cover">
     <img [src]="style.image" [style.object-position]="style.focus" alt="" />
-    <button class="icon-btn close" type="button" [attr.aria-label]="t('common.close')" (click)="close()">
+    <button
+      class="icon-btn close"
+      type="button"
+      [attr.aria-label]="t('common.close')"
+      (click)="close()"
+    >
       <ng-icon name="lucideX" />
     </button>
     <figcaption>
       @if (data.count !== null) {
-        <span class="count">{{ data.count | number }}</span>
+        <span class="count">{{ data.count | count }}</span>
       }
       <h1>{{ t('types.' + data.label + '.plural') }}</h1>
     </figcaption>
@@ -18,12 +23,17 @@
       <div>
         <dt>{{ t('sheet.source') }}</dt>
         @for (source of sources; track source.name) {
-          <dd>{{ source.name }} <span class="faint">· {{ source.licence }}</span></dd>
+          <dd>
+            {{ source.name }} <span class="faint">· {{ source.licence }}</span>
+          </dd>
         }
       </div>
       <div>
         <dt>{{ t('sheet.colour') }}</dt>
-        <dd><span class="dot" [style.background]="style.color"></span>{{ style.title }}</dd>
+        <dd>
+          <span class="dot" [style.background]="style.color"></span
+          >{{ t('types.' + data.label + '.title') }}
+        </dd>
       </div>
     </dl>
 
@@ -39,7 +49,7 @@
                 <span class="name">{{ entity.name }}</span>
                 <span class="score" [style.--share]="entity.score / topScore()">
                   <span class="score-bar" aria-hidden="true"></span>
-                  {{ entity.score | number: '1.1-1' }}
+                  {{ entity.score | count: 1 }}
                 </span>
                 <ng-icon name="lucideChevronRight" size="14" class="faint" />
               </button>
@@ -59,20 +69,23 @@
       <section>
         <h2>{{ t('sheet.connections') }}</h2>
         <ul class="connections">
-          @for (connection of connections(); track connection.type + connection.other + connection.outgoing) {
+          @for (
+            connection of connections();
+            track connection.type + connection.other + connection.outgoing
+          ) {
             <li>
               <span class="relation">
                 @if (connection.outgoing) {
                   <span class="type">{{ connection.type }}</span> →
                   <span class="dot" [style.background]="labelStyle(connection.other).color"></span>
-                  {{ labelStyle(connection.other).title }}
+                  {{ t('types.' + connection.other + '.title') }}
                 } @else {
                   <span class="dot" [style.background]="labelStyle(connection.other).color"></span>
-                  {{ labelStyle(connection.other).title }} →
+                  {{ t('types.' + connection.other + '.title') }} →
                   <span class="type">{{ connection.type }}</span>
                 }
               </span>
-              <span class="numeric">{{ connection.count | number }}</span>
+              <span class="numeric">{{ connection.count | count }}</span>
             </li>
           }
         </ul>

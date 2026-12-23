@@ -5,6 +5,10 @@
     "close": "Close",
     "unavailable": "Not available right now."
   },
+  "languages": {
+    "en": "English",
+    "fr": "Français"
+  },
   "nav": {
     "start": "Start",
     "explore": "Explore",
@@ -36,7 +40,8 @@
     "settings": "Settings",
     "shortcuts": "Keyboard shortcuts",
     "manage": "Manage account",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "language": "Language"
   },
   "roles": {
     "viewer": "Viewer",
@@ -64,7 +69,8 @@
     "none": "Nothing matches \"{{query}}\".",
     "move": "move",
     "open": "open",
-    "openNewTab": "new tab"
+    "openNewTab": "new tab",
+    "otherLanguage": "Passer en français"
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",
@@ -99,7 +105,7 @@
       },
       "appearance": {
         "title": "Appearance",
-        "hint": "Theme and motion, saved with your account."
+        "hint": "Language, theme and motion, saved with your account."
       },
       "graph": {
         "title": "Graph",
@@ -149,6 +155,10 @@
       "licence": "Licence",
       "imagesTitle": "Photographs",
       "imagesHint": "Each photograph is used under the licence shown."
+    },
+    "language": {
+      "title": "Language",
+      "hint": "The language of the interface, saved with your account."
     }
   },
   "start": {
@@ -286,6 +296,11 @@
     "pathway": "Pathway",
     "pharmacologicClass": "Pharmacologic class"
   },
+  "graph": {
+    "legend": "Legend",
+    "directed": "directed relationship",
+    "symmetric": "symmetric relationship"
+  },
   "explorer": {
     "canvas": "Graph canvas. Double-click a node to expand it, right-click for more actions.",
     "pathsFrom": "Find paths from this entity",
@@ -325,7 +340,8 @@
     },
     "fullNotice": "The canvas holds {{max}} nodes at most. Remove some to expand further.",
     "allLoaded": "Every neighbour for this filter is already shown.",
-    "nothingNew": "The neighbours found are already on the canvas."
+    "nothingNew": "The neighbours found are already on the canvas.",
+    "loadFailed": "The graph could not be loaded right now."
   },
   "inspector": {
     "label": "Selected entity",
@@ -515,7 +531,7 @@
     "groups": {
       "eyebrow": "Communities",
       "headline": "The Louvain method splits the graph into {{count}} communities of entities more linked to each other than to the rest.",
-      "headlineScoped": "{{plural}} appear in {{count}} of the {{total}} communities found by the Louvain method.",
+      "headlineScoped": "The {{noun}} appear in {{count}} of the {{total}} communities found by the Louvain method.",
       "note": "Each bar shows the types that make up one community, largest first.",
       "noteSingletons": "Each bar shows the types that make up one community, largest first. {{count}} other entities each form a community on their own.",
       "caption": "Types in each community",

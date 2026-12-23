@@ -1,23 +1,22 @@
-const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumSignificantDigits: 3 });
-const grouped = new Intl.NumberFormat('en');
+import { numberFormat } from '../numbers';
+
+const COMPACT: Intl.NumberFormatOptions = { notation: 'compact', maximumSignificantDigits: 3 };
 
 /** Digits in full below a million, compact above: 47,031 and 2.25M. */
 export function formatCount(value: number): string {
-  return Math.abs(value) < 1_000_000 ? grouped.format(value) : compact.format(value);
+  return numberFormat(Math.abs(value) < 1_000_000 ? {} : COMPACT).format(value);
 }
 
 /** Short figures for axis ticks and bar ends: 900, 2K, 526K, 2.25M. */
 export function formatCompact(value: number): string {
-  return compact.format(value);
+  return numberFormat(COMPACT).format(value);
 }
 
 /** A share as a percentage, with one decimal below 10%: 96%, 8.8%, <0.1%. */
 export function formatShare(part: number, whole: number): string {
-  const share = whole ? (100 * part) / whole : 0;
-  if (share > 0 && share < 0.1) {
-    return '<0.1%';
-  }
-  return `${share < 10 ? Number(share.toFixed(1)) : Math.round(share)}%`;
+  const share = whole ? part / whole : 0;
+  const percent = numberFormat({ style: 'percent', maximumFractionDigits: share < 0.1 ? 1 : 0 });
+  return share > 0 && share < 0.001 ? `<${percent.format(0.001)}` : percent.format(share);
 }
 
 /**

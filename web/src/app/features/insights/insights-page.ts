@@ -250,7 +250,7 @@ export class InsightsPage {
     return {
       headline: label
         ? this.text('insights.groups.headlineScoped', {
-            plural: this.text(`types.${label}.plural`),
+            noun: this.text(`types.${label}.noun`),
             count: formatCount(communities.filter((community) => community.holds).length),
             total: formatCount(communities.length),
           })

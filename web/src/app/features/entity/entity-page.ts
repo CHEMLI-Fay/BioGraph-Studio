@@ -1,4 +1,4 @@
-import { DecimalPipe, KeyValuePipe } from '@angular/common';
+import { KeyValuePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, linkedSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -12,6 +12,7 @@ import { Workspace } from '../../core/workspace';
 import { EntityAvatar } from '../../shared/entity-avatar';
 import { DIRECTION_ARROWS, formatProperties, formatValue, isLink } from '../../shared/format';
 import { nodeId } from '../../shared/graph/graph-elements';
+import { CountPipe } from '../../shared/numbers';
 
 /** Properties already shown in the page header. */
 const HEADER_PROPERTIES = new Set(['id', 'name']);
@@ -24,7 +25,7 @@ const PAGE_SIZE = 25;
  */
 @Component({
   selector: 'app-entity-page',
-  imports: [DecimalPipe, EntityAvatar, KeyValuePipe, NgIcon, RouterLink, TranslocoDirective],
+  imports: [CountPipe, EntityAvatar, KeyValuePipe, NgIcon, RouterLink, TranslocoDirective],
   templateUrl: './entity-page.html',
   styleUrl: './entity-page.scss',
 })

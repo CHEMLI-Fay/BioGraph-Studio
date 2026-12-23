@@ -15,7 +15,7 @@ export class TranslationLoader implements TranslocoLoader {
 export function provideI18n() {
   return provideTransloco({
     config: {
-      availableLangs: ['en'],
+      availableLangs: ['en', 'fr'],
       defaultLang: 'en',
       fallbackLang: 'en',
       reRenderOnLangChange: true,

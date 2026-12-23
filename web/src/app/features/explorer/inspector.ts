@@ -1,5 +1,4 @@
 import { Clipboard } from '@angular/cdk/clipboard';
-import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -11,6 +10,7 @@ import { labelStyle } from '../../core/labels';
 import { Direction } from '../../core/models';
 import { DIRECTION_ARROWS, formatValue, isLink } from '../../shared/format';
 import { NodeData } from '../../shared/graph/graph-elements';
+import { CountPipe } from '../../shared/numbers';
 
 /** Neighbours to load: one relationship type towards one label, or everything when empty. */
 export interface ExpandFilter {
@@ -28,7 +28,7 @@ const HIDDEN_PROPERTIES = new Set(['id', 'name', 'component', 'community', 'page
  */
 @Component({
   selector: 'app-inspector',
-  imports: [DecimalPipe, MatTooltip, NgIcon, TranslocoDirective],
+  imports: [CountPipe, MatTooltip, NgIcon, TranslocoDirective],
   templateUrl: './inspector.html',
   styleUrl: './inspector.scss',
 })

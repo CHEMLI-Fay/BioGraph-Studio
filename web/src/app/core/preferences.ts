@@ -5,8 +5,12 @@ import { Session } from './session';
 export type ThemeChoice = 'light' | 'dark' | 'system';
 export type MotionChoice = 'system' | 'full' | 'reduced';
 export type ExpansionSize = 10 | 25 | 50;
+export type Language = 'en' | 'fr';
+
+export const LANGUAGES: Language[] = ['en', 'fr'];
 
 export interface PreferenceValues {
+  language: Language;
   theme: ThemeChoice;
   motion: MotionChoice;
   /** Neighbours added each time a node is expanded. */
@@ -16,6 +20,8 @@ export interface PreferenceValues {
 }
 
 export const DEFAULT_PREFERENCES: PreferenceValues = {
+  // The browser's language until the person chooses one.
+  language: globalThis.navigator?.language?.toLowerCase().startsWith('fr') ? 'fr' : 'en',
   theme: 'light',
   motion: 'system',
   expansion: 25,
@@ -23,6 +29,7 @@ export const DEFAULT_PREFERENCES: PreferenceValues = {
 };
 
 const ALLOWED: { [K in keyof PreferenceValues]: readonly PreferenceValues[K][] } = {
+  language: LANGUAGES,
   theme: ['light', 'dark', 'system'],
   motion: ['system', 'full', 'reduced'],
   expansion: [10, 25, 50],
@@ -65,6 +72,7 @@ export class Preferences {
 
   private readonly values = signal(sanitize(this.session.read('preferences')));
 
+  readonly language = computed(() => this.values().language);
   readonly theme = computed(() => this.values().theme);
   readonly motion = computed(() => this.values().motion);
   readonly expansion = computed(() => this.values().expansion);

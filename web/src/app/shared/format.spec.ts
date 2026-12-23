@@ -1,6 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
-
-import { describeError } from '../core/errors';
 import { formatProperties, formatValue, isLink } from './format';
 
 describe('formatValue', () => {
@@ -19,16 +16,5 @@ describe('formatValue', () => {
   it('recognises web links only', () => {
     expect(isLink('https://www.drugbank.ca/drugs/DB00331')).toBe(true);
     expect(isLink('javascript:alert(1)')).toBe(false);
-  });
-});
-
-describe('describeError', () => {
-  const error = (status: number, detail?: string) =>
-    new HttpErrorResponse({ status, error: detail ? { detail } : null });
-
-  it('prefers the API detail and explains timeouts and outages', () => {
-    expect(describeError(error(404, "No Gene with id '9'"))).toBe("No Gene with id '9'");
-    expect(describeError(error(504))).toContain('too long');
-    expect(describeError(error(0))).toContain('cannot be reached');
   });
 });

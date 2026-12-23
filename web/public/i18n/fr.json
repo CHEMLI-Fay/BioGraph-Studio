@@ -1,0 +1,542 @@
+{
+  "common": {
+    "retry": "Réessayer",
+    "dismiss": "Fermer",
+    "close": "Fermer",
+    "unavailable": "Indisponible pour le moment."
+  },
+  "languages": {
+    "en": "English",
+    "fr": "Français"
+  },
+  "nav": {
+    "start": "Accueil",
+    "explore": "Explorer",
+    "paths": "Chemins",
+    "insights": "Analyses",
+    "assistant": "Assistant"
+  },
+  "tabs": {
+    "label": "Onglets ouverts",
+    "new": "Nouvel onglet",
+    "close": "Fermer l'onglet",
+    "start": "Nouvel onglet",
+    "explore": "Explorateur",
+    "paths": "Recherche de chemins",
+    "entity": "Entité",
+    "assistant": "Assistant",
+    "insights": "Analyses"
+  },
+  "shell": {
+    "home": "BioGraph Studio, nouvel onglet",
+    "search": "Rechercher ou lancer une commande",
+    "navigation": "Vues",
+    "shortcuts": "Raccourcis clavier",
+    "settings": "Paramètres"
+  },
+  "account": {
+    "open": "Compte de {{name}}",
+    "theme": "Thème",
+    "settings": "Paramètres",
+    "shortcuts": "Raccourcis clavier",
+    "manage": "Gérer le compte",
+    "signOut": "Se déconnecter",
+    "language": "Langue"
+  },
+  "roles": {
+    "viewer": "Lecteur",
+    "curator": "Curateur",
+    "admin": "Administrateur"
+  },
+  "palette": {
+    "label": "Palette de commandes",
+    "placeholder": "Rechercher des entités, des vues et des actions",
+    "explorePlaceholder": "Quelle entité voulez-vous explorer ?",
+    "results": "Résultats",
+    "groups": {
+      "recent": "Récents",
+      "views": "Vues",
+      "actions": "Actions",
+      "entities": "Entités"
+    },
+    "newTab": "Nouvel onglet",
+    "lightTheme": "Passer au thème clair",
+    "darkTheme": "Passer au thème sombre",
+    "settings": "Ouvrir les paramètres",
+    "shortcuts": "Afficher les raccourcis clavier",
+    "failed": "La recherche est indisponible pour le moment.",
+    "typeMore": "Saisissez au moins deux lettres pour chercher dans le graphe.",
+    "none": "Aucun résultat pour « {{query}} ».",
+    "move": "naviguer",
+    "open": "ouvrir",
+    "openNewTab": "nouvel onglet",
+    "otherLanguage": "Switch to English"
+  },
+  "shortcuts": {
+    "title": "Raccourcis clavier",
+    "close": "Fermer",
+    "groups": {
+      "general": "Général",
+      "tabs": "Onglets",
+      "explorer": "Explorateur"
+    },
+    "actions": {
+      "search": "Rechercher ou lancer une commande",
+      "settings": "Paramètres",
+      "shortcuts": "Cette liste",
+      "newTab": "Nouvel onglet",
+      "closeTab": "Fermer l'onglet",
+      "switchTab": "Aller aux onglets 1 à 9",
+      "expand": "Déployer le nœud sélectionné",
+      "fit": "Ajuster le graphe à l'écran",
+      "layout": "Relancer la disposition",
+      "zoom": "Zoomer et dézoomer",
+      "remove": "Retirer le nœud sélectionné",
+      "deselect": "Effacer la sélection"
+    }
+  },
+  "settings": {
+    "title": "Paramètres",
+    "close": "Fermer les paramètres",
+    "sections": {
+      "profile": {
+        "title": "Profil",
+        "hint": "Votre compte et vos accès."
+      },
+      "appearance": {
+        "title": "Apparence",
+        "hint": "Langue, thème et animations, enregistrés avec votre compte."
+      },
+      "graph": {
+        "title": "Graphe",
+        "hint": "Comment l'explorateur étend et dessine le graphe."
+      },
+      "about": {
+        "title": "À propos",
+        "hint": "L'origine des données et des photos."
+      }
+    },
+    "profile": {
+      "role": "Rôle",
+      "roleHint": "Les rôles sont attribués par un administrateur dans le fournisseur d'identité.",
+      "noRole": "Aucun rôle",
+      "security": "Mot de passe et sécurité",
+      "securityHint": "Le mot de passe, la double authentification et les sessions actives se gèrent dans votre compte Keycloak.",
+      "manage": "Gérer le compte",
+      "signOut": "Se déconnecter",
+      "signOutHint": "Vos onglets et vos préférences restent enregistrés dans ce navigateur pour votre prochaine visite."
+    },
+    "theme": {
+      "title": "Thème",
+      "light": "Clair",
+      "dark": "Sombre",
+      "system": "Système"
+    },
+    "motion": {
+      "title": "Animations",
+      "hint": "Les animations réduites raccourcissent les transitions et arrêtent les effets décoratifs.",
+      "system": "Système",
+      "full": "Complètes",
+      "reduced": "Réduites"
+    },
+    "graph": {
+      "expansion": "Voisins par déploiement",
+      "expansionHint": "Le nombre maximal de voisins qu'un déploiement ajoute au canevas.",
+      "edgeLabels": "Noms des relations sur les arêtes",
+      "edgeLabelsHint": "Écrire le type de relation sur chaque arête, pas seulement sur celle survolée."
+    },
+    "about": {
+      "intro": "BioGraph Studio explore Hetionet v1.0, un graphe de connaissances qui intègre 29 ressources biomédicales publiques en 47 031 entités et 2 250 197 relations.",
+      "project": "Projet Hetionet",
+      "dataTitle": "Sources des données",
+      "dataHint": "Chaque ressource conserve sa propre licence.",
+      "type": "Type",
+      "source": "Source",
+      "licence": "Licence",
+      "imagesTitle": "Photographies",
+      "imagesHint": "Chaque photographie est utilisée sous la licence indiquée."
+    },
+    "language": {
+      "title": "Langue",
+      "hint": "La langue de l'interface, enregistrée avec votre compte."
+    }
+  },
+  "start": {
+    "greeting": {
+      "morning": "Bonjour, {{name}}",
+      "afternoon": "Bonjour, {{name}}",
+      "evening": "Bonsoir, {{name}}"
+    },
+    "lede": "{{nodes}} entités de {{labels}} types et {{relationships}} relations de {{types}} types, intégrées par Hetionet à partir de 29 ressources publiques.",
+    "ledeOffline": "Le graphe est injoignable pour le moment. Vos onglets sont conservés et se rechargent dès son retour.",
+    "try": "Essayer",
+    "search": {
+      "placeholder": "Rechercher des gènes, composés, maladies, voies...",
+      "explore": "Explorer",
+      "failed": "La recherche est indisponible pour le moment.",
+      "searching": "Recherche...",
+      "none": "Aucun résultat pour « {{query}} »."
+    },
+    "continue": "Reprendre là où vous en étiez",
+    "kinds": {
+      "start": "Nouvel onglet",
+      "explore": "Explorateur",
+      "paths": "Recherche de chemins",
+      "entity": "Fiche entité",
+      "assistant": "Assistant",
+      "insights": "Analyses"
+    },
+    "questionsTitle": "Partir d'une question",
+    "questionsHint": "Chacune ouvre une vue déjà configurée. Ctrl + clic l'ouvre dans un nouvel onglet.",
+    "questions": {
+      "metformin": {
+        "title": "Sur quoi agit la metformine ?",
+        "text": "Partir du médicament et déployer ses cibles, les maladies qu'il traite et ses effets indésirables."
+      },
+      "repurposing": {
+        "title": "La metformine pourrait-elle traiter le cancer du sein ?",
+        "text": "Trouver les chemins courts qui relient le médicament à la maladie par des gènes et des médicaments proches."
+      },
+      "brca1": {
+        "title": "Quels gènes interagissent avec BRCA1 ?",
+        "text": "Explorer le gène et ses gènes voisins : interactions, régulation et covariation."
+      },
+      "alzheimer": {
+        "title": "Où se localise la maladie d'Alzheimer ?",
+        "text": "Explorer la maladie vers les structures anatomiques qu'elle touche."
+      }
+    },
+    "typesTitle": "Parcourir par type",
+    "typesHint": "Onze types d'entités, chacun issu de sa propre ressource de référence.",
+    "credits": "Données issues de Hetionet v1.0 et de ses sources. Les crédits photo figurent dans Paramètres, À propos."
+  },
+  "sheet": {
+    "source": "Source",
+    "colour": "Dans le graphe",
+    "central": "Les plus centrales",
+    "centralHint": "Classées par PageRank sur l'ensemble du graphe. Choisissez-en une pour l'explorer.",
+    "connections": "Relations",
+    "exploreTop": "Explorer {{name}}"
+  },
+  "types": {
+    "Gene": {
+      "title": "Gène",
+      "plural": "Gènes",
+      "noun": "gènes",
+      "description": "Gènes humains codant des protéines. Ils sont reliés aux maladies auxquelles ils sont associés, aux composés qui s'y lient ou les régulent, aux voies auxquelles ils participent et à leurs termes de la Gene Ontology."
+    },
+    "Compound": {
+      "title": "Composé",
+      "plural": "Composés",
+      "noun": "composés",
+      "description": "Médicaments à petite molécule approuvés, reliés aux gènes qu'ils lient ou régulent, aux maladies qu'ils traitent ou soulagent, aux effets indésirables qu'ils provoquent et aux composés qui leur ressemblent."
+    },
+    "Disease": {
+      "title": "Maladie",
+      "plural": "Maladies",
+      "noun": "maladies",
+      "description": "Maladies complexes, reliées à leurs gènes associés, à l'anatomie où elles se localisent, aux symptômes qu'elles présentent et aux médicaments qui les traitent."
+    },
+    "Anatomy": {
+      "title": "Anatomie",
+      "plural": "Anatomie",
+      "noun": "structures anatomiques",
+      "description": "Structures anatomiques, reliées aux gènes qu'elles expriment ou régulent et aux maladies qui s'y localisent."
+    },
+    "SideEffect": {
+      "title": "Effet indésirable",
+      "plural": "Effets indésirables",
+      "noun": "effets indésirables",
+      "description": "Réactions indésirables inscrites sur les notices des médicaments, reliées aux composés qui les provoquent."
+    },
+    "Symptom": {
+      "title": "Symptôme",
+      "plural": "Symptômes",
+      "noun": "symptômes",
+      "description": "Signes et symptômes, reliés aux maladies qui les présentent."
+    },
+    "BiologicalProcess": {
+      "title": "Processus biologique",
+      "plural": "Processus biologiques",
+      "noun": "processus biologiques",
+      "description": "Processus de la Gene Ontology, comme la division cellulaire ou la réponse immunitaire, reliés aux gènes qui y participent."
+    },
+    "CellularComponent": {
+      "title": "Composant cellulaire",
+      "plural": "Composants cellulaires",
+      "noun": "composants cellulaires",
+      "description": "Composants cellulaires de la Gene Ontology : les endroits de la cellule où agissent les produits des gènes."
+    },
+    "MolecularFunction": {
+      "title": "Fonction moléculaire",
+      "plural": "Fonctions moléculaires",
+      "noun": "fonctions moléculaires",
+      "description": "Fonctions moléculaires de la Gene Ontology : les activités des produits des gènes, comme la liaison ou la catalyse."
+    },
+    "Pathway": {
+      "title": "Voie moléculaire",
+      "plural": "Voies moléculaires",
+      "noun": "voies moléculaires",
+      "description": "Voies moléculaires, reliées aux gènes qui y participent."
+    },
+    "PharmacologicClass": {
+      "title": "Classe pharmacologique",
+      "plural": "Classes pharmacologiques",
+      "noun": "classes pharmacologiques",
+      "description": "Classes de médicaments qui regroupent les composés par mécanisme d'action, effet physiologique ou structure chimique."
+    }
+  },
+  "families": {
+    "gene": "Gène",
+    "compound": "Composé",
+    "disease": "Maladie",
+    "anatomy": "Anatomie",
+    "phenotype": "Effet indésirable et symptôme",
+    "geneOntology": "Gene Ontology",
+    "pathway": "Voie moléculaire",
+    "pharmacologicClass": "Classe pharmacologique"
+  },
+  "graph": {
+    "legend": "Légende",
+    "directed": "relation orientée",
+    "symmetric": "relation symétrique"
+  },
+  "explorer": {
+    "canvas": "Canevas du graphe. Double-cliquez sur un nœud pour le déployer, clic droit pour plus d'actions.",
+    "pathsFrom": "Trouver des chemins depuis cette entité",
+    "restart": "Repartir de cette entité",
+    "unavailable": "Cette entité n'a pas pu être chargée",
+    "legend": {
+      "title": "Types",
+      "show": "Afficher ce type",
+      "hide": "Masquer ce type"
+    },
+    "toolbar": "Outils du canevas",
+    "zoomOut": "Dézoomer",
+    "zoomReset": "Réinitialiser le zoom",
+    "zoomIn": "Zoomer",
+    "fit": "Ajuster à l'écran",
+    "layout": {
+      "label": "Disposition",
+      "organic": "Organique",
+      "organicHint": "Les nœuds liés se rapprochent",
+      "radial": "Radiale",
+      "radialHint": "Des anneaux selon la distance à l'entité de départ",
+      "grouped": "Groupée",
+      "groupedHint": "Les nœuds triés par type"
+    },
+    "perExpansion": "Par déploiement",
+    "expandWith": "Déployer avec",
+    "anyLabel": "Tous les types",
+    "loading": "Chargement des voisins",
+    "hint": "Double-cliquez sur un nœud pour le déployer · clic droit pour plus",
+    "menu": {
+      "expand": "Déployer",
+      "expandBy": "Déployer avec un type",
+      "paths": "Trouver des chemins depuis ici",
+      "explore": "Explorer depuis ici",
+      "details": "Ouvrir la fiche",
+      "remove": "Retirer du canevas"
+    },
+    "fullNotice": "Le canevas contient au plus {{max}} nœuds. Retirez-en pour déployer davantage.",
+    "allLoaded": "Tous les voisins de ce filtre sont déjà affichés.",
+    "nothingNew": "Les voisins trouvés sont déjà sur le canevas.",
+    "loadFailed": "Le graphe n'a pas pu être chargé pour le moment."
+  },
+  "inspector": {
+    "label": "Entité sélectionnée",
+    "close": "Fermer",
+    "copy": "Copier l'identifiant",
+    "copied": "Copié",
+    "relationships": "Relations",
+    "inView": "Sur le canevas",
+    "pagerank": "PageRank",
+    "expand": "Déployer",
+    "paths": "Chemins",
+    "explore": "Explorer depuis ici",
+    "details": "Ouvrir la fiche",
+    "remove": "Retirer du canevas",
+    "connections": "Connexions",
+    "connectionsHint": "Choisissez-en une pour ajouter ces voisins.",
+    "unavailable": "La fiche n'a pas pu être chargée.",
+    "properties": "Propriétés"
+  },
+  "entity": {
+    "loading": "Chargement de l'entité",
+    "unavailable": "Cette entité n'a pas pu être chargée.",
+    "backToStart": "Retour à l'accueil",
+    "relationshipCount": "{{count}} relations",
+    "findPaths": "Trouver des chemins",
+    "explore": "Explorer le graphe",
+    "connections": "Relations",
+    "connectionsHint": "Par type, sens et sorte de voisin. Choisissez-en une pour lister ces voisins.",
+    "noRelationship": "Cette entité n'a aucune relation.",
+    "properties": "Propriétés",
+    "noProperty": "Aucune autre propriété.",
+    "neighbours": "Voisins",
+    "neighboursUnavailable": "Les voisins n'ont pas pu être chargés.",
+    "loadingNeighbours": "Chargement des voisins",
+    "noMatch": "Aucun voisin ne correspond à ces filtres.",
+    "range": "{{from}} à {{to}} sur {{total}}",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "directions": {
+      "both": "Les deux",
+      "out": "Sortantes",
+      "in": "Entrantes"
+    },
+    "filters": {
+      "label": "Filtres",
+      "relationship": "Relation",
+      "anyRelationship": "Toutes les relations",
+      "type": "Sorte de voisin",
+      "anyType": "Toutes les sortes",
+      "direction": "Sens",
+      "clear": "Effacer les filtres"
+    }
+  },
+  "paths": {
+    "title": "Recherche de chemins",
+    "lede": "Comment deux entités sont-elles reliées ? Les plus courtes chaînes de relations entre elles, quel que soit le sens de chaque relation.",
+    "form": "Recherche de chemins",
+    "from": "De",
+    "to": "À",
+    "swap": "Inverser les deux entités",
+    "maxHops": "Chemin le plus long, en sauts",
+    "hopsUpTo": "Jusqu'à {{count}} sauts",
+    "find": "Trouver des chemins",
+    "searching": "Recherche des chemins",
+    "unavailable": "Les chemins ne peuvent pas être recherchés pour le moment.",
+    "timedOut": "La recherche a pris trop de temps. Essayez avec moins de sauts.",
+    "noneOne": "Aucun chemin d'un saut ne relie ces entités.",
+    "none": "Aucun chemin de {{count}} sauts ou moins ne relie ces entités.",
+    "further": "Chercher jusqu'à {{count}} sauts",
+    "hopOne": "1 saut",
+    "hopMany": "{{count}} sauts",
+    "foundOne": "1 plus court chemin de {{hops}}",
+    "foundMany": "{{count}} plus courts chemins de {{hops}}",
+    "firstFound": "les {{count}} premiers trouvés",
+    "canvas": "Graphe des {{count}} chemins, listés à côté",
+    "fit": "Ajuster à l'écran",
+    "hint": "Sélectionnez un chemin ou un nœud pour le mettre en avant.",
+    "selected": "Entité sélectionnée",
+    "onPaths": "sur {{count}} des {{total}} chemins",
+    "openPage": "Ouvrir la fiche",
+    "explore": "Explorer",
+    "list": "Chemins",
+    "examplesTitle": "Exemples",
+    "examples": {
+      "metformin": "Comment la metformine, un antidiabétique, est-elle reliée au cancer du sein ?",
+      "aspirin": "Comment l'aspirine est-elle reliée à la maladie d'Alzheimer ?",
+      "imatinib": "Comment l'imatinib, un médicament contre la leucémie, est-il relié au cancer du sein ?"
+    }
+  },
+  "picker": {
+    "placeholder": "Rechercher par nom",
+    "clear": "Effacer",
+    "failed": "La recherche est indisponible pour le moment",
+    "none": "Aucune entité correspondante"
+  },
+  "assistant": {
+    "title": "Interroger le graphe",
+    "lede": "Des questions en langage courant, avec des réponses tirées de Hetionet et des mêmes données que l'explorateur. Chaque entité citée dans une réponse ouvre sa fiche.",
+    "suggestionsTitle": "Commencer par une question",
+    "suggestions": {
+      "metformin": "Que traite la metformine, et à quels gènes se lie-t-elle ?",
+      "alzheimer": "Comment la metformine pourrait-elle être reliée à la maladie d'Alzheimer ?",
+      "brca1": "Quels gènes interagissent avec BRCA1 ?",
+      "tp53": "À quelles voies TP53 participe-t-il ?"
+    },
+    "placeholder": "Posez une question sur des gènes, composés, maladies...",
+    "question": "Votre question",
+    "send": "Envoyer",
+    "newConversation": "Nouvelle conversation",
+    "disclaimer": "Les réponses proviennent de Hetionet v1.0 (2017) et peuvent être incomplètes. Elles ne constituent pas un avis médical.",
+    "reading": "Lecture de la question",
+    "lookupsOne": "Une consultation du graphe",
+    "lookups": "{{count}} consultations du graphe",
+    "graph": "Les entités de cette réponse et leurs relations. Sélectionnez-en une pour ouvrir sa fiche.",
+    "restoreFailed": "Les questions précédentes de cette conversation n'ont pas pu être chargées.",
+    "limit": "Pas de réponse dans la limite d'étapes. Interrogez sur une entité ou une relation à la fois.",
+    "unavailable": "L'assistant est indisponible pour le moment.",
+    "steps": {
+      "search": "Recherche de « {{query}} »",
+      "searchType": "Recherche de « {{query}} » parmi les {{type}}",
+      "entity": "Fiche de {{name}}",
+      "neighbors": "Voisins de {{name}}",
+      "neighborsType": "{{type}} en lien avec {{name}}",
+      "paths": "Chemins de {{source}} à {{target}}",
+      "rank": "Entités les plus centrales",
+      "rankType": "Classement des {{type}} par centralité",
+      "other": "Consultation du graphe"
+    }
+  },
+  "charts": {
+    "view": "Graphique ou tableau",
+    "chart": "Graphique",
+    "table": "Tableau",
+    "legend": "Légende"
+  },
+  "insights": {
+    "title": "Analyses du graphe",
+    "lede": "Ce que montre la structure de Hetionet : à quel point ses entités sont connectées, quelle part du graphe forme un seul ensemble, quels liens dominent et comment il se divise en communautés. Choisissez un type pour voir sa place.",
+    "scope": "Portée des analyses",
+    "wholeGraph": "Tout le graphe",
+    "loading": "Calcul des analyses",
+    "unavailable": "Les analyses ne peuvent pas être calculées pour le moment.",
+    "entities": "entités",
+    "everyEntity": "Toutes les entités",
+    "relationshipOne": "1 relation",
+    "relationshipMany": "{{count}} relations",
+    "columns": {
+      "relationships": "Relations par entité",
+      "entities": "Entités",
+      "share": "Part",
+      "part": "Partie du graphe",
+      "source": "Source",
+      "type": "Relation",
+      "target": "Cible",
+      "community": "Communauté"
+    },
+    "degree": {
+      "eyebrow": "Connexions",
+      "headline": "La moitié des {{noun}} ont {{median}} ou moins, et le maximum atteint {{max}}.",
+      "note": "Comme dans la plupart des réseaux réels, beaucoup d'entités ont peu de relations et quelques pôles en concentrent des milliers.",
+      "caption": "Entités par nombre de relations",
+      "axis": "Relations par entité, en classes dont la largeur double",
+      "tooltip": "{{range}} : {{count}} ({{share}})",
+      "none": "Aucune relation",
+      "range": "{{min}} à {{max}} relations"
+    },
+    "reach": {
+      "eyebrow": "Connectivité",
+      "headline": "{{share}} des {{noun}} appartiennent à un même réseau connexe.",
+      "note": "Depuis chacune de ces entités, une chaîne de relations mène à toutes les autres. Le reste forme de petits groupes ou n'a aucune relation.",
+      "caption": "Entités selon la partie du graphe à laquelle elles appartiennent",
+      "largest": "Réseau principal",
+      "smaller": "Petits groupes",
+      "isolated": "Aucune relation"
+    },
+    "links": {
+      "eyebrow": "Types de liens",
+      "headline": "Un seul type de lien, {{link}}, représente {{share}} des {{total}} relations.",
+      "headlineScoped": "Un seul type de lien, {{link}}, représente {{share}} des {{total}} relations impliquant des {{noun}}.",
+      "headlineSingle": "Toutes les relations des {{noun}} sont d'un seul type, {{link}} : {{total}} au total.",
+      "note": "Le graphe compte {{count}} types de liens, chacun reliant un type source à un type cible.",
+      "noteScoped": "{{count}} des {{all}} types de liens du graphe concernent des {{noun}}.",
+      "noteSingle": "C'est l'un des {{all}} types de liens du graphe.",
+      "caption": "Relations par type de lien",
+      "tooltip": "{{count}} relations, {{share}} du total"
+    },
+    "groups": {
+      "eyebrow": "Communautés",
+      "headline": "La méthode de Louvain divise le graphe en {{count}} communautés d'entités plus liées entre elles qu'au reste du graphe.",
+      "headlineScoped": "Des {{noun}} figurent dans {{count}} des {{total}} communautés trouvées par la méthode de Louvain.",
+      "note": "Chaque barre montre les types qui composent une communauté, du plus grand au plus petit.",
+      "noteSingletons": "Chaque barre montre les types qui composent une communauté, du plus grand au plus petit. {{count}} autres entités forment chacune une communauté à elles seules.",
+      "caption": "Types dans chaque communauté",
+      "name": "Communauté {{rank}}",
+      "size": "{{count}} entités"
+    }
+  }
+}

@@ -1,12 +1,12 @@
 import { Component, input, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { numberFormat } from '../numbers';
+
 export interface ChartTable {
   columns: { title: string; numeric?: boolean }[];
   rows: (string | number)[][];
 }
-
-const grouped = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
 
 /**
  * A chart with a table view holding the same values, for readers who cannot use the chart
@@ -134,6 +134,8 @@ export class ChartCard {
   protected readonly view = signal<'chart' | 'table'>('chart');
 
   protected format(cell: string | number): string {
-    return typeof cell === 'number' ? grouped.format(cell) : cell;
+    return typeof cell === 'number'
+      ? numberFormat({ maximumFractionDigits: 1 }).format(cell)
+      : cell;
   }
 }

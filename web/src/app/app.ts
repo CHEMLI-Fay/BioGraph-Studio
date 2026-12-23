@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { Component, DOCUMENT, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatTooltip } from '@angular/material/tooltip';
 import { Title } from '@angular/platform-browser';
@@ -9,6 +9,7 @@ import { NgIcon } from '@ng-icons/core';
 import { NAV_ITEMS, NavItem } from './core/navigation';
 import { Preferences } from './core/preferences';
 import { Workspace } from './core/workspace';
+import { setNumberLocale } from './shared/numbers';
 import { AccountMenu } from './shell/account-menu';
 import { Shell } from './shell/shell';
 import { TabStrip } from './shell/tab-strip';
@@ -50,9 +51,11 @@ export class App {
   });
   private readonly now = signal(new Date());
   protected readonly date = computed(() =>
-    new Intl.DateTimeFormat(this.lang(), { weekday: 'short', day: 'numeric', month: 'short' }).format(
-      this.now(),
-    ),
+    new Intl.DateTimeFormat(this.lang(), {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    }).format(this.now()),
   );
   protected readonly time = computed(() =>
     new Intl.DateTimeFormat(this.lang(), { hour: '2-digit', minute: '2-digit' }).format(this.now()),
@@ -64,8 +67,19 @@ export class App {
   });
 
   constructor() {
-    // Applies the saved theme and motion before the first paint of the frame.
-    inject(Preferences);
+    // Injecting the preferences applies the saved theme and motion before the first paint.
+    // The interface then follows the language chosen, once its texts are loaded, so the two
+    // languages are never mixed on screen.
+    const preferences = inject(Preferences);
+    const document = inject(DOCUMENT);
+    effect(() => {
+      const language = preferences.language();
+      this.transloco.load(language).subscribe(() => {
+        setNumberLocale(language);
+        this.transloco.setActiveLang(language);
+        document.documentElement.lang = language;
+      });
+    });
 
     const clock = setInterval(() => this.now.set(new Date()), 15_000);
     inject(DestroyRef).onDestroy(() => clearInterval(clock));

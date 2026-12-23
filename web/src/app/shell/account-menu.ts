@@ -4,7 +4,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
 
-import { Preferences, ThemeChoice } from '../core/preferences';
+import { LANGUAGES, Preferences, ThemeChoice } from '../core/preferences';
 import { Session } from '../core/session';
 
 const THEMES: { value: ThemeChoice; icon: string }[] = [
@@ -36,11 +36,17 @@ const THEMES: { value: ThemeChoice; icon: string }[] = [
             <span class="faint">{{ profile.email ?? profile.username }}</span>
           </div>
           @if (session.role(); as role) {
-            <span class="chip role"><ng-icon name="lucideShieldCheck" size="12" />{{ t('roles.' + role) }}</span>
+            <span class="chip role"
+              ><ng-icon name="lucideShieldCheck" size="12" />{{ t('roles.' + role) }}</span
+            >
           }
         </div>
 
-        <div class="theme-row" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+        <div
+          class="theme-row"
+          (click)="$event.stopPropagation()"
+          (keydown)="$event.stopPropagation()"
+        >
           <span>{{ t('account.theme') }}</span>
           <div class="segmented" role="radiogroup" [attr.aria-label]="t('account.theme')">
             @for (choice of themes; track choice.value) {
@@ -57,16 +63,43 @@ const THEMES: { value: ThemeChoice; icon: string }[] = [
           </div>
         </div>
 
+        <div
+          class="theme-row"
+          (click)="$event.stopPropagation()"
+          (keydown)="$event.stopPropagation()"
+        >
+          <span>{{ t('account.language') }}</span>
+          <div class="segmented" role="radiogroup" [attr.aria-label]="t('account.language')">
+            @for (language of languages; track language) {
+              <button
+                type="button"
+                role="radio"
+                [attr.lang]="language"
+                [attr.aria-checked]="preferences.language() === language"
+                [attr.aria-label]="t('languages.' + language)"
+                (click)="preferences.set('language', language)"
+              >
+                {{ language.toUpperCase() }}
+              </button>
+            }
+          </div>
+        </div>
+
         <mat-divider />
         <button mat-menu-item type="button" (click)="settings.emit()">
-          <span class="menu-row"><ng-icon name="lucideSettings" />{{ t('account.settings') }}<kbd>Ctrl ,</kbd></span>
+          <span class="menu-row"
+            ><ng-icon name="lucideSettings" />{{ t('account.settings') }}<kbd>Ctrl ,</kbd></span
+          >
         </button>
         <button mat-menu-item type="button" (click)="shortcuts.emit()">
-          <span class="menu-row"><ng-icon name="lucideKeyboard" />{{ t('account.shortcuts') }}<kbd>?</kbd></span>
+          <span class="menu-row"
+            ><ng-icon name="lucideKeyboard" />{{ t('account.shortcuts') }}<kbd>?</kbd></span
+          >
         </button>
         <a mat-menu-item [href]="session.accountUrl" target="_blank" rel="noopener">
           <span class="menu-row">
-            <ng-icon name="lucideUser" />{{ t('account.manage') }}<ng-icon name="lucideExternalLink" size="13" class="trail" />
+            <ng-icon name="lucideUser" />{{ t('account.manage')
+            }}<ng-icon name="lucideExternalLink" size="13" class="trail" />
           </span>
         </a>
         <mat-divider />
@@ -167,6 +200,7 @@ export class AccountMenu {
   protected readonly preferences = inject(Preferences);
   protected readonly profile = this.session.profile;
   protected readonly themes = THEMES;
+  protected readonly languages = LANGUAGES;
 
   readonly settings = output();
   readonly shortcuts = output();

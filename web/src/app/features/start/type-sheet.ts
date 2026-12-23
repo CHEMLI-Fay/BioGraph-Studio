@@ -1,5 +1,4 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -11,6 +10,7 @@ import { GraphApi } from '../../core/graph-api';
 import { labelStyle } from '../../core/labels';
 import { EntityRef, MetaedgeCount } from '../../core/models';
 import { Workspace } from '../../core/workspace';
+import { CountPipe } from '../../shared/numbers';
 import { dismiss } from '../../shared/overlay';
 
 export interface TypeSheetData {
@@ -25,7 +25,7 @@ export interface TypeSheetData {
  */
 @Component({
   selector: 'app-type-sheet',
-  imports: [DecimalPipe, NgIcon, TranslocoDirective],
+  imports: [CountPipe, NgIcon, TranslocoDirective],
   templateUrl: './type-sheet.html',
   styleUrl: './type-sheet.scss',
 })

@@ -31,7 +31,7 @@
           <p class="meta">
             <code>{{ item.id }}</code>
             <span aria-hidden="true">·</span>
-            {{ t('entity.relationshipCount', { count: (item.degree | number) }) }}
+            {{ t('entity.relationshipCount', { count: (item.degree | count) }) }}
           </p>
         </div>
         <div class="actions">
@@ -72,7 +72,7 @@
                 <span class="bar" aria-hidden="true">
                   <span [style.width.%]="(100 * row.count) / maxCount()"></span>
                 </span>
-                <span class="count">{{ row.count | number }}</span>
+                <span class="count">{{ row.count | count }}</span>
               </button>
             </li>
           } @empty {
@@ -192,9 +192,9 @@
             <span class="faint">
               {{
                 t('entity.range', {
-                  from: (range().from | number),
-                  to: (range().to | number),
-                  total: (range().total | number),
+                  from: (range().from | count),
+                  to: (range().to | count),
+                  total: (range().total | count),
                 })
               }}
             </span>

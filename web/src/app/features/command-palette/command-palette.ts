@@ -13,7 +13,6 @@ import {
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
 
-import { labelStyle } from '../../core/labels';
 import { KIND_ICONS, NAV_ITEMS } from '../../core/navigation';
 import { Preferences } from '../../core/preferences';
 import { Workspace } from '../../core/workspace';
@@ -53,7 +52,8 @@ export class CommandPalette {
   private readonly preferences = inject(Preferences);
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly mode = inject<PaletteData | null>(DIALOG_DATA, { optional: true })?.mode ?? 'all';
+  protected readonly mode =
+    inject<PaletteData | null>(DIALOG_DATA, { optional: true })?.mode ?? 'all';
   protected readonly query = signal('');
   protected readonly text = computed(() => this.query().trim());
   protected readonly minQuery = MIN_QUERY;
@@ -69,7 +69,7 @@ export class CommandPalette {
       group: 'entities',
       title: hit.name,
       label: hit.label,
-      hint: labelStyle(hit.label).title,
+      hint: t(`types.${hit.label}.title`),
       run: (newTab) =>
         this.workspace.open(`/explore/${hit.label}/${encodeURIComponent(hit.id)}`, { newTab }),
     }));
@@ -93,26 +93,55 @@ export class CommandPalette {
           }));
     const dark = this.preferences.mode() === 'dark';
     const commands: PaletteItem[] = [
-      ...NAV_ITEMS.filter((item) => item.kind !== 'explore').map(
-        (item): PaletteItem => ({
-          group: 'views',
-          title: t(item.title),
-          icon: item.icon,
-          run: () =>
-            item.kind === 'start' ? this.workspace.newTab() : this.workspace.focusKind(item.kind, item.url),
-        }),
-      ),
-      { group: 'actions', title: t('palette.newTab'), icon: 'lucidePlus', hint: 'Alt T', run: () => this.workspace.newTab() },
+      ...NAV_ITEMS.filter((item) => item.kind !== 'explore').map((item): PaletteItem => ({
+        group: 'views',
+        title: t(item.title),
+        icon: item.icon,
+        run: () =>
+          item.kind === 'start'
+            ? this.workspace.newTab()
+            : this.workspace.focusKind(item.kind, item.url),
+      })),
+      {
+        group: 'actions',
+        title: t('palette.newTab'),
+        icon: 'lucidePlus',
+        hint: 'Alt T',
+        run: () => this.workspace.newTab(),
+      },
       {
         group: 'actions',
         title: t(dark ? 'palette.lightTheme' : 'palette.darkTheme'),
         icon: dark ? 'lucideSun' : 'lucideMoon',
         run: () => this.preferences.toggleTheme(),
       },
-      { group: 'actions', title: t('palette.settings'), icon: 'lucideSettings', hint: 'Ctrl ,', run: () => 'settings' },
-      { group: 'actions', title: t('palette.shortcuts'), icon: 'lucideKeyboard', hint: '?', run: () => 'shortcuts' },
+      {
+        group: 'actions',
+        title: t('palette.otherLanguage'),
+        icon: 'lucideLanguages',
+        run: () =>
+          this.preferences.set('language', this.preferences.language() === 'fr' ? 'en' : 'fr'),
+      },
+      {
+        group: 'actions',
+        title: t('palette.settings'),
+        icon: 'lucideSettings',
+        hint: 'Ctrl ,',
+        run: () => 'settings',
+      },
+      {
+        group: 'actions',
+        title: t('palette.shortcuts'),
+        icon: 'lucideKeyboard',
+        hint: '?',
+        run: () => 'shortcuts',
+      },
     ];
-    return [...recent, ...commands.filter((item) => item.title.toLowerCase().includes(needle)), ...entities];
+    return [
+      ...recent,
+      ...commands.filter((item) => item.title.toLowerCase().includes(needle)),
+      ...entities,
+    ];
   });
 
   /** Highlighted row, back on the first one whenever the list changes. */

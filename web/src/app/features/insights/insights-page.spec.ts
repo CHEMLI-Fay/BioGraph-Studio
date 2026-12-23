@@ -169,7 +169,7 @@ describe('InsightsPage', () => {
       Connectivity: '83% of the genes belong to one connected network.',
       'Kinds of links':
         'One kind of link, BINDS (Compound → Gene), makes up 62% of the 13 relationships of genes.',
-      Communities: 'Genes appear in 1 of the 2 communities found by the Louvain method.',
+      Communities: 'The genes appear in 1 of the 2 communities found by the Louvain method.',
     });
     expect(page.textContent).toContain('2 of the 3 kinds of links in the graph involve genes.');
     expect(page.querySelectorAll('app-bar-list li')).toHaveLength(2);

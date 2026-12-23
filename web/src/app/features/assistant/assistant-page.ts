@@ -168,7 +168,10 @@ export class AssistantPage {
       case 'search_entities':
         return {
           text: args['label']
-            ? say('searchType', { type: this.plural(args['label']), query: args['query'] })
+            ? say('searchType', {
+                type: this.typeName(args['label'], 'noun'),
+                query: args['query'],
+              })
             : say('search', { query: args['query'] }),
         };
       case 'get_entity':
@@ -176,7 +179,7 @@ export class AssistantPage {
       case 'get_neighbors': {
         const name = this.nameOf(args['entity']);
         const text = args['neighbor_label']
-          ? say('neighborsType', { type: this.plural(args['neighbor_label'], true), name })
+          ? say('neighborsType', { type: this.typeName(args['neighbor_label'], 'plural'), name })
           : say('neighbors', { name });
         return { text, relationship: args['relationship_type'] as string | undefined };
       }
@@ -189,7 +192,9 @@ export class AssistantPage {
         };
       case 'rank_entities':
         return {
-          text: args['label'] ? say('rankType', { type: this.plural(args['label']) }) : say('rank'),
+          text: args['label']
+            ? say('rankType', { type: this.typeName(args['label'], 'noun') })
+            : say('rank'),
         };
       default:
         return { text: say('other') };
@@ -202,10 +207,9 @@ export class AssistantPage {
     field.style.height = `${field.scrollHeight}px`;
   }
 
-  /** The plural name of a label, in lower case inside a sentence. */
-  private plural(label: unknown, capitalized = false): string {
-    const plural = this.transloco.translate(`types.${label}.plural`);
-    return capitalized ? plural : plural.toLowerCase();
+  /** The name of a type in a step: its noun inside a sentence, its plural title at the start. */
+  private typeName(label: unknown, form: 'noun' | 'plural'): string {
+    return this.transloco.translate(`types.${label}.${form}`);
   }
 
   /** The name of an entity a tool call refers to as Label:id, or its id if none named it. */

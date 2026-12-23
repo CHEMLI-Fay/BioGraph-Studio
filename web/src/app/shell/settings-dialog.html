@@ -20,7 +20,12 @@
         <h2>{{ t('settings.sections.' + section() + '.title') }}</h2>
         <p class="faint">{{ t('settings.sections.' + section() + '.hint') }}</p>
       </div>
-      <button class="icon-btn" type="button" [attr.aria-label]="t('settings.close')" (click)="close()">
+      <button
+        class="icon-btn"
+        type="button"
+        [attr.aria-label]="t('settings.close')"
+        (click)="close()"
+      >
         <ng-icon name="lucideX" />
       </button>
     </header>
@@ -72,6 +77,30 @@
         }
 
         @case ('appearance') {
+          <div class="setting">
+            <div class="setting-text">
+              <span class="setting-title">{{ t('settings.language.title') }}</span>
+              <span class="faint">{{ t('settings.language.hint') }}</span>
+            </div>
+            <div
+              class="segmented"
+              role="radiogroup"
+              [attr.aria-label]="t('settings.language.title')"
+            >
+              @for (language of languages; track language) {
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.lang]="language"
+                  [attr.aria-checked]="preferences.language() === language"
+                  (click)="preferences.set('language', language)"
+                >
+                  {{ t('languages.' + language) }}
+                </button>
+              }
+            </div>
+          </div>
+
           <div class="block">
             <span class="setting-title">{{ t('settings.theme.title') }}</span>
             <div class="themes" role="radiogroup" [attr.aria-label]="t('settings.theme.title')">
@@ -87,13 +116,17 @@
                     <span class="pv" [class.dark]="choice === 'dark'">
                       <span class="pv-bar"></span>
                       <span class="pv-rail"></span>
-                      <span class="pv-panel"><span class="pv-line"></span><span class="pv-line short"></span></span>
+                      <span class="pv-panel"
+                        ><span class="pv-line"></span><span class="pv-line short"></span
+                      ></span>
                     </span>
                     @if (choice === 'system') {
                       <span class="pv dark half">
                         <span class="pv-bar"></span>
                         <span class="pv-rail"></span>
-                        <span class="pv-panel"><span class="pv-line"></span><span class="pv-line short"></span></span>
+                        <span class="pv-panel"
+                          ><span class="pv-line"></span><span class="pv-line short"></span
+                        ></span>
                       </span>
                     }
                   </span>
@@ -134,7 +167,11 @@
               <span class="setting-title">{{ t('settings.graph.expansion') }}</span>
               <span class="faint">{{ t('settings.graph.expansionHint') }}</span>
             </div>
-            <div class="segmented" role="radiogroup" [attr.aria-label]="t('settings.graph.expansion')">
+            <div
+              class="segmented"
+              role="radiogroup"
+              [attr.aria-label]="t('settings.graph.expansion')"
+            >
               @for (size of sizes; track size) {
                 <button
                   type="button"
@@ -150,7 +187,9 @@
 
           <div class="setting">
             <div class="setting-text">
-              <span class="setting-title" id="edge-labels">{{ t('settings.graph.edgeLabels') }}</span>
+              <span class="setting-title" id="edge-labels">{{
+                t('settings.graph.edgeLabels')
+              }}</span>
               <span class="faint">{{ t('settings.graph.edgeLabelsHint') }}</span>
             </div>
             <button
@@ -188,7 +227,10 @@
               <tbody>
                 @for (row of sources; track row.label) {
                   <tr>
-                    <td><span class="dot" [style.background]="row.style.color"></span>{{ t('types.' + row.label + '.plural') }}</td>
+                    <td>
+                      <span class="dot" [style.background]="row.style.color"></span
+                      >{{ t('types.' + row.label + '.plural') }}
+                    </td>
                     <td>
                       @for (source of row.sources; track source.name) {
                         <div>{{ source.name }}</div>
@@ -218,7 +260,9 @@
                     <a [href]="credit.source" target="_blank" rel="noopener">{{ credit.title }}</a>
                     <span class="faint">
                       {{ credit.author }} ·
-                      <a [href]="credit.licenceUrl" target="_blank" rel="noopener">{{ credit.licence }}</a>
+                      <a [href]="credit.licenceUrl" target="_blank" rel="noopener">{{
+                        credit.licence
+                      }}</a>
                       · {{ credit.usage }}
                     </span>
                   </div>

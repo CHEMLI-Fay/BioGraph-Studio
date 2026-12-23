@@ -16,10 +16,22 @@
         <h1>{{ start.name }}</h1>
       </div>
       <div class="focus-actions">
-        <button class="icon-btn" type="button" [matTooltip]="t('explorer.pathsFrom')" [attr.aria-label]="t('explorer.pathsFrom')" (click)="findPathsFromRoot()">
+        <button
+          class="icon-btn"
+          type="button"
+          [matTooltip]="t('explorer.pathsFrom')"
+          [attr.aria-label]="t('explorer.pathsFrom')"
+          (click)="findPathsFromRoot()"
+        >
           <ng-icon name="lucideRoute" />
         </button>
-        <button class="icon-btn" type="button" [matTooltip]="t('explorer.restart')" [attr.aria-label]="t('explorer.restart')" (click)="restart()">
+        <button
+          class="icon-btn"
+          type="button"
+          [matTooltip]="t('explorer.restart')"
+          [attr.aria-label]="t('explorer.restart')"
+          (click)="restart()"
+        >
           <ng-icon name="lucideRotateCcw" />
         </button>
       </div>
@@ -68,7 +80,7 @@
       <header class="widget-head" cdkDragHandle>
         <ng-icon name="lucideGripVertical" size="14" class="grip" />
         <h2>{{ t('explorer.legend.title') }}</h2>
-        <span class="faint">{{ counts().nodes | number }} · {{ counts().edges | number }}</span>
+        <span class="faint">{{ counts().nodes | count }} · {{ counts().edges | count }}</span>
       </header>
       <ul>
         @for (entry of legend(); track entry.label) {
@@ -77,14 +89,20 @@
               type="button"
               [class.off]="hidden().has(entry.label)"
               [attr.aria-pressed]="!hidden().has(entry.label)"
-              [matTooltip]="hidden().has(entry.label) ? t('explorer.legend.show') : t('explorer.legend.hide')"
+              [matTooltip]="
+                hidden().has(entry.label) ? t('explorer.legend.show') : t('explorer.legend.hide')
+              "
               matTooltipPosition="right"
               (click)="toggleLabel(entry.label)"
             >
               <span class="swatch" [style.background]="labelStyles[entry.label].color"></span>
               <span class="legend-name">{{ typeTitle(entry.label) }}</span>
-              <span class="legend-count">{{ entry.count | number }}</span>
-              <ng-icon [name]="hidden().has(entry.label) ? 'lucideEyeOff' : 'lucideEye'" size="13" class="eye" />
+              <span class="legend-count">{{ entry.count | count }}</span>
+              <ng-icon
+                [name]="hidden().has(entry.label) ? 'lucideEyeOff' : 'lucideEye'"
+                size="13"
+                class="eye"
+              />
             </button>
           </li>
         }
@@ -93,20 +111,43 @@
   }
 
   <div class="toolbar panel" role="toolbar" [attr.aria-label]="t('explorer.toolbar')">
-    <button class="icon-btn" type="button" [matTooltip]="t('explorer.zoomOut')" [attr.aria-label]="t('explorer.zoomOut')" (click)="zoomBy(0.8)">
+    <button
+      class="icon-btn"
+      type="button"
+      [matTooltip]="t('explorer.zoomOut')"
+      [attr.aria-label]="t('explorer.zoomOut')"
+      (click)="zoomBy(0.8)"
+    >
       <ng-icon name="lucideMinus" />
     </button>
     <button class="zoom" type="button" [matTooltip]="t('explorer.zoomReset')" (click)="resetZoom()">
       {{ zoomPercent() }}%
     </button>
-    <button class="icon-btn" type="button" [matTooltip]="t('explorer.zoomIn')" [attr.aria-label]="t('explorer.zoomIn')" (click)="zoomBy(1.25)">
+    <button
+      class="icon-btn"
+      type="button"
+      [matTooltip]="t('explorer.zoomIn')"
+      [attr.aria-label]="t('explorer.zoomIn')"
+      (click)="zoomBy(1.25)"
+    >
       <ng-icon name="lucidePlus" />
     </button>
     <span class="divider"></span>
-    <button class="icon-btn" type="button" [matTooltip]="t('explorer.fit')" [attr.aria-label]="t('explorer.fit')" (click)="fit()">
+    <button
+      class="icon-btn"
+      type="button"
+      [matTooltip]="t('explorer.fit')"
+      [attr.aria-label]="t('explorer.fit')"
+      (click)="fit()"
+    >
       <ng-icon name="lucideScan" />
     </button>
-    <button class="btn ghost sm" type="button" [matMenuTriggerFor]="layoutMenu" [attr.aria-label]="t('explorer.layout.label')">
+    <button
+      class="btn ghost sm"
+      type="button"
+      [matMenuTriggerFor]="layoutMenu"
+      [attr.aria-label]="t('explorer.layout.label')"
+    >
       <ng-icon name="lucideNetwork" />{{ t('explorer.layout.' + layoutName()) }}
       <ng-icon name="lucideChevronDown" size="12" />
     </button>
@@ -114,7 +155,12 @@
     <span class="toolbar-label faint">{{ t('explorer.perExpansion') }}</span>
     <div class="segmented" role="radiogroup" [attr.aria-label]="t('explorer.perExpansion')">
       @for (size of sizes; track size) {
-        <button type="button" role="radio" [attr.aria-checked]="expansion() === size" (click)="setExpansion(size)">
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="expansion() === size"
+          (click)="setExpansion(size)"
+        >
           {{ size }}
         </button>
       }
@@ -139,8 +185,10 @@
     } @else if (error(); as message) {
       @if (root()) {
         <span class="chip status-chip warning" animate.enter="pop-in">
-          {{ message }}
-          <button class="link-btn" type="button" (click)="retry()">{{ t('common.dismiss') }}</button>
+          {{ t(message) }}
+          <button class="link-btn" type="button" (click)="retry()">
+            {{ t('common.dismiss') }}
+          </button>
         </span>
       }
     } @else if (notice(); as message) {
@@ -165,10 +213,14 @@
         <div class="menu-title">{{ node.name }}</div>
       </div>
       <button mat-menu-item (click)="expand(node.id)" [disabled]="loading()">
-        <span class="menu-row"><ng-icon name="lucideCirclePlus" />{{ t('explorer.menu.expand') }}<kbd>E</kbd></span>
+        <span class="menu-row"
+          ><ng-icon name="lucideCirclePlus" />{{ t('explorer.menu.expand') }}<kbd>E</kbd></span
+        >
       </button>
       <button mat-menu-item [matMenuTriggerFor]="expandBy">
-        <span class="menu-row"><ng-icon name="lucideLayers" />{{ t('explorer.menu.expandBy') }}</span>
+        <span class="menu-row"
+          ><ng-icon name="lucideLayers" />{{ t('explorer.menu.expandBy') }}</span
+        >
       </button>
       <mat-divider />
       <button mat-menu-item (click)="findPaths(node)">
@@ -176,16 +228,22 @@
       </button>
       @if (node.id !== rootId()) {
         <button mat-menu-item (click)="exploreFrom(node)">
-          <span class="menu-row"><ng-icon name="lucideFocus" />{{ t('explorer.menu.explore') }}</span>
+          <span class="menu-row"
+            ><ng-icon name="lucideFocus" />{{ t('explorer.menu.explore') }}</span
+          >
         </button>
       }
       <button mat-menu-item (click)="openDetails(node)">
-        <span class="menu-row"><ng-icon name="lucideArrowUpRight" />{{ t('explorer.menu.details') }}</span>
+        <span class="menu-row"
+          ><ng-icon name="lucideArrowUpRight" />{{ t('explorer.menu.details') }}</span
+        >
       </button>
       @if (node.id !== rootId()) {
         <mat-divider />
         <button mat-menu-item (click)="removeNode(node.id)">
-          <span class="menu-row"><ng-icon name="lucideTrash2" />{{ t('explorer.menu.remove') }}<kbd>Del</kbd></span>
+          <span class="menu-row"
+            ><ng-icon name="lucideTrash2" />{{ t('explorer.menu.remove') }}<kbd>Del</kbd></span
+          >
         </button>
       }
     }
@@ -194,7 +252,10 @@
   <mat-menu #expandBy="matMenu" class="app-menu">
     @for (label of labels; track label) {
       <button mat-menu-item (click)="expandSelected({ label })">
-        <span class="menu-row"><span class="swatch" [style.background]="labelStyles[label].color"></span>{{ typeTitle(label) }}</span>
+        <span class="menu-row"
+          ><span class="swatch" [style.background]="labelStyles[label].color"></span
+          >{{ typeTitle(label) }}</span
+        >
       </button>
     }
   </mat-menu>
@@ -203,7 +264,11 @@
     @for (name of layouts; track name) {
       <button mat-menu-item (click)="setLayout(name)">
         <span class="menu-row">
-          <span class="check">@if (name === layoutName()) {<ng-icon name="lucideCheck" />}</span>
+          <span class="check">
+            @if (name === layoutName()) {
+              <ng-icon name="lucideCheck" />
+            }
+          </span>
           <span class="menu-text">
             {{ t('explorer.layout.' + name) }}
             <small class="faint">{{ t('explorer.layout.' + name + 'Hint') }}</small>
@@ -214,15 +279,28 @@
   </mat-menu>
 
   <mat-menu #filterMenu="matMenu" class="app-menu">
-    <div class="menu-heading"><span class="eyebrow">{{ t('explorer.expandWith') }}</span></div>
+    <div class="menu-heading">
+      <span class="eyebrow">{{ t('explorer.expandWith') }}</span>
+    </div>
     <button mat-menu-item (click)="expandLabel.set('')">
-      <span class="menu-row"><span class="check">@if (!expandLabel()) {<ng-icon name="lucideCheck" />}</span>{{ t('explorer.anyLabel') }}</span>
+      <span class="menu-row"
+        ><span class="check">
+          @if (!expandLabel()) {
+            <ng-icon name="lucideCheck" />
+          }</span
+        >{{ t('explorer.anyLabel') }}</span
+      >
     </button>
     @for (label of labels; track label) {
       <button mat-menu-item (click)="expandLabel.set(label)">
         <span class="menu-row">
-          <span class="check">@if (label === expandLabel()) {<ng-icon name="lucideCheck" />}</span>
-          <span class="swatch" [style.background]="labelStyles[label].color"></span>{{ typeTitle(label) }}
+          <span class="check">
+            @if (label === expandLabel()) {
+              <ng-icon name="lucideCheck" />
+            }
+          </span>
+          <span class="swatch" [style.background]="labelStyles[label].color"></span
+          >{{ typeTitle(label) }}
         </span>
       </button>
     }

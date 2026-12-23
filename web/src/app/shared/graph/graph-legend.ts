@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 import { LABEL_STYLES } from '../../core/labels';
 import { ShapeIcon } from './shape-icon';
@@ -6,18 +7,18 @@ import { ShapeIcon } from './shape-icon';
 /** Shapes and colours of the labels present in a graph view, and what the arrows mean. */
 @Component({
   selector: 'app-graph-legend',
-  imports: [ShapeIcon],
+  imports: [ShapeIcon, TranslocoPipe],
   template: `
-    <h3>Legend</h3>
+    <h3>{{ 'graph.legend' | transloco }}</h3>
     <ul>
-      @for (style of styles(); track style.title) {
+      @for (entry of styles(); track entry.label) {
         <li>
-          <app-shape-icon [shape]="style.shape" [color]="style.color" />
-          {{ style.title }}
+          <app-shape-icon [shape]="entry.style.shape" [color]="entry.style.color" />
+          {{ 'types.' + entry.label + '.title' | transloco }}
         </li>
       }
-      <li><span class="arrow" aria-hidden="true">→</span> directed relationship</li>
-      <li><span class="arrow" aria-hidden="true">—</span> symmetric relationship</li>
+      <li><span class="arrow" aria-hidden="true">→</span> {{ 'graph.directed' | transloco }}</li>
+      <li><span class="arrow" aria-hidden="true">—</span> {{ 'graph.symmetric' | transloco }}</li>
     </ul>
   `,
   styles: `
@@ -30,7 +31,7 @@ import { ShapeIcon } from './shape-icon';
       margin: 0;
       padding: 0;
       list-style: none;
-      font: var(--mat-sys-body-small);
+      font-size: 12.5px;
     }
     li {
       display: flex;
@@ -40,7 +41,7 @@ import { ShapeIcon } from './shape-icon';
     .arrow {
       width: 14px;
       text-align: center;
-      color: var(--mat-sys-on-surface-variant);
+      color: var(--text-2);
     }
   `,
 })
@@ -52,6 +53,6 @@ export class GraphLegend {
     const present = new Set(this.labels());
     return Object.entries(LABEL_STYLES)
       .filter(([label]) => present.has(label))
-      .map(([, style]) => style);
+      .map(([label, style]) => ({ label, style }));
   });
 }

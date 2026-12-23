@@ -1,5 +1,4 @@
 import { CdkDrag, CdkDragEnd, CdkDragHandle } from '@angular/cdk/drag-drop';
-import { DecimalPipe } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -22,7 +21,6 @@ import { NgIcon } from '@ng-icons/core';
 import cytoscape, { Core, EventObject, Layouts, LayoutOptions, NodeSingular } from 'cytoscape';
 import { Observable, Subscription, forkJoin } from 'rxjs';
 
-import { describeError } from '../../core/errors';
 import { GraphApi } from '../../core/graph-api';
 import { LABELS, LABEL_STYLES } from '../../core/labels';
 import { EntityRef, NeighborQuery } from '../../core/models';
@@ -40,6 +38,7 @@ import {
   toNode,
 } from '../../shared/graph/graph-elements';
 import { canvasColors, graphStylesheet } from '../../shared/graph/graph-style';
+import { CountPipe } from '../../shared/numbers';
 import { ExpandFilter, Inspector } from './inspector';
 
 /** Beyond this, layout and rendering slow down noticeably in the browser. */
@@ -81,7 +80,7 @@ interface ExplorerState {
   imports: [
     CdkDrag,
     CdkDragHandle,
-    DecimalPipe,
+    CountPipe,
     EntityAvatar,
     Inspector,
     MatDividerModule,
@@ -454,7 +453,7 @@ export class ExplorerPage {
         this.loading.set(false);
       },
       error: (error: unknown) => {
-        this.error.set(describeError(error));
+        this.error.set('explorer.loadFailed');
         this.loading.set(false);
       },
     });
