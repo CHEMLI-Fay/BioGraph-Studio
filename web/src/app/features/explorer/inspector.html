@@ -1,0 +1,127 @@
+<aside class="inspector" *transloco="let t; prefix: 'inspector'" [attr.aria-label]="t('label')">
+  <figure class="cover">
+    <img [src]="style().image" [style.object-position]="style().focus" alt="" />
+    <figcaption>
+      <span class="type"><span class="dot" [style.background]="style().color"></span>{{ style().title }}</span>
+    </figcaption>
+    <button class="icon-btn close" type="button" [attr.aria-label]="t('close')" (click)="closed.emit()">
+      <ng-icon name="lucideX" />
+    </button>
+  </figure>
+
+  <div class="body">
+    <header class="identity">
+      <h2>{{ node().name }}</h2>
+      <button class="id" type="button" [matTooltip]="copied() ? t('copied') : t('copy')" (click)="copyId()">
+        <code>{{ node().entityId }}</code>
+        <ng-icon [name]="copied() ? 'lucideCheck' : 'lucideCopy'" size="12" />
+      </button>
+    </header>
+
+    <dl class="stats">
+      <div>
+        <dt>{{ t('relationships') }}</dt>
+        <dd>
+          @if (entity.value(); as details) {
+            {{ details.degree | number }}
+          } @else {
+            <span class="skeleton stat-skeleton"></span>
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>{{ t('inView') }}</dt>
+        <dd>{{ inView() | number }}</dd>
+      </div>
+      <div>
+        <dt>{{ t('pagerank') }}</dt>
+        <dd>
+          @if (pagerank(); as score) {
+            {{ score | number: '1.1-1' }}
+          } @else if (entity.isLoading()) {
+            <span class="skeleton stat-skeleton"></span>
+          } @else {
+            -
+          }
+        </dd>
+      </div>
+    </dl>
+
+    <div class="actions">
+      <button class="btn primary sm" type="button" [disabled]="locked()" (click)="expand.emit({})">
+        <ng-icon name="lucideCirclePlus" />{{ t('expand') }}
+      </button>
+      <button class="btn sm" type="button" (click)="paths.emit()">
+        <ng-icon name="lucideRoute" />{{ t('paths') }}
+      </button>
+      @if (!isRoot()) {
+        <button class="icon-btn sm" type="button" [matTooltip]="t('explore')" [attr.aria-label]="t('explore')" (click)="explore.emit()">
+          <ng-icon name="lucideFocus" />
+        </button>
+      }
+      <button class="icon-btn sm" type="button" [matTooltip]="t('details')" [attr.aria-label]="t('details')" (click)="details.emit()">
+        <ng-icon name="lucideArrowUpRight" />
+      </button>
+      @if (!isRoot()) {
+        <button class="icon-btn sm" type="button" [matTooltip]="t('remove')" [attr.aria-label]="t('remove')" (click)="remove.emit()">
+          <ng-icon name="lucideTrash2" />
+        </button>
+      }
+    </div>
+
+    <section>
+      <h3>{{ t('connections') }}</h3>
+      <p class="hint faint">{{ t('connectionsHint') }}</p>
+      @if (entity.error()) {
+        <p class="error">{{ t('unavailable') }}</p>
+      } @else if (entity.isLoading()) {
+        @for (row of [1, 2, 3, 4]; track row) {
+          <span class="skeleton row-skeleton"></span>
+        }
+      } @else {
+        <ul class="relations">
+          @for (relation of relations(); track relation.type + relation.direction + relation.neighbor_label) {
+            <li>
+              <button
+                type="button"
+                [disabled]="locked()"
+                [style.--share]="relation.share"
+                [style.--hue]="labelStyle(relation.neighbor_label).color"
+                (click)="expand.emit({ type: relation.type, label: relation.neighbor_label, direction: relation.direction })"
+              >
+                <span class="relation-name">
+                  <span class="relation-type">{{ relation.type }}</span>
+                  <span class="faint">{{ arrows[relation.direction] }}</span>
+                  <span class="dot" [style.background]="labelStyle(relation.neighbor_label).color"></span>
+                  {{ labelStyle(relation.neighbor_label).title }}
+                </span>
+                <span class="relation-count">{{ relation.count | number }}</span>
+                <span class="bar" aria-hidden="true"></span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (facts().length) {
+      <section>
+        <h3>{{ t('properties') }}</h3>
+        <dl class="facts">
+          @for (fact of facts(); track fact.key) {
+            <div>
+              <dt>{{ fact.key }}</dt>
+              <dd>
+                @if (fact.link) {
+                  <a [href]="fact.value" target="_blank" rel="noopener">{{ fact.value }}</a>
+                } @else {
+                  {{ fact.value }}
+                }
+              </dd>
+            </div>
+          }
+        </dl>
+      </section>
+    }
+  </div>
+</aside>

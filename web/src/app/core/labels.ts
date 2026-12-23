@@ -6,6 +6,9 @@
  * family share a hue (the three Gene Ontology aspects, the two phenotype labels), and every
  * label has its own node shape, so colour is never the only cue. Graph nodes also carry
  * their name as a visible label.
+ *
+ * Each label also has a photograph that stands for it in cards, avatars and the explorer;
+ * their authors and licences are listed in core/credits.ts.
  */
 
 export type NodeShape =
@@ -28,6 +31,10 @@ export interface LabelStyle {
   /** The same hue as [light, dark] hex values, for the graph canvas. */
   hex: readonly [string, string];
   shape: NodeShape;
+  /** Photograph standing for the label. */
+  image: string;
+  /** Point of the photograph kept in view when it is cropped (CSS object-position). */
+  focus: string;
 }
 
 const HUE = {
@@ -41,23 +48,43 @@ const HUE = {
   red: ['#ec4647', '#eb6263'],
 } as const;
 
-function style(title: string, hue: keyof typeof HUE, shape: NodeShape): LabelStyle {
+type Hue = keyof typeof HUE;
+
+/** A hue as a CSS colour that follows the theme. */
+function themed(hue: Hue): string {
   const [light, dark] = HUE[hue];
-  return { title, color: `light-dark(${light}, ${dark})`, hex: HUE[hue], shape };
+  return `light-dark(${light}, ${dark})`;
+}
+
+function style(
+  title: string,
+  hue: Hue,
+  shape: NodeShape,
+  image: string,
+  focus = '50% 50%',
+): LabelStyle {
+  return {
+    title,
+    color: themed(hue),
+    hex: HUE[hue],
+    shape,
+    image: `/images/types/${image}.webp`,
+    focus,
+  };
 }
 
 export const LABEL_STYLES: Record<string, LabelStyle> = {
-  Gene: style('Gene', 'blue', 'ellipse'),
-  Compound: style('Compound', 'orange', 'hexagon'),
-  Disease: style('Disease', 'aqua', 'diamond'),
-  Anatomy: style('Anatomy', 'yellow', 'round-rectangle'),
-  SideEffect: style('Side effect', 'magenta', 'triangle'),
-  Symptom: style('Symptom', 'magenta', 'vee'),
-  BiologicalProcess: style('Biological process', 'green', 'pentagon'),
-  CellularComponent: style('Cellular component', 'green', 'barrel'),
-  MolecularFunction: style('Molecular function', 'green', 'rhomboid'),
-  Pathway: style('Pathway', 'violet', 'star'),
-  PharmacologicClass: style('Pharmacologic class', 'red', 'octagon'),
+  Gene: style('Gene', 'blue', 'ellipse', 'gene', '40% 50%'),
+  Compound: style('Compound', 'orange', 'hexagon', 'compound'),
+  Disease: style('Disease', 'aqua', 'diamond', 'disease'),
+  Anatomy: style('Anatomy', 'yellow', 'round-rectangle', 'anatomy', '50% 30%'),
+  SideEffect: style('Side effect', 'magenta', 'triangle', 'side-effect', '30% 60%'),
+  Symptom: style('Symptom', 'magenta', 'vee', 'symptom'),
+  BiologicalProcess: style('Biological process', 'green', 'pentagon', 'biological-process'),
+  CellularComponent: style('Cellular component', 'green', 'barrel', 'cellular-component'),
+  MolecularFunction: style('Molecular function', 'green', 'rhomboid', 'molecular-function'),
+  Pathway: style('Pathway', 'violet', 'star', 'pathway', '45% 40%'),
+  PharmacologicClass: style('Pharmacologic class', 'red', 'octagon', 'pharmacologic-class'),
 };
 
 const UNKNOWN: LabelStyle = {
@@ -65,6 +92,8 @@ const UNKNOWN: LabelStyle = {
   color: '#808080',
   hex: ['#808080', '#808080'],
   shape: 'ellipse',
+  image: '/images/scenes/cells.webp',
+  focus: '50% 50%',
 };
 
 export function labelStyle(label: string): LabelStyle {
@@ -72,3 +101,29 @@ export function labelStyle(label: string): LabelStyle {
 }
 
 export const LABELS = Object.keys(LABEL_STYLES).sort();
+
+/** Labels sharing a hue, for charts where shape cannot tell them apart. */
+export interface LabelFamily {
+  title: string;
+  labels: readonly string[];
+  color: string;
+}
+
+/**
+ * One family per hue, in the order the palette was validated in. Stacked marks keep this
+ * order and separate their parts with a gap of the surface colour.
+ */
+export const LABEL_FAMILIES: LabelFamily[] = [
+  { title: 'Gene', labels: ['Gene'], color: themed('blue') },
+  { title: 'Compound', labels: ['Compound'], color: themed('orange') },
+  { title: 'Disease', labels: ['Disease'], color: themed('aqua') },
+  { title: 'Anatomy', labels: ['Anatomy'], color: themed('yellow') },
+  { title: 'Side effect and symptom', labels: ['SideEffect', 'Symptom'], color: themed('magenta') },
+  {
+    title: 'Gene Ontology',
+    labels: ['BiologicalProcess', 'CellularComponent', 'MolecularFunction'],
+    color: themed('green'),
+  },
+  { title: 'Pathway', labels: ['Pathway'], color: themed('violet') },
+  { title: 'Pharmacologic class', labels: ['PharmacologicClass'], color: themed('red') },
+];

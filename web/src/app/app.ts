@@ -1,104 +1,137 @@
-import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, computed, inject, signal } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatSidenavModule } from '@angular/material/sidenav';
-import { MatToolbarModule } from '@angular/material/toolbar';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import Keycloak from 'keycloak-js';
-import { map } from 'rxjs';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatTooltip } from '@angular/material/tooltip';
+import { Title } from '@angular/platform-browser';
+import { RouterOutlet } from '@angular/router';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { NgIcon } from '@ng-icons/core';
 
-import { GraphApi } from './core/graph-api';
-import { NAV_ITEMS } from './core/navigation';
-import { Theme } from './core/theme';
-import { CommandPalette } from './features/command-palette/command-palette';
+import { NAV_ITEMS, NavItem } from './core/navigation';
+import { Preferences } from './core/preferences';
+import { Workspace } from './core/workspace';
+import { AccountMenu } from './shell/account-menu';
+import { Shell } from './shell/shell';
+import { TabStrip } from './shell/tab-strip';
 
-const COLLAPSED_KEY = 'biograph.nav.collapsed';
+const APP_NAME = 'BioGraph Studio';
 
+/** Keys typed into a field belong to the field, not to the application shortcuts. */
+function isTyping(target: EventTarget | null): boolean {
+  const element = target as HTMLElement | null;
+  return !!element?.closest?.('input, textarea, select, [contenteditable="true"]');
+}
+
+/**
+ * The application frame: a title bar with the tabs, the search and the account, a side
+ * rail with the main views, and the workspace showing the active tab.
+ */
 @Component({
   selector: 'app-root',
-  imports: [
-    MatButtonModule,
-    MatDividerModule,
-    MatIconModule,
-    MatListModule,
-    MatMenuModule,
-    MatSidenavModule,
-    MatToolbarModule,
-    MatTooltipModule,
-    RouterLink,
-    RouterLinkActive,
-    RouterOutlet,
-  ],
+  imports: [AccountMenu, MatTooltip, NgIcon, RouterOutlet, TabStrip, TranslocoDirective],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   host: { '(document:keydown)': 'onKeydown($event)' },
 })
 export class App {
-  private readonly keycloak = inject(Keycloak);
-  private readonly api = inject(GraphApi);
-  private readonly dialog = inject(MatDialog);
-  protected readonly theme = inject(Theme);
+  protected readonly workspace = inject(Workspace);
+  protected readonly shell = inject(Shell);
+  private readonly transloco = inject(TranslocoService);
 
   protected readonly nav = NAV_ITEMS;
 
-  /** Identity as the API sees it: the roles shown are the ones it enforces. */
-  protected readonly user = rxResource({ stream: () => this.api.me() });
+  /** The rail highlights the view of the active tab; an entity page belongs to exploring. */
+  protected readonly activeKind = computed(() => {
+    const kind = this.workspace.active()?.kind;
+    return kind === 'entity' ? 'explore' : kind;
+  });
 
-  /** On narrow screens the navigation is a drawer over the page instead of a rail beside it. */
-  protected readonly narrow = toSignal(
-    inject(BreakpointObserver)
-      .observe('(max-width: 959px)')
-      .pipe(map((state) => state.matches)),
-    { initialValue: false },
+  private readonly lang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
+  });
+  private readonly now = signal(new Date());
+  protected readonly date = computed(() =>
+    new Intl.DateTimeFormat(this.lang(), { weekday: 'short', day: 'numeric', month: 'short' }).format(
+      this.now(),
+    ),
   );
-  protected readonly drawerOpen = signal(false);
-  protected readonly collapsed = signal(localStorage.getItem(COLLAPSED_KEY) === 'true');
-  protected readonly iconsOnly = computed(() => this.collapsed() && !this.narrow());
+  protected readonly time = computed(() =>
+    new Intl.DateTimeFormat(this.lang(), { hour: '2-digit', minute: '2-digit' }).format(this.now()),
+  );
+  protected readonly isoNow = computed(() => this.now().toISOString());
 
-  protected toggleNav(): void {
-    if (this.narrow()) {
-      this.drawerOpen.update((open) => !open);
-    } else {
-      this.collapsed.update((collapsed) => !collapsed);
-      localStorage.setItem(COLLAPSED_KEY, String(this.collapsed()));
-    }
-  }
+  private readonly defaultTitles = toSignal(this.transloco.selectTranslateObject('tabs'), {
+    initialValue: {} as Record<string, string>,
+  });
 
-  protected onNavigate(): void {
-    if (this.narrow()) {
-      this.drawerOpen.set(false);
-    }
-  }
+  constructor() {
+    // Applies the saved theme and motion before the first paint of the frame.
+    inject(Preferences);
 
-  protected onKeydown(event: KeyboardEvent): void {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-      event.preventDefault();
-      this.openPalette();
-    }
-  }
+    const clock = setInterval(() => this.now.set(new Date()), 15_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(clock));
 
-  protected openPalette(): void {
-    if (this.dialog.openDialogs.length) {
-      return;
-    }
-    this.dialog.open(CommandPalette, {
-      width: '640px',
-      maxWidth: 'calc(100vw - 32px)',
-      position: { top: '12vh' },
-      ariaLabel: 'Command palette',
-      // The palette focuses its own input on render.
-      autoFocus: false,
+    // The browser tab shows what the active tab shows.
+    const title = inject(Title);
+    effect(() => {
+      const tab = this.workspace.active();
+      const name = tab ? tab.title || this.defaultTitles()[tab.kind] : '';
+      title.setTitle(name ? `${name} - ${APP_NAME}` : APP_NAME);
     });
   }
 
-  protected signOut(): void {
-    void this.keycloak.logout({ redirectUri: window.location.origin });
+  protected go(item: NavItem): void {
+    if (item.kind === 'explore') {
+      // Exploring starts from an entity: the latest explorer tab, or a search for one.
+      const explorer = [...this.workspace.tabs()].reverse().find((tab) => tab.kind === 'explore');
+      if (explorer) {
+        this.workspace.activate(explorer.id);
+      } else {
+        this.shell.openPalette('explore');
+      }
+      return;
+    }
+    if (item.kind === 'start') {
+      this.workspace.newTab();
+      return;
+    }
+    this.workspace.focusKind(item.kind, item.url);
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    const command = event.ctrlKey || event.metaKey;
+    if (command && !event.altKey && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.shell.openPalette();
+    } else if (command && !event.altKey && event.key === ',') {
+      event.preventDefault();
+      this.shell.openSettings();
+    } else if (event.altKey && !command) {
+      this.onAltKey(event);
+    } else if (event.key === '?' && !command && !isTyping(event.target)) {
+      event.preventDefault();
+      this.shell.openShortcuts();
+    }
+  }
+
+  private onAltKey(event: KeyboardEvent): void {
+    const key = event.key.toLowerCase();
+    // Digits are read from the physical key, so Alt+1 works on every keyboard layout.
+    const digit = /^Digit([1-9])$/.exec(event.code)?.[1];
+    if (key === 't') {
+      event.preventDefault();
+      this.workspace.newTab();
+    } else if (key === 'w') {
+      event.preventDefault();
+      const active = this.workspace.activeId();
+      if (active) {
+        this.workspace.close(active);
+      }
+    } else if (digit) {
+      event.preventDefault();
+      const tab = this.workspace.tabs()[Number(digit) - 1];
+      if (tab) {
+        this.workspace.activate(tab.id);
+      }
+    }
   }
 }

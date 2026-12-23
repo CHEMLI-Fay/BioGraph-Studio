@@ -1,109 +1,83 @@
-<mat-toolbar class="topbar">
-  <button
-    mat-icon-button
-    type="button"
-    aria-controls="main-nav"
-    [attr.aria-expanded]="narrow() ? drawerOpen() : !collapsed()"
-    [attr.aria-label]="narrow() ? 'Open navigation' : 'Collapse navigation'"
-    (click)="toggleNav()"
-  >
-    <mat-icon>menu</mat-icon>
-  </button>
-  <a class="brand" routerLink="/">
-    <mat-icon aria-hidden="true">hub</mat-icon>
-    <span>BioGraph Studio</span>
-  </a>
-
-  <button
-    class="search-trigger"
-    type="button"
-    aria-label="Search genes, compounds, diseases"
-    aria-keyshortcuts="Control+K"
-    (click)="openPalette()"
-  >
-    <mat-icon aria-hidden="true">search</mat-icon>
-    <span class="search-text">Search genes, compounds, diseases...</span>
-    <kbd>Ctrl K</kbd>
-  </button>
-
-  <span class="spacer"></span>
-
-  <button
-    mat-icon-button
-    type="button"
-    [attr.aria-label]="theme.mode() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
-    [matTooltip]="theme.mode() === 'dark' ? 'Light theme' : 'Dark theme'"
-    (click)="theme.toggle()"
-  >
-    <mat-icon>{{ theme.mode() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
-  </button>
-
-  @if (user.value(); as me) {
-    <button mat-button [matMenuTriggerFor]="account" aria-label="Account menu">
-      <mat-icon>account_circle</mat-icon>
-      <span class="username">{{ me.username }}</span>
+<div class="frame" *transloco="let t">
+  <header class="titlebar">
+    <button class="brand" type="button" [attr.aria-label]="t('shell.home')" (click)="workspace.newTab()">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <defs>
+          <linearGradient id="logo-gradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#6366f1" />
+            <stop offset="1" stop-color="#06b6d4" />
+          </linearGradient>
+        </defs>
+        <rect width="32" height="32" rx="9" fill="url(#logo-gradient)" />
+        <g stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.9">
+          <line x1="10" y1="11" x2="21" y2="9" />
+          <line x1="10" y1="11" x2="13" y2="22" />
+          <line x1="21" y1="9" x2="22" y2="20" />
+          <line x1="13" y1="22" x2="22" y2="20" />
+        </g>
+        <g fill="#ffffff">
+          <circle cx="10" cy="11" r="3" />
+          <circle cx="21" cy="9" r="2.4" />
+          <circle cx="13" cy="22" r="2.4" />
+          <circle cx="22" cy="20" r="3.2" />
+        </g>
+      </svg>
+      <span class="brand-name">BioGraph <span class="brand-light">Studio</span></span>
     </button>
-    <mat-menu #account="matMenu" xPosition="before">
-      <div class="account" (click)="$event.stopPropagation()">
-        <div class="account-name">{{ me.username }}</div>
-        <div class="account-roles">
-          @for (role of me.roles; track role) {
-            <span class="role">{{ role }}</span>
-          } @empty {
-            <span class="muted">No role</span>
-          }
-        </div>
-      </div>
-      <mat-divider />
-      <button mat-menu-item (click)="signOut()">
-        <mat-icon>logout</mat-icon>
-        <span>Sign out</span>
+
+    <app-tab-strip class="tabs" />
+
+    <button class="search-trigger" type="button" aria-keyshortcuts="Control+K" (click)="shell.openPalette()">
+      <ng-icon name="lucideSearch" />
+      <span class="search-text">{{ t('shell.search') }}</span>
+      <kbd>Ctrl K</kbd>
+    </button>
+
+    <time class="clock" [attr.datetime]="isoNow()">
+      <span class="clock-date">{{ date() }}</span>
+      <span class="clock-time numeric">{{ time() }}</span>
+    </time>
+
+    <app-account-menu (settings)="shell.openSettings()" (shortcuts)="shell.openShortcuts()" />
+  </header>
+
+  <nav class="rail" [attr.aria-label]="t('shell.navigation')">
+    @for (item of nav; track item.kind) {
+      <button
+        class="rail-item"
+        type="button"
+        [class.active]="activeKind() === item.kind"
+        [attr.aria-current]="activeKind() === item.kind ? 'page' : null"
+        (click)="go(item)"
+      >
+        <span class="rail-icon"><ng-icon [name]="item.icon" size="19" /></span>
+        <span class="rail-label">{{ t(item.title) }}</span>
       </button>
-    </mat-menu>
-  } @else if (user.error()) {
-    <button mat-button (click)="signOut()">
-      <mat-icon>logout</mat-icon>
-      Sign out
+    }
+    <span class="rail-spacer"></span>
+    <button
+      class="rail-item compact"
+      type="button"
+      [attr.aria-label]="t('shell.shortcuts')"
+      [matTooltip]="t('shell.shortcuts') + ' (?)'"
+      matTooltipPosition="right"
+      (click)="shell.openShortcuts()"
+    >
+      <span class="rail-icon"><ng-icon name="lucideKeyboard" size="19" /></span>
     </button>
-  }
-</mat-toolbar>
+    <button
+      class="rail-item compact"
+      type="button"
+      [attr.aria-label]="t('shell.settings')"
+      [matTooltip]="t('shell.settings') + ' (Ctrl+,)'"
+      matTooltipPosition="right"
+      (click)="shell.openSettings()"
+    >
+      <span class="rail-icon"><ng-icon name="lucideSettings" size="19" /></span>
+    </button>
+  </nav>
 
-<mat-sidenav-container class="layout">
-  <mat-sidenav
-    id="main-nav"
-    class="sidenav"
-    [class.icons-only]="iconsOnly()"
-    [mode]="narrow() ? 'over' : 'side'"
-    [opened]="narrow() ? drawerOpen() : true"
-    (closedStart)="drawerOpen.set(false)"
-  >
-    <nav aria-label="Main">
-      <mat-nav-list>
-        @for (item of nav; track item.path) {
-          <a
-            mat-list-item
-            [routerLink]="item.path"
-            routerLinkActive
-            #link="routerLinkActive"
-            ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="{ exact: !!item.exact }"
-            [activated]="link.isActive"
-            [matTooltip]="item.title"
-            [matTooltipDisabled]="!iconsOnly()"
-            matTooltipPosition="right"
-            (click)="onNavigate()"
-          >
-            <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-            <span matListItemTitle>{{ item.title }}</span>
-          </a>
-        }
-      </mat-nav-list>
-    </nav>
-  </mat-sidenav>
-
-  <mat-sidenav-content>
-    <main class="content">
-      <router-outlet />
-    </main>
-  </mat-sidenav-content>
-</mat-sidenav-container>
+  <main class="workspace">
+    <router-outlet />
+  </main>
+</div>

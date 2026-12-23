@@ -33,7 +33,7 @@ def make_token(signing_key) -> Callable[..., str]:
             "iss": ISSUER,
             "aud": AUDIENCE,
             "sub": "4f1c2a9e-user",
-            "preferred_username": "demo-viewer",
+            "preferred_username": "viewer",
             "iat": now,
             "exp": now + 3600,
             "realm_access": {"roles": [*roles, "offline_access"]},

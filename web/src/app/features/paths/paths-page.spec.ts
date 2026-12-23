@@ -3,6 +3,7 @@ import { Router, provideRouter, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 
+import { provideTestSession } from '../../../testing';
 import { GraphApi } from '../../core/graph-api';
 import { PathsPage } from './paths-page';
 
@@ -17,6 +18,7 @@ describe('PathsPage', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'paths', component: PathsPage }], withComponentInputBinding()),
+        provideTestSession(),
         { provide: GraphApi, useValue: { paths, entity, search: vi.fn(() => of([])) } },
       ],
     });

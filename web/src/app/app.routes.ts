@@ -1,30 +1,28 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 
+import { Workspace } from './core/workspace';
+
+// The browser tab title follows the active workspace tab (see App), not the route.
 export const routes: Routes = [
+  // Signing in again brings back the tab that was active last time.
+  { path: '', pathMatch: 'full', redirectTo: () => inject(Workspace).restoreUrl() },
   {
-    path: '',
-    title: 'Overview - BioGraph Studio',
-    loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage),
+    path: 'start',
+    loadComponent: () => import('./features/start/start-page').then((m) => m.StartPage),
   },
-  {
-    path: 'entities/:label/:id',
-    title: 'Entity - BioGraph Studio',
-    loadComponent: () => import('./features/entity/entity-page').then((m) => m.EntityPage),
-  },
-  {
-    path: 'explore',
-    title: 'Explorer - BioGraph Studio',
-    loadComponent: () => import('./features/explorer/explorer-start').then((m) => m.ExplorerStart),
-  },
+  { path: 'explore', redirectTo: 'start' },
   {
     path: 'explore/:label/:id',
-    title: 'Explorer - BioGraph Studio',
     loadComponent: () => import('./features/explorer/explorer-page').then((m) => m.ExplorerPage),
   },
   {
     path: 'paths',
-    title: 'Path finder - BioGraph Studio',
     loadComponent: () => import('./features/paths/paths-page').then((m) => m.PathsPage),
   },
-  { path: '**', redirectTo: '' },
+  {
+    path: 'entities/:label/:id',
+    loadComponent: () => import('./features/entity/entity-page').then((m) => m.EntityPage),
+  },
+  { path: '**', redirectTo: 'start' },
 ];

@@ -5,6 +5,7 @@ import {
   ElementRef,
   afterRenderEffect,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
@@ -12,13 +13,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
+import { NgIcon } from '@ng-icons/core';
 import cytoscape, { Core, NodeSingular } from 'cytoscape';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 
@@ -26,7 +26,8 @@ import { describeError } from '../../core/errors';
 import { GraphApi } from '../../core/graph-api';
 import { labelStyle } from '../../core/labels';
 import { EntityKey, EntityRef, Path, PathStep } from '../../core/models';
-import { Theme } from '../../core/theme';
+import { Preferences } from '../../core/preferences';
+import { Workspace } from '../../core/workspace';
 import { EntityPicker } from '../../shared/entity-picker';
 import { DIRECTION_ARROWS } from '../../shared/format';
 import {
@@ -107,13 +108,11 @@ function compareByNames(a: Path, b: Path): number {
     EntityPicker,
     GraphLegend,
     LabelBadge,
-    MatButtonModule,
     MatFormFieldModule,
-    MatIconModule,
     MatProgressBarModule,
     MatSelectModule,
     MatTooltipModule,
-    RouterLink,
+    NgIcon,
   ],
   templateUrl: './paths-page.html',
   styleUrl: './paths-page.scss',
@@ -121,7 +120,9 @@ function compareByNames(a: Path, b: Path): number {
 export class PathsPage {
   private readonly api = inject(GraphApi);
   private readonly router = inject(Router);
-  private readonly theme = inject(Theme);
+  private readonly preferences = inject(Preferences);
+  private readonly workspace = inject(Workspace);
+  private readonly tabId = this.workspace.activeId();
 
   /** Query parameters: node ids of both ends and the longest path considered. */
   readonly from = input<string>();
@@ -240,8 +241,15 @@ export class PathsPage {
     });
     // Switching theme changes the CSS colours the canvas was drawn with.
     afterRenderEffect(() => {
-      this.theme.mode();
+      this.preferences.mode();
       untracked(() => this.restyle());
+    });
+    // The tab is named after the two ends once their names are known.
+    effect(() => {
+      const [source, target] = this.ends() ?? [];
+      if (source && target) {
+        this.workspace.describe(this.tabId, { title: `${source.name} → ${target.name}` });
+      }
     });
     inject(DestroyRef).onDestroy(() => this.cy?.destroy());
   }
@@ -274,6 +282,11 @@ export class PathsPage {
     const source = this.source();
     this.source.set(this.target());
     this.target.set(source);
+  }
+
+  /** Opens an entity of the results in a new tab, keeping this search where it is. */
+  protected openBeside(commands: string[]): void {
+    this.workspace.open(this.router.serializeUrl(this.router.createUrlTree(commands)), { newTab: true });
   }
 
   protected togglePath(index: number): void {
@@ -400,7 +413,7 @@ export class PathsPage {
   }
 
   private stylesheet(element: HTMLElement) {
-    return graphStylesheet(canvasColors(element, this.theme.mode() === 'dark'));
+    return graphStylesheet(canvasColors(element, this.preferences.mode() === 'dark'));
   }
 
   private restyle(): void {

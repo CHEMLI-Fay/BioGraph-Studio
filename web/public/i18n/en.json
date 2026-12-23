@@ -1,0 +1,310 @@
+{
+  "common": {
+    "retry": "Retry",
+    "dismiss": "Dismiss",
+    "close": "Close",
+    "unavailable": "Not available right now."
+  },
+  "nav": {
+    "start": "Start",
+    "explore": "Explore",
+    "paths": "Paths"
+  },
+  "tabs": {
+    "label": "Open tabs",
+    "new": "New tab",
+    "close": "Close tab",
+    "start": "New tab",
+    "explore": "Explorer",
+    "paths": "Path finder",
+    "entity": "Entity"
+  },
+  "shell": {
+    "home": "BioGraph Studio, new tab",
+    "search": "Search or run a command",
+    "navigation": "Views",
+    "shortcuts": "Keyboard shortcuts",
+    "settings": "Settings"
+  },
+  "account": {
+    "open": "Account of {{name}}",
+    "theme": "Theme",
+    "settings": "Settings",
+    "shortcuts": "Keyboard shortcuts",
+    "manage": "Manage account",
+    "signOut": "Sign out"
+  },
+  "roles": {
+    "viewer": "Viewer",
+    "curator": "Curator",
+    "admin": "Administrator"
+  },
+  "palette": {
+    "label": "Command palette",
+    "placeholder": "Search entities, views and actions",
+    "explorePlaceholder": "Which entity do you want to explore?",
+    "results": "Results",
+    "groups": {
+      "recent": "Recent",
+      "views": "Views",
+      "actions": "Actions",
+      "entities": "Entities"
+    },
+    "newTab": "New tab",
+    "lightTheme": "Switch to the light theme",
+    "darkTheme": "Switch to the dark theme",
+    "settings": "Open settings",
+    "shortcuts": "Show keyboard shortcuts",
+    "failed": "Search is not available right now.",
+    "typeMore": "Type at least two letters to search the graph.",
+    "none": "Nothing matches \"{{query}}\".",
+    "move": "move",
+    "open": "open",
+    "openNewTab": "new tab"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "close": "Close",
+    "groups": {
+      "general": "General",
+      "tabs": "Tabs",
+      "explorer": "Explorer"
+    },
+    "actions": {
+      "search": "Search or run a command",
+      "settings": "Settings",
+      "shortcuts": "This list",
+      "newTab": "New tab",
+      "closeTab": "Close the tab",
+      "switchTab": "Go to tab 1 to 9",
+      "expand": "Expand the selected node",
+      "fit": "Fit the graph to the screen",
+      "layout": "Run the layout again",
+      "zoom": "Zoom in and out",
+      "remove": "Remove the selected node",
+      "deselect": "Clear the selection"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "close": "Close settings",
+    "sections": {
+      "profile": {
+        "title": "Profile",
+        "hint": "Your account and your access."
+      },
+      "appearance": {
+        "title": "Appearance",
+        "hint": "Theme and motion, saved with your account."
+      },
+      "graph": {
+        "title": "Graph",
+        "hint": "How the explorer grows and draws the graph."
+      },
+      "about": {
+        "title": "About",
+        "hint": "Where the data and the pictures come from."
+      }
+    },
+    "profile": {
+      "role": "Role",
+      "roleHint": "Roles are granted by an administrator in the identity provider.",
+      "noRole": "No role",
+      "security": "Password and security",
+      "securityHint": "Password, two-factor authentication and active sessions are managed in your Keycloak account.",
+      "manage": "Manage account",
+      "signOut": "Sign out",
+      "signOutHint": "Your tabs and preferences stay saved in this browser for your next visit."
+    },
+    "theme": {
+      "title": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "motion": {
+      "title": "Motion",
+      "hint": "Reduced motion shortens transitions and stops decorative animations.",
+      "system": "System",
+      "full": "Full",
+      "reduced": "Reduced"
+    },
+    "graph": {
+      "expansion": "Neighbours per expansion",
+      "expansionHint": "The most neighbours one expansion adds to the canvas.",
+      "edgeLabels": "Relationship names on edges",
+      "edgeLabelsHint": "Write the relationship type on every edge, not only on the one under the pointer."
+    },
+    "about": {
+      "intro": "BioGraph Studio explores Hetionet v1.0, a knowledge graph that integrates 29 public biomedical resources into 47,031 entities and 2,250,197 relationships.",
+      "project": "Hetionet project",
+      "dataTitle": "Data sources",
+      "dataHint": "Each resource keeps its own licence.",
+      "type": "Type",
+      "source": "Source",
+      "licence": "Licence",
+      "imagesTitle": "Photographs",
+      "imagesHint": "Each photograph is used under the licence shown."
+    }
+  },
+  "start": {
+    "greeting": {
+      "morning": "Good morning, {{name}}",
+      "afternoon": "Good afternoon, {{name}}",
+      "evening": "Good evening, {{name}}"
+    },
+    "lede": "{{nodes}} entities of {{labels}} types and {{relationships}} relationships of {{types}} kinds, integrated by Hetionet from 29 public resources.",
+    "ledeOffline": "The graph cannot be reached right now. Your tabs are kept and reload once it is back.",
+    "try": "Try",
+    "search": {
+      "placeholder": "Search genes, compounds, diseases, pathways...",
+      "explore": "Explore",
+      "failed": "Search is not available right now.",
+      "searching": "Searching...",
+      "none": "Nothing matches \"{{query}}\"."
+    },
+    "continue": "Continue where you left off",
+    "kinds": {
+      "start": "New tab",
+      "explore": "Explorer",
+      "paths": "Path finder",
+      "entity": "Entity details"
+    },
+    "questionsTitle": "Start from a question",
+    "questionsHint": "Each one opens a view already set up. Ctrl + click opens it in a new tab.",
+    "questions": {
+      "metformin": {
+        "title": "What does metformin act on?",
+        "text": "Start from the drug and expand its targets, the diseases it treats and its side effects."
+      },
+      "repurposing": {
+        "title": "Could metformin treat breast cancer?",
+        "text": "Find the short paths that link the drug to the disease through genes and similar drugs."
+      },
+      "brca1": {
+        "title": "Which genes interact with BRCA1?",
+        "text": "Explore the gene and its gene neighbours: interactions, regulation and covariation."
+      },
+      "alzheimer": {
+        "title": "Where does Alzheimer's disease localise?",
+        "text": "Explore the disease towards the anatomical structures it affects."
+      }
+    },
+    "typesTitle": "Browse by type",
+    "typesHint": "Eleven kinds of entities, each from its own reference resource.",
+    "credits": "Data from Hetionet v1.0 and its sources. Photo credits are listed in Settings, About."
+  },
+  "sheet": {
+    "source": "Source",
+    "colour": "In the graph",
+    "central": "Most central",
+    "centralHint": "Ranked by PageRank over the whole graph. Choose one to explore it.",
+    "connections": "Relationships",
+    "exploreTop": "Explore {{name}}"
+  },
+  "types": {
+    "Gene": {
+      "plural": "Genes",
+      "description": "Human protein-coding genes. They link to the diseases they are associated with, the compounds that bind or regulate them, the pathways they take part in and their Gene Ontology terms."
+    },
+    "Compound": {
+      "plural": "Compounds",
+      "description": "Approved small-molecule drugs, linked to the genes they bind or regulate, the diseases they treat or palliate, the side effects they cause and the compounds they resemble."
+    },
+    "Disease": {
+      "plural": "Diseases",
+      "description": "Complex diseases, linked to their associated genes, the anatomy they localise to, the symptoms they present and the drugs that treat them."
+    },
+    "Anatomy": {
+      "plural": "Anatomy",
+      "description": "Anatomical structures, linked to the genes they express or regulate and to the diseases that localise to them."
+    },
+    "SideEffect": {
+      "plural": "Side effects",
+      "description": "Adverse reactions recorded on drug labels, linked to the compounds that cause them."
+    },
+    "Symptom": {
+      "plural": "Symptoms",
+      "description": "Signs and symptoms, linked to the diseases that present them."
+    },
+    "BiologicalProcess": {
+      "plural": "Biological processes",
+      "description": "Gene Ontology processes such as cell division or immune response, linked to the genes that take part in them."
+    },
+    "CellularComponent": {
+      "plural": "Cellular components",
+      "description": "Gene Ontology cellular components: the places in a cell where gene products act."
+    },
+    "MolecularFunction": {
+      "plural": "Molecular functions",
+      "description": "Gene Ontology molecular functions: the activities of gene products, such as binding or catalysis."
+    },
+    "Pathway": {
+      "plural": "Pathways",
+      "description": "Molecular pathways, linked to the genes that take part in them."
+    },
+    "PharmacologicClass": {
+      "plural": "Pharmacologic classes",
+      "description": "Drug classes that group compounds by mechanism of action, physiological effect or chemical structure."
+    }
+  },
+  "explorer": {
+    "canvas": "Graph canvas. Double-click a node to expand it, right-click for more actions.",
+    "pathsFrom": "Find paths from this entity",
+    "restart": "Start over from this entity",
+    "unavailable": "This entity could not be loaded",
+    "legend": {
+      "title": "Types",
+      "show": "Show this type",
+      "hide": "Hide this type"
+    },
+    "toolbar": "Canvas tools",
+    "zoomOut": "Zoom out",
+    "zoomReset": "Reset the zoom",
+    "zoomIn": "Zoom in",
+    "fit": "Fit to the screen",
+    "layout": {
+      "label": "Layout",
+      "organic": "Organic",
+      "organicHint": "Related nodes pulled close together",
+      "radial": "Radial",
+      "radialHint": "Rings by distance from the starting entity",
+      "grouped": "Grouped",
+      "groupedHint": "Nodes sorted by type"
+    },
+    "perExpansion": "Per expansion",
+    "expandWith": "Expand with",
+    "anyLabel": "Any type",
+    "loading": "Loading neighbours",
+    "hint": "Double-click a node to expand it · right-click for more",
+    "menu": {
+      "expand": "Expand",
+      "expandBy": "Expand with a type",
+      "paths": "Find paths from here",
+      "explore": "Explore from here",
+      "details": "Open the details",
+      "remove": "Remove from the canvas"
+    },
+    "fullNotice": "The canvas holds {{max}} nodes at most. Remove some to expand further.",
+    "allLoaded": "Every neighbour for this filter is already shown.",
+    "nothingNew": "The neighbours found are already on the canvas."
+  },
+  "inspector": {
+    "label": "Selected entity",
+    "close": "Close",
+    "copy": "Copy the identifier",
+    "copied": "Copied",
+    "relationships": "Relationships",
+    "inView": "On canvas",
+    "pagerank": "PageRank",
+    "expand": "Expand",
+    "paths": "Paths",
+    "explore": "Explore from here",
+    "details": "Open the details",
+    "remove": "Remove from the canvas",
+    "connections": "Connections",
+    "connectionsHint": "Choose one to add those neighbours.",
+    "unavailable": "The details could not be loaded.",
+    "properties": "Properties"
+  }
+}

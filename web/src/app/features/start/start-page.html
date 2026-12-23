@@ -1,0 +1,122 @@
+<div class="start" *transloco="let t">
+  <section class="hero">
+    <div class="hero-media" aria-hidden="true">
+      <img src="/images/scenes/immersive.webp" alt="" fetchpriority="high" />
+    </div>
+
+    <div class="hero-text">
+      <p class="date">{{ today() }}</p>
+      <h1>{{ t('start.greeting.' + daypart, { name: firstName }) }}</h1>
+      <p class="lede">
+        @if (totals(); as size) {
+          {{ t('start.lede', size) }}
+        } @else if (schema.error()) {
+          {{ t('start.ledeOffline') }}
+        } @else {
+          <span class="skeleton lede-skeleton"></span>
+        }
+      </p>
+    </div>
+
+    <div class="hero-search">
+      <app-start-search [placeholder]="t('start.search.placeholder')" (picked)="openHit($event)" />
+      <div class="suggestions">
+        <span class="suggestions-label">{{ t('start.try') }}</span>
+        @for (entity of suggestions; track entity.label + entity.id) {
+          <button
+            class="suggestion"
+            type="button"
+            (click)="openEntity(entity, $event)"
+            (auxclick)="openEntity(entity, $event)"
+          >
+            <app-entity-avatar [label]="entity.label" [size]="20" [decorative]="true" />
+            {{ entity.name }}
+          </button>
+        }
+      </div>
+    </div>
+  </section>
+
+  @if (recent().length) {
+    <section class="section">
+      <header class="section-head">
+        <h2>{{ t('start.continue') }}</h2>
+      </header>
+      <ul class="recent">
+        @for (item of recent(); track item.url; let index = $index) {
+          <li class="rise" [style.--i]="index">
+            <button type="button" (click)="openUrl(item.url, $event)" (auxclick)="openUrl(item.url, $event)">
+              @if (item.label) {
+                <app-entity-avatar [label]="item.label" [size]="34" [decorative]="true" />
+              } @else {
+                <span class="kind-icon"><ng-icon [name]="kindIcons[item.kind]" size="16" /></span>
+              }
+              <span class="recent-text">
+                <span class="recent-title">{{ item.title }}</span>
+                <span class="recent-meta">
+                  <ng-icon [name]="kindIcons[item.kind]" size="12" />
+                  {{ t('start.kinds.' + item.kind) }} · {{ ago(item) }}
+                </span>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <section class="section">
+    <header class="section-head">
+      <h2>{{ t('start.questionsTitle') }}</h2>
+      <p class="faint">{{ t('start.questionsHint') }}</p>
+    </header>
+    <ul class="questions">
+      @for (question of questions; track question.key; let index = $index) {
+        <li class="rise" [style.--i]="index">
+          <button type="button" (click)="openUrl(question.url, $event)" (auxclick)="openUrl(question.url, $event)">
+            <span class="question-media">
+              <img [src]="question.image" [style.object-position]="question.focus" alt="" loading="lazy" />
+            </span>
+            <span class="question-body">
+              <span class="question-title">{{ t('start.questions.' + question.key + '.title') }}</span>
+              <span class="question-text">{{ t('start.questions.' + question.key + '.text') }}</span>
+              <span class="question-foot">
+                <span class="chip"><ng-icon [name]="kindIcons[question.kind]" size="12" />{{ t('start.kinds.' + question.kind) }}</span>
+                <ng-icon name="lucideArrowRight" class="arrow" />
+              </span>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="section">
+    <header class="section-head">
+      <h2>{{ t('start.typesTitle') }}</h2>
+      <p class="faint">{{ t('start.typesHint') }}</p>
+    </header>
+    <ul class="types">
+      @for (type of types; track type.label; let index = $index) {
+        <li class="rise" [style.--i]="index + 4">
+          <button type="button" (click)="openType(type.label)">
+            <img [src]="type.style.image" [style.object-position]="type.style.focus" alt="" loading="lazy" />
+            <span class="type-text">
+              <span class="type-name">{{ t('types.' + type.label + '.plural') }}</span>
+              <span class="type-count">
+                @if (counts().has(type.label)) {
+                  {{ formatCount(counts().get(type.label)) }}
+                } @else {
+                  &nbsp;
+                }
+              </span>
+            </span>
+            <span class="type-ring" [style.background]="type.style.color" aria-hidden="true"></span>
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <footer class="credits faint">{{ t('start.credits') }}</footer>
+</div>

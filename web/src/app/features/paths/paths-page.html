@@ -9,14 +9,13 @@
 <form class="query" aria-label="Path search" (submit)="submit($event)">
   <app-entity-picker label="From" [(value)]="source" />
   <button
-    mat-icon-button
     type="button"
-    class="swap"
+    class="icon-btn swap"
     matTooltip="Swap"
     aria-label="Swap the two entities"
     (click)="swap()"
   >
-    <mat-icon>swap_horiz</mat-icon>
+    <ng-icon name="lucideArrowLeftRight" />
   </button>
   <app-entity-picker label="To" [(value)]="target" />
   <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -27,8 +26,8 @@
       }
     </mat-select>
   </mat-form-field>
-  <button mat-flat-button type="submit" [disabled]="!canSearch()">
-    <mat-icon>route</mat-icon>
+  <button class="btn primary" type="submit" [disabled]="!canSearch()">
+    <ng-icon name="lucideRoute" />
     Find paths
   </button>
 </form>
@@ -46,13 +45,13 @@
   } @else if (paths(); as found) {
     @if (found.length === 0) {
       <div class="empty" role="status">
-        <mat-icon aria-hidden="true">link_off</mat-icon>
+        <ng-icon name="lucideLink2Off" size="36" aria-hidden="true" />
         <p>
           No path of {{ current.maxHops }} {{ current.maxHops === 1 ? 'hop' : 'hops' }} or fewer
           connects these entities.
         </p>
         @if (current.maxHops < longestSearch) {
-          <button mat-stroked-button type="button" (click)="searchFurther()">
+          <button class="btn" type="button" (click)="searchFurther()">
             Search up to {{ current.maxHops + 1 }} hops
           </button>
         }
@@ -67,7 +66,7 @@
         }
       </p>
 
-      <div class="workspace">
+      <div class="results">
         <div class="canvas-frame">
           <div
             #canvas
@@ -76,13 +75,13 @@
             [attr.aria-label]="'Graph of the ' + found.length + ' paths, listed beside it'"
           ></div>
           <button
-            mat-icon-button
-            class="fit"
+            class="icon-btn fit"
+            type="button"
             matTooltip="Fit to screen"
             aria-label="Fit to screen"
             (click)="fit()"
           >
-            <mat-icon>fit_screen</mat-icon>
+            <ng-icon name="lucideScan" />
           </button>
           <p class="hint muted">Select a path or a node to focus on it.</p>
         </div>
@@ -97,14 +96,14 @@
                 {{ found.length }} paths
               </p>
               <div class="actions">
-                <a mat-stroked-button [routerLink]="['/entities', node.label, node.entityId]">
-                  <mat-icon>open_in_new</mat-icon>
+                <button class="btn sm" type="button" (click)="openBeside(['/entities', node.label, node.entityId])">
+                  <ng-icon name="lucideArrowUpRight" />
                   Open page
-                </a>
-                <a mat-button [routerLink]="['/explore', node.label, node.entityId]">
-                  <mat-icon>hub</mat-icon>
+                </button>
+                <button class="btn sm" type="button" (click)="openBeside(['/explore', node.label, node.entityId])">
+                  <ng-icon name="lucideWaypoints" />
                   Explore
-                </a>
+                </button>
               </div>
             </section>
           }
@@ -154,7 +153,7 @@
               <span class="dot" [style.background]="color(example.source.label)"></span>
               {{ example.source.name }}
             </span>
-            <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+            <ng-icon name="lucideArrowRight" aria-hidden="true" />
             <span class="end">
               <span class="dot" [style.background]="color(example.target.label)"></span>
               {{ example.target.name }}

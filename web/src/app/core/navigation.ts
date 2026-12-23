@@ -1,14 +1,24 @@
-/** Top-level pages, shared by the side navigation and the command palette. */
+import { START_URL, TabKind } from './workspace';
+
+/** The icon of each kind of view, in tabs, the side rail, the palette and the start page. */
+export const KIND_ICONS: Record<TabKind, string> = {
+  start: 'lucideHouse',
+  explore: 'lucideWaypoints',
+  paths: 'lucideRoute',
+  entity: 'lucideFocus',
+};
+
+/** Destinations of the side rail and the command palette. */
 export interface NavItem {
-  path: string;
+  kind: TabKind;
   icon: string;
+  /** Translation key of the name. */
   title: string;
-  /** Active only on this exact URL, not on the pages below it. */
-  exact?: boolean;
+  url: string;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { path: '/', icon: 'space_dashboard', title: 'Overview', exact: true },
-  { path: '/explore', icon: 'hub', title: 'Graph explorer' },
-  { path: '/paths', icon: 'route', title: 'Path finder' },
+  { kind: 'start', icon: KIND_ICONS.start, title: 'nav.start', url: START_URL },
+  { kind: 'explore', icon: KIND_ICONS.explore, title: 'nav.explore', url: START_URL },
+  { kind: 'paths', icon: KIND_ICONS.paths, title: 'nav.paths', url: '/paths' },
 ];

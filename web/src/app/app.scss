@@ -1,52 +1,103 @@
 :host {
-  display: flex;
-  flex-direction: column;
+  display: block;
   height: 100vh;
 }
 
-.topbar {
-  position: relative;
-  z-index: 2;
-  flex: none;
+.frame {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  grid-template-rows: 48px minmax(0, 1fr);
+  height: 100%;
+  background: var(--chrome);
+}
+
+// Title bar: brand, tabs, search, clock and account.
+.titlebar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
   gap: 12px;
-  padding: 0 12px;
-  background: var(--mat-sys-surface-container);
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  min-width: 0;
+  padding: 0 12px 0 14px;
 }
 
 .brand {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 8px;
-  margin-right: 12px;
-  color: var(--mat-sys-primary);
-  font: var(--mat-sys-title-medium);
-  text-decoration: none;
+  gap: 9px;
+  height: 34px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+}
+
+.logo {
+  width: 26px;
+  height: 26px;
+  transition: transform var(--duration-slow) var(--ease-out);
+
+  .brand:hover & {
+    transform: rotate(-8deg) scale(1.05);
+  }
+}
+
+.brand-name {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   white-space: nowrap;
+}
+
+.brand-light {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.tabs {
+  flex: 1;
 }
 
 .search-trigger {
   display: flex;
+  flex: 0 1 300px;
   align-items: center;
-  gap: 10px;
-  flex: 0 1 460px;
+  gap: 8px;
   min-width: 0;
-  height: 40px;
-  padding: 0 8px 0 12px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 20px;
-  background: var(--mat-sys-surface-container-high);
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
+  height: 32px;
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  color: var(--text-3);
+  font: inherit;
+  font-size: 13px;
   cursor: pointer;
+  transition:
+    border-color var(--duration-fast) ease,
+    background var(--duration-fast) ease;
 
   &:hover {
-    border-color: var(--mat-sys-outline);
+    border-color: var(--border-strong);
+    background: var(--surface-raised);
+    color: var(--text-2);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--mat-sys-primary);
-    outline-offset: 2px;
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
   }
 }
 
@@ -54,91 +105,125 @@
   flex: 1;
   overflow: hidden;
   text-align: left;
+  white-space: nowrap;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-kbd {
-  padding: 1px 6px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 4px;
-  font: var(--mat-sys-label-small);
-  white-space: nowrap;
+.clock {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  line-height: 1.15;
 }
 
-.spacer {
-  flex: 1;
+.clock-date {
+  color: var(--text-3);
+  font-size: 11px;
 }
 
-.account {
-  padding: 12px 16px;
-  min-width: 200px;
+.clock-time {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
 }
 
-.account-name {
-  font: var(--mat-sys-title-small);
-}
-
-.account-roles {
+// Side rail: the main views, then shortcuts and settings at the bottom.
+.rail {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: center;
   gap: 4px;
-  margin-top: 8px;
+  padding: 6px 0 12px;
 }
 
-.role {
-  padding: 2px 8px;
-  border-radius: 8px;
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
-  font: var(--mat-sys-label-medium);
-}
+.rail-item {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 58px;
+  padding: 6px 0 5px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
 
-.layout {
-  flex: 1;
-  background: var(--mat-sys-surface);
-}
+  &:hover .rail-icon {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
 
-.sidenav {
-  width: 240px;
-  border-right: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 0;
-  background: var(--mat-sys-surface-container-low);
-  transition: width 150ms ease;
+  &.active {
+    color: var(--text);
 
-  &.icons-only {
-    width: 72px;
-
-    [matListItemTitle] {
-      display: none;
+    .rail-icon {
+      background: var(--surface-raised);
+      box-shadow: var(--shadow-sm);
+      color: var(--accent);
     }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+
+  &.compact {
+    padding: 2px 0;
   }
 }
 
-.content {
-  width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 24px;
-  box-sizing: border-box;
+.rail-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 32px;
+  border-radius: var(--radius);
+  transition:
+    background var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 }
 
-@media (max-width: 599px) {
-  .brand span,
-  .username,
-  .search-text,
-  .search-trigger kbd {
+.rail-label {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.rail-spacer {
+  flex: 1;
+}
+
+// Workspace: the active tab, on a raised sheet framed by the chrome.
+.workspace {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 8px 8px 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  // Switching tabs cross-fades this area only (see styles/_overlays.scss).
+  view-transition-name: workspace;
+}
+
+@media (max-width: 1100px) {
+  .clock-date,
+  .brand-name {
     display: none;
   }
 
   .search-trigger {
     flex: none;
-    width: 40px;
+    width: 32px;
     padding: 0;
     justify-content: center;
-  }
 
-  .content {
-    padding: 16px;
+    .search-text,
+    kbd {
+      display: none;
+    }
   }
 }

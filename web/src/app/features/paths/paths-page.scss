@@ -1,3 +1,7 @@
+:host {
+  padding: 24px 28px 32px;
+}
+
 .query {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 128px auto;
@@ -55,11 +59,6 @@
   gap: 8px;
   color: var(--mat-sys-on-surface-variant);
 
-  mat-icon {
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
-  }
 }
 
 .end {
@@ -81,22 +80,16 @@
   color: var(--mat-sys-on-surface-variant);
   text-align: center;
 
-  mat-icon {
-    font-size: 40px;
-    width: 40px;
-    height: 40px;
-  }
-
   p {
     margin: 0;
   }
 }
 
-.workspace {
+.results {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
   gap: 16px;
-  height: calc(100vh - 320px);
+  height: calc(100vh - 300px);
   min-height: 480px;
 }
 
@@ -229,7 +222,7 @@
     transform: rotate(90deg);
   }
 
-  .workspace {
+  .results {
     grid-template-columns: 1fr;
     height: auto;
   }

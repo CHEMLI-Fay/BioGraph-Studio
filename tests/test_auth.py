@@ -40,7 +40,7 @@ def test_valid_token_identifies_the_caller(client, make_token):
     # Roles outside the application's own, such as offline_access, are dropped.
     assert response.json() == {
         "subject": "4f1c2a9e-user",
-        "username": "demo-viewer",
+        "username": "viewer",
         "roles": ["curator", "viewer"],
     }
 

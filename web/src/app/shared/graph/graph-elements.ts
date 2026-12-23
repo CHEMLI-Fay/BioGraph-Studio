@@ -7,6 +7,8 @@ export interface NodeData {
   entityId: string;
   name: string;
   shape: string;
+  /** Photograph of the label, drawn inside the node an exploration starts from. */
+  image: string;
 }
 
 export interface EdgeData {
@@ -49,6 +51,7 @@ export function toNode(entity: EntityRef): NodeData {
     entityId: entity.id,
     name: entity.name,
     shape: labelStyle(entity.label).shape,
+    image: labelStyle(entity.label).image,
   };
 }
 

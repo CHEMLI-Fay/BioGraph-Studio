@@ -1,0 +1,144 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  // A set width, not a flex basis: the strip then sizes to its tabs, which only shrink
+  // when the title bar runs out of room.
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  width: 196px;
+  min-width: 64px;
+  height: 32px;
+  padding: 0 6px 0 10px;
+  border-radius: var(--radius);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: default;
+  user-select: none;
+  transition:
+    background var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+  animation: tab-in var(--duration) var(--ease-out);
+
+  &:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+
+    .tab-close {
+      opacity: 1;
+    }
+  }
+
+  &.active {
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-sm);
+    color: var(--text);
+
+    .tab-close {
+      opacity: 1;
+    }
+
+    .tab-icon {
+      color: var(--accent);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  // Thin separators between inactive tabs, hidden next to the active or hovered one.
+  &:not(.active, :hover) + .tab:not(.active, :hover)::before {
+    content: '';
+    position: absolute;
+    top: 9px;
+    bottom: 9px;
+    left: -2px;
+    width: 1px;
+    background: var(--border-strong);
+  }
+}
+
+@keyframes tab-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.tab-icon {
+  flex: none;
+  color: var(--text-3);
+}
+
+.tab-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tab-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-3);
+  opacity: 0;
+  cursor: pointer;
+  transition:
+    opacity var(--duration-fast) ease,
+    background var(--duration-fast) ease;
+
+  &:hover {
+    background: var(--surface-active);
+    color: var(--text);
+  }
+}
+
+.new-tab {
+  flex: none;
+}
+
+// Drag and drop: the dragged tab follows the pointer, the others make room for it.
+.cdk-drag-preview {
+  box-shadow: var(--shadow-md);
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.35;
+}
+
+.cdk-drop-list-dragging .tab:not(.cdk-drag-placeholder) {
+  transition: transform var(--duration) var(--ease-out);
+}
+
+.cdk-drag-animating {
+  transition: transform var(--duration) var(--ease-out);
+}

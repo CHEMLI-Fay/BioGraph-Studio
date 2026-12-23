@@ -100,7 +100,7 @@ Keycloak authenticates people and machines and issues signed access tokens; the 
 | Roles | `viewer`, `curator`, `admin`, as composite realm roles: `admin` includes `curator`, which includes `viewer` |
 | `biograph-web` | Public client for the Angular application: authorization code flow with PKCE (S256), redirects limited to `http://localhost:4200`, password grant disabled |
 | `biograph-agent` | Confidential client with a service account only (client credentials), granted `viewer` |
-| Demo users | `demo-viewer`, `demo-curator`, `demo-admin`, sharing the password `BIOGRAPH_DEMO_PASSWORD` |
+| Accounts | `viewer`, `curator` and `admin`, one per role, each with a name and an email address, sharing the password `BIOGRAPH_USER_PASSWORD` |
 
 Every `/api` endpoint requires a token granting at least `viewer`; `GET /api/me` returns the identity and roles the token carries.
 
@@ -118,31 +118,36 @@ Keycloak runs in development mode with an embedded H2 database: its state is reb
 
 ## Web application
 
-An Angular application, served by nginx, gives access to the graph after a Keycloak login.
+An Angular application, served by nginx, gives access to the graph after a Keycloak login. It is organised as a workspace rather than a set of pages: every view opens in a tab, as documents do in a desktop application, and the workspace belongs to the person signed in.
 
-| Page | Content |
+| Part | Content |
 |---|---|
-| Navigation | A side navigation that collapses to icons, a drawer on narrow screens, and a light and a dark theme |
-| Command palette | `Ctrl+K` opens a palette to jump to a page, switch theme or open any entity found by name, entirely from the keyboard |
-| Overview | Node counts per label and the entities with the highest PageRank, filterable by label |
-| Entity | Properties, a summary of relationships by type, direction and neighbour label, and a paginated table of neighbours; selecting a summary row filters the table |
-| Graph explorer | A start page with the most central compounds, diseases and genes, then an interactive Cytoscape view centred on an entity: double-clicking a node adds the next page of its neighbours, a side panel shows details, nodes can be removed |
-| Path finder | Two entity fields with suggestions and a limit of one to four hops; the shortest paths are drawn as a graph and listed step by step, and selecting a path or a node highlights it. Entity pages open it with the entity as the source, and a start page offers example questions |
+| Workspace | A title bar with the tabs, a search button (`Ctrl+K`), the date and the account menu, and a rail to the views. Each tab holds one view and is named after what it shows; tabs can be reordered by dragging and closed with the middle button. Tabs, the explorer canvas of each tab and the recent items are saved per person, so signing in again brings them back as they were left |
+| Start page | What a new tab shows: a greeting, the size of the graph, a search box with suggested entities, the person's recent work, questions that open a view already set up, and the eleven kinds of entities as photo tiles. A tile opens a side sheet with the most central entities of that kind by PageRank, its relationships to other kinds and its data sources |
+| Graph explorer | A Cytoscape canvas filling the tab, centred on an entity, with floating panels: the entity in focus, a legend that hides or shows each kind and can be moved, a toolbar (zoom, fit, organic, radial or grouped layout, neighbours per expansion, kind of neighbours to add) and an inspector with the selected entity's figures and relationship counts. Double-clicking a node adds its next neighbours; right-clicking opens a menu to expand, find paths, explore from the node, open its details or remove it |
+| Path finder | Two entity fields with suggestions and a limit of one to four hops; the shortest paths are drawn as a graph and listed step by step, and selecting a path or a node highlights it. Entity pages and the explorer open it with an entity as the source |
+| Entity page | Properties, a summary of relationships by type, direction and neighbour kind, and a paginated table of neighbours; selecting a summary row filters the table |
+| Command palette | `Ctrl+K` searches recent items, views, actions (new tab, theme, settings, shortcuts) and entities by name; `Enter` opens the choice in the current tab, `Ctrl+Enter` in a new one |
+| Settings | The profile and role, with a link to the Keycloak account pages (password, sessions); the theme (light, dark or the system's) and motion; graph preferences (neighbours per expansion, relationship names on every edge); the data sources and photo credits |
 
 Design decisions:
 
-- **Current Angular.** Standalone components, zoneless change detection and signals: `rxResource` loads data from route inputs, `linkedSignal` resets filters and pagination when the entity changes. Angular Material provides the components and the Material 3 theme.
+- **Current Angular.** Standalone components, zoneless change detection and signals: `rxResource` loads data from route inputs, `linkedSignal` resets filters and pagination when the entity changes, effects keep the tab names and the saved workspace up to date. The Angular CDK provides the dialogs, the side sheet and drag and drop; Angular Material provides form fields, tables, menus and tooltips, themed from the application's own design tokens.
+- **Tabs on top of the router.** The router stays the source of truth: a navigation either moves the active tab to a new URL, activates the tab already showing that URL, or opens a new tab. A custom `RouteReuseStrategy` never reuses a view across tabs, so two explorer tabs are two independent canvases. Every view keeps its own URL, and a bookmarked or shared link opens in a tab of its own.
+- **Saved per person.** Tabs, recent items and preferences are stored in the browser's local storage under the Keycloak subject of the person signed in, so two people sharing a browser keep separate workspaces. Nothing is stored on the server yet.
 - **Login with PKCE.** `keycloak-angular` redirects to Keycloak before the application starts, refreshes the token while the user is active and signs out after 30 minutes of inactivity. An interceptor adds the token to `/api` requests only, so it never leaves for another origin.
 - **One origin.** nginx serves the application and forwards `/api` to the API container; in development the Angular dev server does the same through `proxy.conf.json`. The browser never makes a cross-origin call to the API, so no CORS configuration is needed.
-- **Strict content security policy.** nginx allows scripts from the application's own origin only, with no inline script; the build's critical CSS inlining is turned off because it injects one. Icons and fonts are bundled rather than loaded from a CDN.
+- **Strict content security policy.** nginx allows scripts from the application's own origin only, with no inline script; the build's critical CSS inlining is turned off because it injects one. The icons (Lucide), the Inter font and the photographs are bundled rather than loaded from a CDN.
 - **Bounded explorer.** Each expansion loads one page of neighbours ordered by PageRank, and the view stops growing at 400 nodes. New nodes are placed around the node they came from before the force-directed layout runs, so the picture stays stable.
 - **Readable encoding.** Each label has a fixed colour and a distinct shape, so labels stay distinguishable for colour-blind readers and in greyscale. Relationship names appear when hovering over an edge and on the edges of a selected path.
 - **Paths read from left to right.** On a shortest path, a node's position is its distance from the source, so every node of the union of paths belongs to one column. The path finder places nodes in one column per hop instead of running a force-directed layout: the picture reads from source to target and is the same on every visit.
 - **Searches in the URL.** A path search is part of the address (`/paths?from=Compound:DB00331&to=Disease:DOID:1612&hops=3`), so it can be bookmarked, shared and replayed with the back button. The names in the fields come from the paths found; an entity is looked up only when no path brings its name.
 - **Two themes from one definition.** Every colour of the Material theme and of the labels is a CSS `light-dark()` pair, so switching theme only changes `color-scheme` on the page. The label hues are stepped separately for the light and the dark surface, each set checked for lightness, contrast and colour-blind separation. The graph canvas cannot read CSS variables, so both graph views read the computed colours back and restyle the graph when the theme changes.
-- **Keyboard first.** The palette is an ARIA combobox: arrow keys move the highlighted option, `Enter` opens it, `Escape` closes it, and the input takes focus as soon as it renders so no keystroke typed after `Ctrl+K` is lost.
+- **Keyboard first.** The palette and the start page search are ARIA comboboxes: arrow keys move the highlighted option, `Enter` opens it, `Escape` closes it. Tabs have their own shortcuts (`Alt+T`, `Alt+W`, `Alt+1` to `Alt+9`), and so does the explorer (`E` expands, `F` fits, `L` runs the layout again, `Delete` removes); `?` lists them all.
+- **Text in a translation file.** The frame, the start page, the explorer, the palette and the settings read their text from `public/i18n/en.json` through Transloco, and dates and numbers are formatted with `Intl` in the active language. The path finder and the entity page follow with the French translation.
+- **Photographs.** Each kind of entity has a photograph, shown in the tiles of the start page, the inspector and as a small round avatar next to entity names. The 14 photographs come from Flickr and Wikimedia Commons under CC BY 2.0, CC BY-SA 3.0, CC0 or public domain terms, resized and converted to WebP (750 KB in total). Each is credited with its author, source and licence in [web/src/app/core/credits.ts](web/src/app/core/credits.ts), shown under Settings, About.
 
-Verified in a headless browser against the running stack: the login redirect with PKCE, the overview, the command palette from the keyboard, both themes, the collapsed and the mobile navigation, entity filters and pagination, expanding the explorer, the path finder (examples, typed entities, swapping the ends, an empty result followed by a longer search, focusing a path and a node, opening it from an entity page and from a shared URL), a 401 for a request without a token, and no content security policy violation.
+Verified in a headless browser against the full stack running from the Docker images: the login redirect with PKCE; the start page in both themes with the totals read from the graph; a type sheet; the start page search opening an entity in the explorer; the command palette from the keyboard, including `Ctrl+Enter` to open an entity in a new tab; the settings (profile and role, the dark theme, data sources and credits); the account menu and the shortcut list; a question card opening the path finder with its five two-hop paths; the entity page; the tabs and the active tab restored after a reload; a shared URL opening in a tab of its own; no console error and no content security policy violation.
 
 ## Architecture
 
@@ -173,7 +178,7 @@ Two design rules shape the system:
 | Graph database | Neo4j 5, Cypher, APOC, Graph Data Science |
 | Backend | Python, FastAPI, Pydantic, official Neo4j driver |
 | Agent | LangGraph, LangChain, LangSmith, hosted LLM API or Ollama |
-| Frontend | Angular, Angular Material, Cytoscape.js, keycloak-angular |
+| Frontend | Angular, Angular CDK and Material, Cytoscape.js, Transloco, Lucide icons, keycloak-angular |
 | Identity | Keycloak (OpenID Connect, roles, client credentials) |
 | Storage | PostgreSQL, MinIO |
 | Delivery | Docker, Docker Compose, GitHub Actions, GitHub Container Registry |
@@ -188,7 +193,7 @@ Two design rules shape the system:
 | 3 | Read API with integration tests | Done |
 | 4 | Authentication, roles and service account | Done |
 | 5 | Angular application: search, entity pages, graph explorer | Done |
-| 6 | Application shell, dashboards, path finder, Cypher console, molecule images | In progress |
+| 6 | Studio workspace (tabs, start page, explorer, path finder, settings), French translation, graph insights, Cypher console, molecule images | In progress |
 | 7 | Language model foundation: configurable provider, prompts, LangSmith tracing | Planned |
 | 8 | Talk to the graph: agent with graph tools, streamed answers, cited subgraph | Planned |
 | 9 | Text-to-Cypher with validation and self-correction | Planned |
@@ -257,7 +262,7 @@ docker compose --profile app build
 docker compose --profile app up -d --wait
 ```
 
-Open <http://localhost:4200> and sign in as `demo-viewer`, `demo-curator` or `demo-admin` with the password `BIOGRAPH_DEMO_PASSWORD`.
+Open <http://localhost:4200> and sign in as `viewer`, `curator` or `admin` with the password `BIOGRAPH_USER_PASSWORD`.
 
 To run the API from source instead, start Keycloak with the `auth` profile, then the API, and open <http://127.0.0.1:8000/docs>:
 

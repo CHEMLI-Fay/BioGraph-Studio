@@ -11,6 +11,13 @@ export interface CanvasColors {
   edge: string;
 }
 
+export interface GraphStyleOptions {
+  /** Relationship names on every edge, not only on hover. */
+  edgeLabels?: boolean;
+}
+
+const FONT = "'Inter Variable', 'Segoe UI', system-ui, sans-serif";
+
 /**
  * The colours of a `.graph-canvas` element as computed for the current theme.
  *
@@ -30,72 +37,138 @@ export function canvasColors(element: HTMLElement, dark: boolean): CanvasColors 
 
 /**
  * Shared look of every graph view. Classes the views toggle:
- * `emphasized` (a start or end node), `highlighted` (edges of the current selection),
- * `hovered` (edge under the pointer) and `faded` (outside the current selection).
+ * `emphasized` (a start or end node), `root` (the node an exploration starts from, shown
+ * with the photograph of its label), `highlighted` (edges of the current selection),
+ * `hovered` (edge under the pointer), `faded` (outside the neighbourhood in focus) and
+ * `hidden` (a label switched off in the legend).
  */
-export function graphStylesheet(colors: CanvasColors): StylesheetJson {
+export function graphStylesheet(
+  colors: CanvasColors,
+  options: GraphStyleOptions = {},
+): StylesheetJson {
+  const edgeLabel = {
+    label: 'data(type)',
+    'font-family': FONT,
+    'font-size': 8,
+    'font-weight': 500,
+    color: colors.text,
+    'text-rotation': 'autorotate',
+    'text-outline-color': colors.surface,
+    'text-outline-width': 2,
+    'min-zoomed-font-size': 7,
+  } as const;
   return [
     {
       selector: 'node',
       style: {
         shape: 'data(shape)' as never,
-        width: 24,
-        height: 24,
+        width: 22,
+        height: 22,
         label: 'data(name)',
+        'font-family': FONT,
         'font-size': 10,
+        'font-weight': 500,
         color: colors.text,
         'text-valign': 'bottom',
-        'text-margin-y': 4,
-        'text-max-width': '120px',
+        'text-margin-y': 5,
+        'text-max-width': '110px',
         'text-wrap': 'ellipsis',
         'text-outline-color': colors.surface,
         'text-outline-width': 2,
+        // Names disappear when zoomed out so far that they would only be noise.
+        'min-zoomed-font-size': 6,
         // A surface-coloured ring keeps overlapping nodes distinct.
         'border-width': 2,
         'border-color': colors.surface,
+        'transition-property': 'opacity, border-width, underlay-opacity',
+        'transition-duration': 0.2,
       },
     },
     // Node colours by label, in the step that suits the current surface.
-    ...Object.entries(LABEL_STYLES).map(([label, style]) => ({
-      selector: `node[label = "${label}"]`,
-      style: { 'background-color': style.hex[colors.dark ? 1 : 0] },
-    })),
+    ...Object.entries(LABEL_STYLES).flatMap(([label, style]) => [
+      {
+        selector: `node[label = "${label}"]`,
+        style: { 'background-color': style.hex[colors.dark ? 1 : 0] },
+      },
+      {
+        selector: `node.root[label = "${label}"]`,
+        style: { 'border-color': style.hex[colors.dark ? 1 : 0] },
+      },
+    ]),
     {
       selector: 'node.emphasized',
-      style: { width: 36, height: 36, 'font-size': 12, 'font-weight': 'bold' },
+      style: { width: 34, height: 34, 'font-size': 12, 'font-weight': 650 },
     },
-    { selector: 'node:selected', style: { 'border-color': colors.accent, 'border-width': 4 } },
+    {
+      selector: 'node.root',
+      style: {
+        shape: 'ellipse',
+        width: 58,
+        height: 58,
+        'background-image': 'data(image)',
+        'background-fit': 'cover',
+        'background-clip': 'node',
+        'border-width': 4,
+        'font-size': 13,
+        'font-weight': 650,
+        'text-margin-y': 7,
+        'text-background-color': colors.surface,
+        'text-background-opacity': 0.9,
+        'text-background-padding': '3px',
+        'text-background-shape': 'roundrectangle',
+        'text-outline-width': 0,
+      },
+    },
+    {
+      selector: 'node:selected',
+      style: {
+        'border-color': colors.accent,
+        'border-width': 3,
+        'underlay-color': colors.accent,
+        'underlay-padding': 7,
+        'underlay-opacity': 0.18,
+        'underlay-shape': 'ellipse',
+        'font-weight': 650,
+        'text-background-color': colors.surface,
+        'text-background-opacity': 0.9,
+        'text-background-padding': '3px',
+        'text-background-shape': 'roundrectangle',
+        'text-outline-width': 0,
+        'z-index': 10,
+      },
+    },
     {
       selector: 'edge',
       style: {
-        width: 1.5,
+        width: 1.2,
         'line-color': colors.edge,
         'curve-style': 'bezier',
         'target-arrow-color': colors.edge,
-        'arrow-scale': 0.8,
+        'arrow-scale': 0.7,
+        opacity: 0.85,
+        'transition-property': 'opacity, line-color, width',
+        'transition-duration': 0.2,
+        ...(options.edgeLabels ? edgeLabel : {}),
       },
     },
     { selector: 'edge[?directed]', style: { 'target-arrow-shape': 'triangle' } },
     {
       selector: 'edge.highlighted',
-      style: { 'line-color': colors.accent, 'target-arrow-color': colors.accent, width: 2.5 },
-    },
-    {
-      // Relationship names appear on hover only: dozens of labels at once are unreadable.
-      selector: 'edge.hovered, edge.labelled',
       style: {
-        label: 'data(type)',
-        'font-size': 9,
-        color: colors.text,
-        'text-rotation': 'autorotate',
-        'text-outline-color': colors.surface,
-        'text-outline-width': 2,
+        'line-color': colors.accent,
+        'target-arrow-color': colors.accent,
+        width: 2.2,
+        opacity: 1,
+        'z-index': 5,
       },
     },
+    // Relationship names appear on hover: dozens of labels at once are unreadable.
+    { selector: 'edge.hovered, edge.labelled', style: edgeLabel },
     {
       selector: 'edge.hovered',
       style: { 'line-color': colors.accent, 'target-arrow-color': colors.accent, width: 3 },
     },
-    { selector: '.faded', style: { opacity: 0.15 } },
+    { selector: '.faded', style: { opacity: 0.12 } },
+    { selector: '.hidden', style: { display: 'none' } },
   ];
 }

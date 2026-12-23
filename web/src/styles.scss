@@ -1,61 +1,222 @@
 @use '@angular/material' as mat;
-@use 'material-symbols/outlined';
+@use 'styles/controls';
+@use 'styles/overlays';
 
-// Every system colour is a light-dark() pair, so switching color-scheme on <html>
-// (done by the Theme service) restyles the whole application.
+// Design tokens. Every colour is a light-dark() pair: the Preferences service sets
+// color-scheme on <html>, which switches the whole application at once. The dark theme is a
+// soft slate rather than black, so long sessions stay comfortable.
+:root {
+  color-scheme: light;
+
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, monospace;
+
+  --chrome: light-dark(#eceef3, #16191f);
+  --surface: light-dark(#ffffff, #1e222a);
+  --surface-sunken: light-dark(#f6f7f9, #1a1d24);
+  --surface-raised: light-dark(#ffffff, #262b35);
+  --surface-hover: light-dark(#f2f4f7, #2b313c);
+  --surface-active: light-dark(#eaecf0, #333a47);
+  --border: light-dark(#e4e7ec, #2e3440);
+  --border-strong: light-dark(#d0d5dd, #3d4452);
+  --text: light-dark(#101828, #e8eaef);
+  --text-2: light-dark(#475467, #aab1be);
+  --text-3: light-dark(#667085, #8b93a2);
+  --accent: light-dark(#4f46e5, #8b8ff9);
+  --accent-hover: light-dark(#4338ca, #a5a8fb);
+  --accent-soft: light-dark(#eef0ff, rgb(139 143 249 / 16%));
+  --accent-text: light-dark(#4338ca, #b8bafd);
+  --on-accent: light-dark(#ffffff, #14161d);
+  --danger: light-dark(#d92d20, #f97066);
+  --dot: light-dark(#d3d8e0, #343a46);
+  --scrim: light-dark(rgb(16 24 40 / 28%), rgb(5 7 12 / 55%));
+  --brand-gradient: linear-gradient(135deg, #7c5cff 0%, #4f7bff 55%, #22d3ee 100%);
+
+  --shadow-xs: 0 1px 2px light-dark(rgb(16 24 40 / 5%), rgb(0 0 0 / 30%));
+  --shadow-sm:
+    0 1px 3px light-dark(rgb(16 24 40 / 8%), rgb(0 0 0 / 35%)),
+    0 1px 2px light-dark(rgb(16 24 40 / 4%), rgb(0 0 0 / 25%));
+  --shadow-md:
+    0 10px 28px -8px light-dark(rgb(16 24 40 / 14%), rgb(0 0 0 / 50%)),
+    0 2px 6px -2px light-dark(rgb(16 24 40 / 6%), rgb(0 0 0 / 30%));
+  --shadow-lg:
+    0 28px 64px -16px light-dark(rgb(16 24 40 / 26%), rgb(0 0 0 / 65%)),
+    0 4px 12px -4px light-dark(rgb(16 24 40 / 8%), rgb(0 0 0 / 35%));
+
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 120ms;
+  --duration: 200ms;
+  --duration-slow: 320ms;
+}
+
+// Angular Material components (tooltips, menus, autocompletes, selects) take their colours,
+// shapes and type from the same tokens.
 html {
-  color-scheme: light dark;
   @include mat.theme(
     (
       color: (
         theme-type: color-scheme,
-        primary: mat.$azure-palette,
-        tertiary: mat.$violet-palette,
+        primary: mat.$violet-palette,
+        tertiary: mat.$cyan-palette,
       ),
       typography: (
-        plain-family: 'Segoe UI, system-ui, -apple-system, Roboto, sans-serif',
-        brand-family: 'Segoe UI, system-ui, -apple-system, Roboto, sans-serif',
+        plain-family: "'Inter Variable', 'Segoe UI', system-ui, sans-serif",
+        brand-family: "'Inter Variable', 'Segoe UI', system-ui, sans-serif",
       ),
-      density: 0,
+      density: -1,
+    )
+  );
+  @include mat.theme-overrides(
+    (
+      primary: var(--accent),
+      on-primary: var(--on-accent),
+      primary-container: var(--accent-soft),
+      on-primary-container: var(--accent-text),
+      secondary-container: var(--accent-soft),
+      on-secondary-container: var(--accent-text),
+      surface: var(--surface),
+      on-surface: var(--text),
+      on-surface-variant: var(--text-2),
+      surface-container-lowest: var(--surface),
+      surface-container-low: var(--surface-sunken),
+      surface-container: var(--surface-raised),
+      surface-container-high: var(--surface-raised),
+      surface-container-highest: var(--surface-hover),
+      outline: var(--border-strong),
+      outline-variant: var(--border),
+      inverse-surface: light-dark(#101828, #e8eaef),
+      inverse-on-surface: light-dark(#ffffff, #101828),
+      error: var(--danger),
+      corner-extra-small: 6px,
+      corner-small: 8px,
+      corner-medium: 12px,
+      corner-large: 14px,
+      corner-extra-large: 18px,
+    )
+  );
+  @include mat.tooltip-overrides(
+    (
+      supporting-text-size: 12px,
+      supporting-text-weight: 500,
+      container-shape: 6px,
+    )
+  );
+  @include mat.menu-overrides(
+    (
+      container-shape: 10px,
+      item-label-text-size: 13px,
+      item-label-text-weight: 450,
+      item-icon-size: 16px,
+      item-leading-spacing: 10px,
+      item-trailing-spacing: 10px,
+      item-with-icon-leading-spacing: 10px,
+      item-spacing: 10px,
     )
   );
 }
 
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
 body {
   margin: 0;
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
+  overflow: hidden;
+  background: var(--chrome);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
 }
 
 h1 {
-  margin: 0 0 4px;
-  font: var(--mat-sys-headline-medium);
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 
 h2 {
-  margin: 0 0 12px;
-  font: var(--mat-sys-title-large);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 h3 {
-  margin: 0 0 8px;
-  font: var(--mat-sys-title-medium);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 a {
-  color: var(--mat-sys-primary);
+  color: var(--accent-text);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+code,
+.mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: light-dark(#c7cbff, #3f437a);
+}
+
+// Thin scrollbars that follow the theme.
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .muted {
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--text-2);
 }
 
-.error {
-  padding: 12px 16px;
-  border-radius: 8px;
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
+.faint {
+  color: var(--text-3);
+}
+
+.eyebrow {
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .numeric {
@@ -63,8 +224,30 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-.page-header {
-  margin-bottom: 8px;
+.error {
+  padding: 10px 14px;
+  border: 1px solid light-dark(#fecdca, #5c2b2b);
+  border-radius: var(--radius);
+  background: light-dark(#fef3f2, #2c1f22);
+  color: light-dark(#b42318, #fda29b);
+  font-size: 13px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// Every routed view fills the workspace of the frame (app.html) and scrolls on its own.
+// Global because the router inserts views outside the frame's style scope.
+app-root main.workspace > :not(router-outlet) {
+  display: block;
+  height: 100%;
+  overflow: auto;
 }
 
 // Cytoscape draws on a canvas and cannot read CSS variables: graph views read these
@@ -72,8 +255,18 @@ a {
 .graph-canvas {
   width: 100%;
   height: 100%;
-  background: var(--mat-sys-surface-container-lowest);
-  color: var(--mat-sys-on-surface);
-  accent-color: var(--mat-sys-primary);
-  border-color: var(--mat-sys-outline);
+  background-color: var(--surface);
+  color: var(--text);
+  accent-color: var(--accent);
+  border-color: light-dark(#c3c9d3, #4a5262);
+}
+
+// Reduced motion, chosen in the settings or by the operating system: animations end at once.
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0ms !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
 }

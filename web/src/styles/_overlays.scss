@@ -1,0 +1,189 @@
+// Containers opened over the application (shared/overlay.ts): centred modals, side sheets
+// sliding in from the right, the command palette, and the closing animation they share.
+
+.scrim {
+  background: var(--scrim);
+  backdrop-filter: blur(2px);
+  animation: fade-in var(--duration) ease both;
+}
+
+.cdk-overlay-backdrop.scrim.closing {
+  animation: fade-out var(--duration-fast) ease both;
+}
+
+.cdk-overlay-pane.modal .cdk-dialog-container,
+.cdk-overlay-pane.sheet .cdk-dialog-container,
+.cdk-overlay-pane.palette .cdk-dialog-container {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  outline: none;
+}
+
+.cdk-overlay-pane.modal .cdk-dialog-container {
+  border-radius: var(--radius-xl);
+  animation: modal-in var(--duration-slow) var(--ease-out) both;
+}
+
+.cdk-overlay-pane.palette .cdk-dialog-container {
+  border-radius: var(--radius-lg);
+  animation: palette-in var(--duration) var(--ease-out) both;
+}
+
+.cdk-overlay-pane.sheet .cdk-dialog-container {
+  border-radius: var(--radius-xl);
+  animation: sheet-in var(--duration-slow) var(--ease-out) both;
+}
+
+.cdk-overlay-pane.closing .cdk-dialog-container {
+  animation: fade-out var(--duration-fast) ease both;
+}
+
+.cdk-overlay-pane.sheet.closing .cdk-dialog-container {
+  animation: sheet-out var(--duration) var(--ease-in-out) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}
+
+@keyframes palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0.4;
+    transform: translateX(48px);
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+
+// Menus opened from a button or a right-click on the canvas.
+.mat-mdc-menu-panel.app-menu {
+  min-width: 200px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+
+  .mat-mdc-menu-content {
+    padding: 4px;
+  }
+
+  .mat-mdc-menu-item {
+    min-height: 32px;
+    border-radius: var(--radius-sm);
+  }
+
+  .menu-heading {
+    padding: 8px 10px 4px;
+  }
+
+  .mat-divider {
+    margin: 4px 0;
+    border-top-color: var(--border);
+  }
+
+  .menu-title {
+    max-width: 240px;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+.mat-mdc-menu-panel.account-panel {
+  min-width: 290px;
+}
+
+// One menu row: icon or swatch, text, then an optional shortcut pushed to the right.
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+
+  ng-icon {
+    flex: none;
+    color: var(--text-2);
+  }
+
+  kbd {
+    margin-left: auto;
+  }
+}
+
+.menu-text {
+  display: grid;
+  line-height: 1.3;
+
+  small {
+    font-size: 11px;
+  }
+}
+
+.check {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+}
+
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+// Switching between tabs cross-fades the workspace only; the frame around it stays still.
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-old(workspace) {
+  animation: fade-out 90ms ease both;
+}
+
+::view-transition-new(workspace) {
+  animation: workspace-in 240ms var(--ease-out) both;
+}
+
+@keyframes workspace-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

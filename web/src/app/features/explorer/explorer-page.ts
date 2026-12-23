@@ -1,3 +1,4 @@
+import { CdkDrag, CdkDragEnd, CdkDragHandle } from '@angular/cdk/drag-drop';
 import { DecimalPipe } from '@angular/common';
 import {
   Component,
@@ -12,227 +13,435 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { RouterLink } from '@angular/router';
-import cytoscape, { Core, NodeSingular } from 'cytoscape';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
+import { MatTooltip } from '@angular/material/tooltip';
+import { Router } from '@angular/router';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { NgIcon } from '@ng-icons/core';
+import cytoscape, { Core, EventObject, Layouts, LayoutOptions, NodeSingular } from 'cytoscape';
 import { Observable, Subscription, forkJoin } from 'rxjs';
 
 import { describeError } from '../../core/errors';
 import { GraphApi } from '../../core/graph-api';
 import { LABELS, LABEL_STYLES } from '../../core/labels';
-import { EntityRef } from '../../core/models';
-import { Theme } from '../../core/theme';
+import { EntityRef, NeighborQuery } from '../../core/models';
+import { ExpansionSize, Preferences } from '../../core/preferences';
+import { Workspace } from '../../core/workspace';
+import { EntityAvatar } from '../../shared/entity-avatar';
 import {
+  EdgeData,
+  GraphElements,
   NodeData,
+  Position,
   missingElements,
   neighborElements,
+  nodeId,
   toNode,
 } from '../../shared/graph/graph-elements';
-import { GraphLegend } from '../../shared/graph/graph-legend';
 import { canvasColors, graphStylesheet } from '../../shared/graph/graph-style';
-import { LabelBadge } from '../../shared/label-badge';
+import { ExpandFilter, Inspector } from './inspector';
 
 /** Beyond this, layout and rendering slow down noticeably in the browser. */
 const MAX_NODES = 400;
+const SAVE_DELAY_MS = 400;
+const NOTICE_MS = 2800;
+/** Spacing of the dot grid at zoom 1, in pixels. */
+const GRID = 24;
 
-interface Selection {
-  node: NodeData;
+export type LayoutName = 'organic' | 'radial' | 'grouped';
+
+interface Progress {
   loaded: number;
-  total: number | null;
+  total: number;
 }
 
+/** What a tab keeps of an exploration to restore it exactly, saved with the workspace. */
+interface ExplorerState {
+  root: string;
+  nodes: EntityRef[];
+  edges: EdgeData[];
+  positions: Record<string, Position>;
+  loaded: [string, Progress][];
+  hidden: string[];
+  layout: LayoutName;
+  viewport: { zoom: number; pan: Position };
+  selected: string | null;
+  legend: Position;
+}
+
+/**
+ * The graph as a workspace: a canvas filling the tab, with floating widgets around it.
+ * Double-click expands a node, right-click opens its actions, the inspector shows the
+ * selection, the legend filters labels, and the toolbar zooms and lays out. The whole view
+ * is saved with its tab, so it comes back as it was left.
+ */
 @Component({
   selector: 'app-explorer-page',
   imports: [
+    CdkDrag,
+    CdkDragHandle,
     DecimalPipe,
-    GraphLegend,
-    LabelBadge,
-    MatButtonModule,
-    MatButtonToggleModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatProgressBarModule,
-    MatSelectModule,
-    MatTooltipModule,
-    RouterLink,
+    EntityAvatar,
+    Inspector,
+    MatDividerModule,
+    MatMenuModule,
+    MatTooltip,
+    NgIcon,
+    TranslocoDirective,
   ],
   templateUrl: './explorer-page.html',
   styleUrl: './explorer-page.scss',
+  host: { '(keydown)': 'onKeydown($event)' },
 })
 export class ExplorerPage {
   private readonly api = inject(GraphApi);
-  private readonly theme = inject(Theme);
+  private readonly router = inject(Router);
+  private readonly preferences = inject(Preferences);
+  private readonly workspace = inject(Workspace);
+  private readonly transloco = inject(TranslocoService);
+  /** The tab this view belongs to, fixed at creation. */
+  private readonly tabId = this.workspace.activeId();
 
   /** Route parameters: the entity the exploration starts from. */
   readonly label = input.required<string>();
   readonly id = input.required<string>();
+  /** Query parameter limiting the first expansion to one label. */
+  readonly withLabel = input<string | undefined>(undefined, { alias: 'with' });
 
   protected readonly labels = LABELS;
   protected readonly labelStyles = LABEL_STYLES;
-  protected readonly maxNodes = MAX_NODES;
+  protected readonly sizes: ExpansionSize[] = [10, 25, 50];
+  protected readonly layouts: LayoutName[] = ['organic', 'radial', 'grouped'];
+  protected readonly expansion = this.preferences.expansion;
 
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly notice = signal<string | null>(null);
   protected readonly root = signal<EntityRef | null>(null);
   protected readonly rootId = computed(() => {
     const root = this.root();
-    return root ? toNode(root).id : null;
+    return root ? nodeId(root) : null;
   });
-  protected readonly selection = signal<Selection | null>(null);
+  protected readonly selected = signal<NodeData | null>(null);
+  protected readonly selectedInView = signal(0);
+  protected readonly legend = signal<{ label: string; count: number }[]>([]);
   protected readonly counts = signal({ nodes: 0, edges: 0 });
-  /** Labels present in the view, for the legend. */
-  protected readonly legend = signal<string[]>([]);
-  protected readonly full = signal(false);
-
-  /** Expansion settings: neighbours added per expansion, optionally of a single label. */
-  protected readonly pageSize = signal(25);
+  protected readonly hidden = signal<ReadonlySet<string>>(new Set());
+  protected readonly layoutName = signal<LayoutName>('organic');
+  /** Label the toolbar limits expansions to, or empty for every label. */
   protected readonly expandLabel = signal('');
+  protected readonly zoom = signal(1);
+  protected readonly zoomPercent = computed(() => Math.round(this.zoom() * 100));
+  protected readonly full = signal(false);
+  protected readonly legendPosition = signal<Position>({ x: 0, y: 0 });
+  protected readonly menuNode = signal<NodeData | null>(null);
+  protected readonly menuAt = signal<Position>({ x: 0, y: 0 });
 
-  private readonly container = viewChild.required<ElementRef<HTMLDivElement>>('canvas');
+  private readonly canvas = viewChild.required<ElementRef<HTMLDivElement>>('canvas');
+  private readonly menuTrigger = viewChild.required<MatMenuTrigger>('menuTrigger');
   private cy: Core | null = null;
+  private layout: Layouts | null = null;
   /** Neighbours already loaded per node and filter, so each expansion fetches the next page. */
-  private readonly loaded = new Map<string, { loaded: number; total: number }>();
+  private readonly loaded = new Map<string, Progress>();
   private request: Subscription | null = null;
+  private saveTimer?: ReturnType<typeof setTimeout>;
+  private noticeTimer?: ReturnType<typeof setTimeout>;
+  private viewportFrame = 0;
 
   constructor() {
     afterNextRender(() => {
-      this.cy = cytoscape({
-        container: this.container().nativeElement,
+      const cy = cytoscape({
+        container: this.canvas().nativeElement,
         style: this.stylesheet(),
-        minZoom: 0.2,
+        minZoom: 0.15,
         maxZoom: 3,
       });
-      this.cy.on('tap', 'node', (event) => this.select(event.target as NodeSingular));
-      this.cy.on('dbltap', 'node', (event) => this.expand(event.target as NodeSingular));
-      this.cy.on('mouseover', 'edge', (event) => event.target.addClass('hovered'));
-      this.cy.on('mouseout', 'edge', (event) => event.target.removeClass('hovered'));
-      this.cy.on('tap', (event) => {
-        if (event.target === this.cy) {
-          this.clearSelection();
-        }
-      });
-      this.start(untracked(this.label), untracked(this.id));
+      this.cy = cy;
+      this.bindEvents(cy);
+      const saved = this.workspace.stateOf<ExplorerState>(this.tabId);
+      const key = nodeId({ label: untracked(this.label), id: untracked(this.id) });
+      if (saved?.root === key && saved.nodes?.length) {
+        this.restore(saved);
+      } else {
+        this.start();
+      }
     });
 
-    // Switching theme changes the CSS colours the canvas was drawn with.
+    // Theme and display preferences change the colours and labels the canvas draws.
     effect(() => {
-      this.theme.mode();
+      this.preferences.mode();
+      this.preferences.edgeLabels();
       this.cy?.style(this.stylesheet());
     });
 
-    // Opening another entity from the panel restarts the exploration there.
+    // Another entity shown in the same tab starts a new exploration.
     effect(() => {
-      const [label, id] = [this.label(), this.id()];
-      if (this.cy) {
-        untracked(() => this.start(label, id));
+      const key = nodeId({ label: this.label(), id: this.id() });
+      if (this.cy && untracked(this.rootId) !== key) {
+        untracked(() => this.start());
       }
     });
 
     inject(DestroyRef).onDestroy(() => {
       this.request?.unsubscribe();
+      this.layout?.stop();
+      clearTimeout(this.saveTimer);
+      clearTimeout(this.noticeTimer);
+      cancelAnimationFrame(this.viewportFrame);
+      this.saveNow();
       this.cy?.destroy();
     });
   }
 
-  private stylesheet() {
-    return graphStylesheet(
-      canvasColors(this.container().nativeElement, this.theme.mode() === 'dark'),
+  protected typeTitle(label: string): string {
+    return LABEL_STYLES[label]?.title ?? label;
+  }
+
+  // ---- Commands from the toolbar, the inspector, the menu and the keyboard ----
+
+  protected fit(): void {
+    this.cy?.animate(
+      { fit: { eles: this.cy.elements(':visible'), padding: 64 } },
+      { duration: this.duration(300) },
     );
   }
 
-  protected restart(): void {
-    this.start(this.label(), this.id());
+  protected zoomBy(factor: number): void {
+    const cy = this.cy;
+    if (!cy) {
+      return;
+    }
+    const level = Math.min(cy.maxZoom(), Math.max(cy.minZoom(), cy.zoom() * factor));
+    const { width, height } = this.canvas().nativeElement.getBoundingClientRect();
+    cy.animate(
+      { zoom: { level, renderedPosition: { x: width / 2, y: height / 2 } } },
+      { duration: this.duration(180) },
+    );
   }
 
-  protected fit(): void {
-    this.cy?.animate({ fit: { eles: this.cy.elements(), padding: 40 } }, { duration: 300 });
+  protected resetZoom(): void {
+    this.zoomBy(1 / (this.cy?.zoom() ?? 1));
   }
 
-  protected relayout(): void {
+  protected setLayout(name: LayoutName): void {
+    this.layoutName.set(name);
     this.runLayout();
   }
 
-  protected expandSelected(): void {
-    const selected = this.selection();
-    if (selected && this.cy) {
-      this.expand(this.cy.getElementById(selected.node.id) as NodeSingular);
+  protected setExpansion(size: ExpansionSize): void {
+    this.preferences.set('expansion', size);
+  }
+
+  protected restart(): void {
+    this.start();
+  }
+
+  protected retry(): void {
+    if (this.root()) {
+      this.error.set(null);
+    } else {
+      this.start();
     }
   }
 
-  protected removeSelected(): void {
-    const selected = this.selection();
-    if (!selected || !this.cy || selected.node.id === this.rootId()) {
+  /** Neighbours of a node: the next page for the filter, everything by default. */
+  protected expand(id: string, filter: ExpandFilter = this.toolbarFilter()): void {
+    const cy = this.cy;
+    if (!cy || this.loading()) {
       return;
     }
-    this.cy.getElementById(selected.node.id).remove();
-    // Drop nodes left without any edge, except the root.
-    this.cy
-      .nodes()
-      .filter((node) => node.degree(false) === 0 && node.id() !== this.rootId())
-      .remove();
-    this.clearSelection();
-    this.refreshStats();
-  }
-
-  private start(label: string, id: string): void {
-    this.cy?.elements().remove();
-    this.loaded.clear();
-    this.clearSelection();
-    this.root.set(null);
-    this.load(
-      forkJoin([
-        this.api.entity(label, id),
-        this.api.neighbors(label, id, {
-          limit: this.pageSize(),
-          neighbor_label: this.expandLabel() || undefined,
-        }),
-      ]),
-      ([entity, page]) => {
-        const ref = { label: entity.label, id: entity.id, name: entity.name };
-        this.root.set(ref);
-        this.loaded.set(this.loadKey(toNode(ref).id), {
-          loaded: page.items.length,
-          total: page.total,
-        });
-        this.add(neighborElements(ref, page.items));
-        this.cy?.getElementById(toNode(ref).id).addClass('emphasized');
-        this.select(this.cy!.getElementById(toNode(ref).id) as NodeSingular);
-      },
-    );
-  }
-
-  private expand(node: NodeSingular): void {
-    if (this.loading() || this.full()) {
+    if (this.full()) {
+      this.show('explorer.fullNotice', { max: MAX_NODES });
+      return;
+    }
+    const node = cy.getElementById(id);
+    if (node.empty()) {
       return;
     }
     const data = node.data() as NodeData;
-    const key = this.loadKey(data.id);
+    const key = this.loadKey(id, filter);
     const progress = this.loaded.get(key);
     if (progress && progress.loaded >= progress.total) {
+      this.show('explorer.allLoaded');
       return;
     }
     const center = { label: data.label, id: data.entityId, name: data.name };
     this.load(
-      this.api.neighbors(data.label, data.entityId, {
-        limit: this.pageSize(),
-        offset: progress?.loaded ?? 0,
-        neighbor_label: this.expandLabel() || undefined,
-      }),
+      this.api.neighbors(data.label, data.entityId, this.query(filter, progress?.loaded ?? 0)),
       (page) => {
         this.loaded.set(key, {
           loaded: (progress?.loaded ?? 0) + page.items.length,
           total: page.total,
         });
-        this.add(neighborElements(center, page.items), node.position());
+        const added = this.add(neighborElements(center, page.items), node.position());
+        if (!added) {
+          this.show('explorer.nothingNew');
+        }
+        this.select(cy.getElementById(id));
+      },
+    );
+  }
+
+  protected expandSelected(filter?: ExpandFilter): void {
+    const selected = this.selected();
+    if (selected) {
+      this.expand(selected.id, filter);
+    }
+  }
+
+  protected removeNode(id: string): void {
+    const cy = this.cy;
+    if (!cy || id === this.rootId()) {
+      return;
+    }
+    cy.getElementById(id).remove();
+    // Nodes left without any edge go too, except the root.
+    cy.nodes()
+      .filter((node) => node.degree(false) === 0 && node.id() !== this.rootId())
+      .remove();
+    if (this.selected()?.id === id) {
+      this.clearSelection();
+    }
+    this.refreshStats();
+    this.scheduleSave();
+  }
+
+  protected toggleLabel(label: string): void {
+    this.hidden.update((hidden) => {
+      const next = new Set(hidden);
+      if (!next.delete(label)) {
+        next.add(label);
+      }
+      return next;
+    });
+    this.applyHidden();
+    this.scheduleSave();
+  }
+
+  protected exploreFrom(node: NodeData): void {
+    this.openUrl(['/explore', node.label, node.entityId]);
+  }
+
+  protected findPaths(node: NodeData): void {
+    this.openUrl(['/paths'], { from: node.id });
+  }
+
+  protected findPathsFromRoot(): void {
+    const root = this.rootId();
+    if (root) {
+      this.openUrl(['/paths'], { from: root });
+    }
+  }
+
+  protected openDetails(node: NodeData): void {
+    this.openUrl(['/entities', node.label, node.entityId]);
+  }
+
+  protected clearSelection(): void {
+    this.cy?.elements().unselect();
+    this.cy?.edges().removeClass('highlighted');
+    this.selected.set(null);
+    this.scheduleSave();
+  }
+
+  protected legendMoved(event: CdkDragEnd): void {
+    this.legendPosition.set(event.source.getFreeDragPosition());
+    this.scheduleSave();
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement;
+    if (
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      target.closest('input, textarea, [role="menu"]')
+    ) {
+      return;
+    }
+    const selected = this.selected();
+    const actions: Record<string, () => void> = {
+      f: () => this.fit(),
+      l: () => this.runLayout(),
+      e: () => this.expandSelected(),
+      '+': () => this.zoomBy(1.25),
+      '=': () => this.zoomBy(1.25),
+      '-': () => this.zoomBy(0.8),
+      Escape: () => this.clearSelection(),
+      Delete: () => selected && this.removeNode(selected.id),
+      Backspace: () => selected && this.removeNode(selected.id),
+    };
+    const action = actions[event.key];
+    if (action) {
+      event.preventDefault();
+      action();
+    }
+  }
+
+  // ---- Graph state ----
+
+  private start(): void {
+    const [label, id, only] = [this.label(), this.id(), this.withLabel()];
+    this.cy?.elements().remove();
+    this.loaded.clear();
+    this.selected.set(null);
+    this.root.set(null);
+    this.hidden.set(new Set());
+    this.full.set(false);
+    this.expandLabel.set(only && only in LABEL_STYLES ? only : '');
+    const filter = this.toolbarFilter();
+    this.load(
+      forkJoin([this.api.entity(label, id), this.api.neighbors(label, id, this.query(filter, 0))]),
+      ([entity, page]) => {
+        const ref = { label: entity.label, id: entity.id, name: entity.name };
+        this.root.set(ref);
+        this.workspace.describe(this.tabId, { title: entity.name, label: entity.label });
+        const key = nodeId(ref);
+        this.loaded.set(this.loadKey(key, filter), {
+          loaded: page.items.length,
+          total: page.total,
+        });
+        this.add(neighborElements(ref, page.items));
+        const node = this.cy!.getElementById(key);
+        node.addClass('root');
         this.select(node);
       },
     );
+  }
+
+  private restore(state: ExplorerState): void {
+    const cy = this.cy!;
+    const root = state.nodes.find((node) => nodeId(node) === state.root);
+    if (!root) {
+      this.start();
+      return;
+    }
+    this.root.set(root);
+    this.workspace.describe(this.tabId, { title: root.name, label: root.label });
+    state.loaded.forEach(([key, progress]) => this.loaded.set(key, progress));
+    this.hidden.set(new Set(state.hidden));
+    this.layoutName.set(state.layout);
+    this.legendPosition.set(state.legend ?? { x: 0, y: 0 });
+    cy.add([
+      ...state.nodes.map((ref) => {
+        const data = toNode(ref);
+        return {
+          group: 'nodes' as const,
+          data,
+          position: state.positions[data.id] ?? { x: 0, y: 0 },
+        };
+      }),
+      ...state.edges.map((data) => ({ group: 'edges' as const, data })),
+    ]);
+    cy.getElementById(state.root).addClass('root');
+    this.applyHidden();
+    cy.viewport({ zoom: state.viewport.zoom, pan: state.viewport.pan });
+    this.refreshStats();
+    const selected = state.selected ? cy.getElementById(state.selected) : null;
+    if (selected?.nonempty()) {
+      this.select(selected);
+    }
   }
 
   private load<T>(request: Observable<T>, onLoad: (value: T) => void): void {
@@ -251,11 +460,14 @@ export class ExplorerPage {
     });
   }
 
-  /** New nodes start on a ring around `origin` (the expanded node), so the layout only refines. */
-  private add(elements: ReturnType<typeof neighborElements>, origin = { x: 0, y: 0 }): void {
+  /**
+   * Adds the elements not drawn yet; new nodes start on a ring around `origin` (the node
+   * expanded), fade in, and the layout refines their places. Returns how many nodes were new.
+   */
+  private add(elements: GraphElements, origin: Position = { x: 0, y: 0 }): number {
     const cy = this.cy;
     if (!cy) {
-      return;
+      return 0;
     }
     const existing = new Set(cy.elements().map((element) => element.id()));
     const fresh = missingElements(existing, elements);
@@ -267,38 +479,100 @@ export class ExplorerPage {
     );
     // On the first load the root comes first and takes the centre.
     const centred = existing.size === 0 ? 1 : 0;
-    const ringSize = Math.max(nodes.length - centred, 1);
-    cy.add([
+    const ring = Math.max(nodes.length - centred, 1);
+    const added = cy.add([
       ...nodes.map((data, index) => {
-        const angle = (2 * Math.PI * (index - centred)) / ringSize;
-        const radius = index < centred ? 0 : 120;
-        const position = {
-          x: origin.x + radius * Math.cos(angle),
-          y: origin.y + radius * Math.sin(angle),
+        const angle = (2 * Math.PI * (index - centred)) / ring;
+        const radius = index < centred ? 0 : 140;
+        return {
+          group: 'nodes' as const,
+          data,
+          position: {
+            x: origin.x + radius * Math.cos(angle),
+            y: origin.y + radius * Math.sin(angle),
+          },
         };
-        return { group: 'nodes' as const, data, position };
       }),
       ...edges.map((data) => ({ group: 'edges' as const, data })),
     ]);
-    this.full.set(cy.nodes().length >= MAX_NODES);
+    if (!this.preferences.reducedMotion()) {
+      added.style('opacity', 0);
+      added.animate(
+        { style: { opacity: 1 } },
+        { duration: 420, complete: () => added.removeStyle('opacity') },
+      );
+    }
+    this.applyHidden();
     this.refreshStats();
     this.runLayout();
+    return nodes.length;
   }
 
   private runLayout(): void {
-    this.cy
-      ?.layout({
-        name: 'cose',
-        animate: true,
-        animationDuration: 400,
-        randomize: false,
-        fit: true,
-        padding: 40,
-        nodeDimensionsIncludeLabels: true,
-        idealEdgeLength: () => 90,
-        nodeRepulsion: () => 12_000,
-      })
-      .run();
+    const cy = this.cy;
+    if (!cy || cy.nodes().empty()) {
+      return;
+    }
+    this.layout?.stop();
+    this.layout = cy.elements().not('.hidden').layout(this.layoutOptions());
+    this.layout.one('layoutstop', () => this.scheduleSave());
+    this.layout.run();
+  }
+
+  private layoutOptions(): LayoutOptions {
+    const animate = !this.preferences.reducedMotion();
+    const common = { animate, animationDuration: 520, fit: true, padding: 64 };
+    switch (this.layoutName()) {
+      case 'radial': {
+        // Rings by distance from the root: its neighbours first, then theirs.
+        const depths = this.depths();
+        const deepest = Math.max(1, ...depths.values());
+        return {
+          name: 'concentric',
+          ...common,
+          minNodeSpacing: 22,
+          concentric: (node: NodeSingular) => deepest - (depths.get(node.id()) ?? deepest),
+          levelWidth: () => 1,
+        } as LayoutOptions;
+      }
+      case 'grouped':
+        return {
+          name: 'grid',
+          ...common,
+          avoidOverlap: true,
+          avoidOverlapPadding: 24,
+          sort: (a: NodeSingular, b: NodeSingular) =>
+            String(a.data('label')).localeCompare(b.data('label')) ||
+            String(a.data('name')).localeCompare(b.data('name')),
+        } as LayoutOptions;
+      default:
+        return {
+          name: 'cose',
+          ...common,
+          randomize: false,
+          nodeDimensionsIncludeLabels: true,
+          idealEdgeLength: () => 96,
+          nodeRepulsion: () => 16_000,
+          gravity: 0.3,
+          numIter: 1200,
+        } as LayoutOptions;
+    }
+  }
+
+  private depths(): Map<string, number> {
+    const depths = new Map<string, number>();
+    const cy = this.cy!;
+    const root = cy.getElementById(this.rootId() ?? '');
+    if (root.nonempty()) {
+      cy.elements().bfs({
+        root,
+        directed: false,
+        visit: (node, _edge, _previous, _index, depth) => {
+          depths.set(node.id(), depth);
+        },
+      });
+    }
+    return depths;
   }
 
   private select(node: NodeSingular): void {
@@ -306,23 +580,32 @@ export class ExplorerPage {
     if (!cy || node.empty()) {
       return;
     }
-    cy.elements().unselect();
-    cy.edges().removeClass('highlighted');
-    node.select();
-    node.connectedEdges().addClass('highlighted');
-    const data = node.data() as NodeData;
-    const progress = this.loaded.get(this.loadKey(data.id));
-    this.selection.set({
-      node: data,
-      loaded: progress?.loaded ?? 0,
-      total: progress?.total ?? null,
+    cy.batch(() => {
+      cy.elements().unselect();
+      cy.edges().removeClass('highlighted');
+      node.select();
+      node.connectedEdges().addClass('highlighted');
     });
+    this.selected.set(node.data() as NodeData);
+    this.selectedInView.set(node.connectedEdges().length);
+    this.scheduleSave();
   }
 
-  private clearSelection(): void {
-    this.cy?.elements().unselect();
-    this.cy?.edges().removeClass('highlighted');
-    this.selection.set(null);
+  private applyHidden(): void {
+    const cy = this.cy;
+    if (!cy) {
+      return;
+    }
+    const hidden = this.hidden();
+    cy.batch(() => {
+      cy.nodes().forEach((node) => {
+        node.toggleClass('hidden', hidden.has(node.data('label')) && !node.hasClass('root'));
+      });
+    });
+    const selected = this.selected();
+    if (selected && hidden.has(selected.label) && selected.id !== this.rootId()) {
+      this.clearSelection();
+    }
   }
 
   private refreshStats(): void {
@@ -330,12 +613,148 @@ export class ExplorerPage {
     if (!cy) {
       return;
     }
+    const perLabel = new Map<string, number>();
+    cy.nodes().forEach((node) => {
+      const label = node.data('label') as string;
+      perLabel.set(label, (perLabel.get(label) ?? 0) + 1);
+    });
+    this.legend.set(
+      [...perLabel].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count),
+    );
     this.counts.set({ nodes: cy.nodes().length, edges: cy.edges().length });
-    this.legend.set([...new Set(cy.nodes().map((node) => node.data('label') as string))]);
+    this.full.set(cy.nodes().length >= MAX_NODES);
+    const selected = this.selected();
+    if (selected) {
+      this.selectedInView.set(cy.getElementById(selected.id).connectedEdges().length);
+    }
   }
 
-  /** Progress is tracked per node and per label filter: each filter pages independently. */
-  private loadKey(nodeId: string): string {
-    return `${nodeId}|${this.expandLabel()}`;
+  private bindEvents(cy: Core): void {
+    cy.on('tap', 'node', (event) => this.select(event.target as NodeSingular));
+    cy.on('dbltap', 'node', (event) => this.expand((event.target as NodeSingular).id()));
+    cy.on('tap', (event) => {
+      if (event.target === cy) {
+        this.clearSelection();
+      }
+    });
+    cy.on('cxttap', 'node', (event) => this.openMenu(event));
+    cy.on('mouseover', 'node', (event) => {
+      const neighbourhood = (event.target as NodeSingular).closedNeighborhood();
+      cy.batch(() => {
+        cy.elements().not(neighbourhood).addClass('faded');
+      });
+    });
+    cy.on('mouseout', 'node', () => cy.elements().removeClass('faded'));
+    cy.on('mouseover', 'edge', (event) => event.target.addClass('hovered'));
+    cy.on('mouseout', 'edge', (event) => event.target.removeClass('hovered'));
+    cy.on('dragfree', 'node', () => this.scheduleSave());
+    cy.on('viewport', () => {
+      cancelAnimationFrame(this.viewportFrame);
+      this.viewportFrame = requestAnimationFrame(() => this.onViewport());
+    });
+  }
+
+  /** Moves the dot grid with the graph, like a sheet under the nodes. */
+  private onViewport(): void {
+    const cy = this.cy;
+    if (!cy || cy.destroyed()) {
+      return;
+    }
+    const zoom = cy.zoom();
+    const pan = cy.pan();
+    let size = GRID * zoom;
+    while (size < 12) {
+      size *= 2;
+    }
+    const style = this.canvas().nativeElement.style;
+    style.setProperty('--grid-size', `${size}px`);
+    style.setProperty('--grid-x', `${pan.x}px`);
+    style.setProperty('--grid-y', `${pan.y}px`);
+    this.zoom.set(zoom);
+    this.scheduleSave();
+  }
+
+  private openMenu(event: EventObject): void {
+    const node = event.target as NodeSingular;
+    this.select(node);
+    this.menuNode.set(node.data() as NodeData);
+    this.menuAt.set(event.renderedPosition);
+    // The anchor moves on the next render; the menu opens there.
+    requestAnimationFrame(() => this.menuTrigger().openMenu());
+  }
+
+  private stylesheet() {
+    return graphStylesheet(
+      canvasColors(this.canvas().nativeElement, this.preferences.mode() === 'dark'),
+      { edgeLabels: this.preferences.edgeLabels() },
+    );
+  }
+
+  private toolbarFilter(): ExpandFilter {
+    return this.expandLabel() ? { label: this.expandLabel() } : {};
+  }
+
+  private query(filter: ExpandFilter, offset: number): NeighborQuery {
+    return {
+      limit: this.preferences.expansion(),
+      offset,
+      rel_type: filter.type,
+      neighbor_label: filter.label,
+      direction: filter.direction,
+    };
+  }
+
+  /** Progress is tracked per node and per filter: each filter pages independently. */
+  private loadKey(id: string, filter: ExpandFilter): string {
+    return [id, filter.type ?? '', filter.label ?? '', filter.direction ?? ''].join('|');
+  }
+
+  private openUrl(commands: string[], queryParams?: Record<string, string>): void {
+    const url = this.router.serializeUrl(this.router.createUrlTree(commands, { queryParams }));
+    this.workspace.open(url, { newTab: true });
+  }
+
+  private show(key: string, params?: Record<string, unknown>): void {
+    clearTimeout(this.noticeTimer);
+    this.notice.set(this.transloco.translate(key, params));
+    this.noticeTimer = setTimeout(() => this.notice.set(null), NOTICE_MS);
+  }
+
+  private duration(ms: number): number {
+    return this.preferences.reducedMotion() ? 0 : ms;
+  }
+
+  private scheduleSave(): void {
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => this.saveNow(), SAVE_DELAY_MS);
+  }
+
+  private saveNow(): void {
+    const cy = this.cy;
+    const root = this.rootId();
+    if (!cy || cy.destroyed() || !root) {
+      return;
+    }
+    const positions: Record<string, Position> = {};
+    cy.nodes().forEach((node) => {
+      const { x, y } = node.position();
+      positions[node.id()] = { x: Math.round(x), y: Math.round(y) };
+    });
+    const state: ExplorerState = {
+      root,
+      nodes: cy.nodes().map((node) => {
+        const data = node.data() as NodeData;
+        return { label: data.label, id: data.entityId, name: data.name };
+      }),
+      edges: cy.edges().map((edge) => edge.data() as EdgeData),
+      positions,
+      loaded: [...this.loaded],
+      hidden: [...this.hidden()],
+      layout: this.layoutName(),
+      viewport: { zoom: cy.zoom(), pan: cy.pan() },
+      selected: this.selected()?.id ?? null,
+      legend: this.legendPosition(),
+    };
+    this.workspace.saveState(this.tabId, state);
   }
 }

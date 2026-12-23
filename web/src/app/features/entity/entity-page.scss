@@ -1,11 +1,33 @@
+@use '@angular/material' as mat;
+
+:host {
+  padding: 24px 28px 32px;
+  // Card titles on the application's type scale rather than Material's larger defaults.
+  @include mat.card-overrides(
+    (
+      title-text-size: 15px,
+      title-text-weight: 600,
+      title-text-line-height: 1.35,
+      subtitle-text-size: 13px,
+      subtitle-text-weight: 400,
+      subtitle-text-line-height: 1.45,
+      subtitle-text-color: var(--text-2),
+    )
+  );
+}
+
 .entity-header {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  align-items: center;
   gap: 16px;
   padding-left: 16px;
   border-left: 4px solid;
   margin-bottom: 24px;
+}
+
+.entity-title {
+  flex: 1;
+  min-width: 0;
 }
 
 .header-actions {
@@ -81,6 +103,11 @@
 
 .neighbors {
   margin-top: 32px;
+
+  // Room for the floating labels of the outlined fields below.
+  h2 {
+    margin-bottom: 18px;
+  }
 }
 
 .filters {

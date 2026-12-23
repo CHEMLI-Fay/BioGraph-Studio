@@ -1,0 +1,150 @@
+:host {
+  display: block;
+}
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 50px;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration) ease;
+
+  &:focus-within {
+    border-color: var(--accent);
+    box-shadow:
+      0 0 0 4px light-dark(rgb(79 70 229 / 12%), rgb(139 143 249 / 18%)),
+      var(--shadow-md);
+  }
+}
+
+.lead {
+  margin: 0 4px 0 16px;
+  color: var(--text-3);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+
+  &::placeholder {
+    color: var(--text-3);
+  }
+
+  &::-webkit-search-cancel-button {
+    display: none;
+  }
+}
+
+.trail {
+  margin-right: 14px;
+  color: var(--text-3);
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+.results {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  max-height: 380px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-lg);
+  // The field may sit on a photograph with white text: the list keeps the page's ink.
+  color: var(--text);
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    cursor: pointer;
+
+    &.active {
+      background: var(--surface-hover);
+
+      .go {
+        opacity: 1;
+      }
+    }
+  }
+
+  .empty {
+    justify-content: center;
+    padding: 18px;
+    color: var(--text-2);
+    cursor: default;
+  }
+}
+
+.results-enter {
+  animation: drop var(--duration) var(--ease-out);
+}
+
+.hit {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.hit-name {
+  overflow: hidden;
+  font-weight: 550;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hit-type {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 12px;
+  opacity: 0;
+  transition: opacity var(--duration-fast) ease;
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

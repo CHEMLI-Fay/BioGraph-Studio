@@ -94,38 +94,38 @@
       "realmRoles": ["viewer"]
     },
     {
-      "username": "demo-viewer",
+      "username": "viewer",
       "enabled": true,
-      "email": "viewer@biograph.example",
+      "email": "maya.chen@biograph.example",
       "emailVerified": true,
-      "firstName": "Demo",
-      "lastName": "Viewer",
+      "firstName": "Maya",
+      "lastName": "Chen",
       "credentials": [
-        { "type": "password", "value": "${BIOGRAPH_DEMO_PASSWORD}", "temporary": false }
+        { "type": "password", "value": "${BIOGRAPH_USER_PASSWORD}", "temporary": false }
       ],
       "realmRoles": ["viewer"]
     },
     {
-      "username": "demo-curator",
+      "username": "curator",
       "enabled": true,
-      "email": "curator@biograph.example",
+      "email": "lucas.moreau@biograph.example",
       "emailVerified": true,
-      "firstName": "Demo",
-      "lastName": "Curator",
+      "firstName": "Lucas",
+      "lastName": "Moreau",
       "credentials": [
-        { "type": "password", "value": "${BIOGRAPH_DEMO_PASSWORD}", "temporary": false }
+        { "type": "password", "value": "${BIOGRAPH_USER_PASSWORD}", "temporary": false }
       ],
       "realmRoles": ["curator"]
     },
     {
-      "username": "demo-admin",
+      "username": "admin",
       "enabled": true,
-      "email": "admin@biograph.example",
+      "email": "sarah.haddad@biograph.example",
       "emailVerified": true,
-      "firstName": "Demo",
-      "lastName": "Admin",
+      "firstName": "Sarah",
+      "lastName": "Haddad",
       "credentials": [
-        { "type": "password", "value": "${BIOGRAPH_DEMO_PASSWORD}", "temporary": false }
+        { "type": "password", "value": "${BIOGRAPH_USER_PASSWORD}", "temporary": false }
       ],
       "realmRoles": ["admin"]
     }

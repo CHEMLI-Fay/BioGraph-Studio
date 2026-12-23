@@ -2,10 +2,11 @@
   <mat-progress-bar mode="indeterminate" aria-label="Loading entity" />
 } @else if (entity.error()) {
   <p class="error" role="alert">{{ describeError(entity.error()) }}</p>
-  <a mat-button routerLink="/">Back to the overview</a>
+  <a class="btn" routerLink="/start">Back to the start page</a>
 } @else if (entity.value(); as item) {
   <header class="entity-header" [style.border-left-color]="style().color">
-    <div>
+    <app-entity-avatar [label]="item.label" [size]="52" [decorative]="true" />
+    <div class="entity-title">
       <app-label-badge [label]="item.label" />
       <h1>{{ item.name }}</h1>
       <p class="muted">
@@ -13,12 +14,12 @@
       </p>
     </div>
     <div class="header-actions">
-      <a mat-stroked-button routerLink="/paths" [queryParams]="pathsQuery()">
-        <mat-icon>route</mat-icon>
+      <a class="btn" routerLink="/paths" [queryParams]="pathsQuery()">
+        <ng-icon name="lucideRoute" />
         Find paths
       </a>
-      <a mat-flat-button [routerLink]="['/explore', item.label, item.id]">
-        <mat-icon>hub</mat-icon>
+      <a class="btn primary" [routerLink]="['/explore', item.label, item.id]">
+        <ng-icon name="lucideWaypoints" />
         Explore graph
       </a>
     </div>

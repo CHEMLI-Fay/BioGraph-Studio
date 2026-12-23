@@ -42,7 +42,7 @@ services:
       JAVA_OPTS_KC_HEAP: -Xms128m -Xmx384m
       # Substituted into the realm file at import time.
       BIOGRAPH_AGENT_CLIENT_SECRET: ${BIOGRAPH_AGENT_CLIENT_SECRET:?Set BIOGRAPH_AGENT_CLIENT_SECRET in .env}
-      BIOGRAPH_DEMO_PASSWORD: ${BIOGRAPH_DEMO_PASSWORD:?Set BIOGRAPH_DEMO_PASSWORD in .env}
+      BIOGRAPH_USER_PASSWORD: ${BIOGRAPH_USER_PASSWORD:?Set BIOGRAPH_USER_PASSWORD in .env}
     volumes:
       - ./config/keycloak:/opt/keycloak/data/import:ro
     ports:

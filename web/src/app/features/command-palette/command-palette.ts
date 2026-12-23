@@ -1,3 +1,4 @@
+import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import {
   Component,
   ElementRef,
@@ -9,69 +10,109 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { MatDialogRef } from '@angular/material/dialog';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { Router } from '@angular/router';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { NgIcon } from '@ng-icons/core';
 
-import { NAV_ITEMS } from '../../core/navigation';
-import { Theme } from '../../core/theme';
-import { entitySearch } from '../../shared/entity-search';
-import { LabelBadge } from '../../shared/label-badge';
+import { labelStyle } from '../../core/labels';
+import { KIND_ICONS, NAV_ITEMS } from '../../core/navigation';
+import { Preferences } from '../../core/preferences';
+import { Workspace } from '../../core/workspace';
+import { EntityAvatar } from '../../shared/entity-avatar';
+import { MIN_QUERY, entitySearch } from '../../shared/entity-search';
+import { dismiss } from '../../shared/overlay';
 
-export interface PaletteItem {
-  group: 'Pages' | 'Actions' | 'Entities';
-  icon: string;
-  title: string;
-  /** Node label, shown as a badge for entities. */
-  label?: string;
-  run: () => void;
+export interface PaletteData {
+  /** `explore` lists entities only, to pick where an exploration starts. */
+  mode: 'all' | 'explore';
 }
 
-/** Ctrl+K palette: jump to a page, run an action or open an entity, from the keyboard. */
+/** What the shell should open once the palette has closed. */
+export type PaletteResult = 'settings' | 'shortcuts' | undefined;
+
+export interface PaletteItem {
+  group: 'recent' | 'views' | 'actions' | 'entities';
+  title: string;
+  icon?: string;
+  /** Node label, shown as its photograph. */
+  label?: string;
+  /** Kind of item or keyboard shortcut, on the right. */
+  hint?: string;
+  run: (newTab: boolean) => PaletteResult | void;
+}
+
+/** Ctrl+K palette: reopen recent work, switch view, run an action or explore an entity. */
 @Component({
   selector: 'app-command-palette',
-  imports: [LabelBadge, MatIconModule, MatProgressBarModule],
+  imports: [EntityAvatar, NgIcon, TranslocoDirective],
   templateUrl: './command-palette.html',
   styleUrl: './command-palette.scss',
 })
 export class CommandPalette {
-  private readonly router = inject(Router);
-  private readonly theme = inject(Theme);
-  private readonly dialog = inject(MatDialogRef<CommandPalette>);
+  private readonly ref = inject<DialogRef<PaletteResult>>(DialogRef);
+  private readonly workspace = inject(Workspace);
+  private readonly preferences = inject(Preferences);
+  private readonly transloco = inject(TranslocoService);
 
+  protected readonly mode = inject<PaletteData | null>(DIALOG_DATA, { optional: true })?.mode ?? 'all';
   protected readonly query = signal('');
-  private readonly input = viewChild.required<ElementRef<HTMLInputElement>>('input');
-  private readonly text = computed(() => this.query().trim());
+  protected readonly text = computed(() => this.query().trim());
+  protected readonly minQuery = MIN_QUERY;
+  private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
 
   private readonly search = entitySearch(this.query);
   protected readonly searching = this.search.searching;
   protected readonly searchFailed = this.search.failed;
 
   protected readonly items = computed<PaletteItem[]>(() => {
-    const needle = this.text().toLowerCase();
-    const commands: PaletteItem[] = [
-      ...NAV_ITEMS.map((page) => ({
-        group: 'Pages' as const,
-        icon: page.icon,
-        title: page.title,
-        run: () => void this.router.navigateByUrl(page.path),
-      })),
-      {
-        group: 'Actions',
-        icon: this.theme.mode() === 'dark' ? 'light_mode' : 'dark_mode',
-        title: this.theme.mode() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme',
-        run: () => this.theme.toggle(),
-      },
-    ];
+    const t = (key: string) => this.transloco.translate(key);
     const entities: PaletteItem[] = this.search.hits().map((hit) => ({
-      group: 'Entities',
-      icon: 'description',
+      group: 'entities',
       title: hit.name,
       label: hit.label,
-      run: () => void this.router.navigate(['/entities', hit.label, hit.id]),
+      hint: labelStyle(hit.label).title,
+      run: (newTab) =>
+        this.workspace.open(`/explore/${hit.label}/${encodeURIComponent(hit.id)}`, { newTab }),
     }));
-    return [...commands.filter((item) => item.title.toLowerCase().includes(needle)), ...entities];
+    if (this.mode === 'explore') {
+      return entities;
+    }
+
+    const needle = this.text().toLowerCase();
+    const recent: PaletteItem[] = needle
+      ? []
+      : this.workspace
+          .recent()
+          .slice(0, 5)
+          .map((item) => ({
+            group: 'recent',
+            title: item.title,
+            label: item.label,
+            icon: KIND_ICONS[item.kind],
+            hint: t(`start.kinds.${item.kind}`),
+            run: (newTab) => this.workspace.open(item.url, { newTab }),
+          }));
+    const dark = this.preferences.mode() === 'dark';
+    const commands: PaletteItem[] = [
+      ...NAV_ITEMS.filter((item) => item.kind !== 'explore').map(
+        (item): PaletteItem => ({
+          group: 'views',
+          title: t(item.title),
+          icon: item.icon,
+          run: () =>
+            item.kind === 'start' ? this.workspace.newTab() : this.workspace.focusKind(item.kind, item.url),
+        }),
+      ),
+      { group: 'actions', title: t('palette.newTab'), icon: 'lucidePlus', hint: 'Alt T', run: () => this.workspace.newTab() },
+      {
+        group: 'actions',
+        title: t(dark ? 'palette.lightTheme' : 'palette.darkTheme'),
+        icon: dark ? 'lucideSun' : 'lucideMoon',
+        run: () => this.preferences.toggleTheme(),
+      },
+      { group: 'actions', title: t('palette.settings'), icon: 'lucideSettings', hint: 'Ctrl ,', run: () => 'settings' },
+      { group: 'actions', title: t('palette.shortcuts'), icon: 'lucideKeyboard', hint: '?', run: () => 'shortcuts' },
+    ];
+    return [...recent, ...commands.filter((item) => item.title.toLowerCase().includes(needle)), ...entities];
   });
 
   /** Highlighted row, back on the first one whenever the list changes. */
@@ -79,7 +120,7 @@ export class CommandPalette {
 
   constructor() {
     // Focus at once, not after the opening animation, so the first keystrokes are kept.
-    afterNextRender(() => this.input().nativeElement.focus());
+    afterNextRender(() => this.field().nativeElement.focus());
 
     effect(() => {
       document.getElementById(this.optionId(this.active()))?.scrollIntoView({ block: 'nearest' });
@@ -102,13 +143,12 @@ export class CommandPalette {
       event.preventDefault();
       const item = this.items()[this.active()];
       if (item) {
-        this.choose(item);
+        this.choose(item, event.ctrlKey || event.metaKey);
       }
     }
   }
 
-  protected choose(item: PaletteItem): void {
-    this.dialog.close();
-    item.run();
+  protected choose(item: PaletteItem, newTab = false): void {
+    dismiss(this.ref, item.run(newTab) ?? undefined);
   }
 }

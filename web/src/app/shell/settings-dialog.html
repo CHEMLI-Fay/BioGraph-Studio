@@ -1,0 +1,233 @@
+<div class="settings" *transloco="let t">
+  <nav class="side" [attr.aria-label]="t('settings.title')">
+    <h1>{{ t('settings.title') }}</h1>
+    @for (item of sections; track item.id) {
+      <button
+        class="side-item"
+        type="button"
+        [class.active]="section() === item.id"
+        [attr.aria-current]="section() === item.id ? 'page' : null"
+        (click)="section.set(item.id)"
+      >
+        <ng-icon [name]="item.icon" />{{ t('settings.sections.' + item.id + '.title') }}
+      </button>
+    }
+  </nav>
+
+  <div class="content">
+    <header class="content-head">
+      <div>
+        <h2>{{ t('settings.sections.' + section() + '.title') }}</h2>
+        <p class="faint">{{ t('settings.sections.' + section() + '.hint') }}</p>
+      </div>
+      <button class="icon-btn" type="button" [attr.aria-label]="t('settings.close')" (click)="close()">
+        <ng-icon name="lucideX" />
+      </button>
+    </header>
+
+    <div class="content-body">
+      @switch (section()) {
+        @case ('profile') {
+          <div class="profile-card">
+            <span class="initials">{{ profile.initials }}</span>
+            <div class="profile-text">
+              <strong>{{ profile.name }}</strong>
+              <span class="faint">{{ profile.username }}</span>
+              @if (profile.email) {
+                <span class="faint">{{ profile.email }}</span>
+              }
+            </div>
+          </div>
+
+          <div class="setting">
+            <div class="setting-text">
+              <span class="setting-title">{{ t('settings.profile.role') }}</span>
+              <span class="faint">{{ t('settings.profile.roleHint') }}</span>
+            </div>
+            <span class="chip role">
+              <ng-icon name="lucideShieldCheck" size="13" />
+              {{ session.role() ? t('roles.' + session.role()) : t('settings.profile.noRole') }}
+            </span>
+          </div>
+
+          <div class="setting">
+            <div class="setting-text">
+              <span class="setting-title">{{ t('settings.profile.security') }}</span>
+              <span class="faint">{{ t('settings.profile.securityHint') }}</span>
+            </div>
+            <a class="btn" [href]="session.accountUrl" target="_blank" rel="noopener">
+              {{ t('settings.profile.manage') }}<ng-icon name="lucideExternalLink" size="14" />
+            </a>
+          </div>
+
+          <div class="setting">
+            <div class="setting-text">
+              <span class="setting-title">{{ t('settings.profile.signOut') }}</span>
+              <span class="faint">{{ t('settings.profile.signOutHint') }}</span>
+            </div>
+            <button class="btn" type="button" (click)="session.signOut()">
+              <ng-icon name="lucideLogOut" size="14" />{{ t('settings.profile.signOut') }}
+            </button>
+          </div>
+        }
+
+        @case ('appearance') {
+          <div class="block">
+            <span class="setting-title">{{ t('settings.theme.title') }}</span>
+            <div class="themes" role="radiogroup" [attr.aria-label]="t('settings.theme.title')">
+              @for (choice of themes; track choice) {
+                <button
+                  class="theme"
+                  type="button"
+                  role="radio"
+                  [attr.aria-checked]="preferences.theme() === choice"
+                  (click)="preferences.set('theme', choice)"
+                >
+                  <span class="preview" aria-hidden="true">
+                    <span class="pv" [class.dark]="choice === 'dark'">
+                      <span class="pv-bar"></span>
+                      <span class="pv-rail"></span>
+                      <span class="pv-panel"><span class="pv-line"></span><span class="pv-line short"></span></span>
+                    </span>
+                    @if (choice === 'system') {
+                      <span class="pv dark half">
+                        <span class="pv-bar"></span>
+                        <span class="pv-rail"></span>
+                        <span class="pv-panel"><span class="pv-line"></span><span class="pv-line short"></span></span>
+                      </span>
+                    }
+                  </span>
+                  <span class="theme-name">
+                    @if (preferences.theme() === choice) {
+                      <ng-icon name="lucideCheck" size="14" />
+                    }
+                    {{ t('settings.theme.' + choice) }}
+                  </span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="setting">
+            <div class="setting-text">
+              <span class="setting-title">{{ t('settings.motion.title') }}</span>
+              <span class="faint">{{ t('settings.motion.hint') }}</span>
+            </div>
+            <div class="segmented" role="radiogroup" [attr.aria-label]="t('settings.motion.title')">
+              @for (choice of motions; track choice) {
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.aria-checked]="preferences.motion() === choice"
+                  (click)="preferences.set('motion', choice)"
+                >
+                  {{ t('settings.motion.' + choice) }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        @case ('graph') {
+          <div class="setting">
+            <div class="setting-text">
+              <span class="setting-title">{{ t('settings.graph.expansion') }}</span>
+              <span class="faint">{{ t('settings.graph.expansionHint') }}</span>
+            </div>
+            <div class="segmented" role="radiogroup" [attr.aria-label]="t('settings.graph.expansion')">
+              @for (size of sizes; track size) {
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.aria-checked]="preferences.expansion() === size"
+                  (click)="preferences.set('expansion', size)"
+                >
+                  {{ size }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="setting">
+            <div class="setting-text">
+              <span class="setting-title" id="edge-labels">{{ t('settings.graph.edgeLabels') }}</span>
+              <span class="faint">{{ t('settings.graph.edgeLabelsHint') }}</span>
+            </div>
+            <button
+              class="switch"
+              type="button"
+              role="switch"
+              aria-labelledby="edge-labels"
+              [attr.aria-checked]="preferences.edgeLabels()"
+              (click)="preferences.set('edgeLabels', !preferences.edgeLabels())"
+            >
+              <span class="knob"></span>
+            </button>
+          </div>
+        }
+
+        @case ('about') {
+          <p class="intro">{{ t('settings.about.intro') }}</p>
+          <a class="btn sm project" href="https://het.io" target="_blank" rel="noopener">
+            {{ t('settings.about.project') }}<ng-icon name="lucideExternalLink" size="13" />
+          </a>
+
+          <section class="block">
+            <div class="setting-text">
+              <span class="setting-title">{{ t('settings.about.dataTitle') }}</span>
+              <span class="faint">{{ t('settings.about.dataHint') }}</span>
+            </div>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ t('settings.about.type') }}</th>
+                  <th scope="col">{{ t('settings.about.source') }}</th>
+                  <th scope="col">{{ t('settings.about.licence') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of sources; track row.label) {
+                  <tr>
+                    <td><span class="dot" [style.background]="row.style.color"></span>{{ t('types.' + row.label + '.plural') }}</td>
+                    <td>
+                      @for (source of row.sources; track source.name) {
+                        <div>{{ source.name }}</div>
+                      }
+                    </td>
+                    <td>
+                      @for (source of row.sources; track source.name) {
+                        <div class="numeric">{{ source.licence }}</div>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+
+          <section class="block">
+            <div class="setting-text">
+              <span class="setting-title">{{ t('settings.about.imagesTitle') }}</span>
+              <span class="faint">{{ t('settings.about.imagesHint') }}</span>
+            </div>
+            <ul class="credits">
+              @for (credit of credits; track credit.file) {
+                <li>
+                  <img [src]="'/images/' + credit.file" alt="" loading="lazy" />
+                  <div class="credit-text">
+                    <a [href]="credit.source" target="_blank" rel="noopener">{{ credit.title }}</a>
+                    <span class="faint">
+                      {{ credit.author }} ·
+                      <a [href]="credit.licenceUrl" target="_blank" rel="noopener">{{ credit.licence }}</a>
+                      · {{ credit.usage }}
+                    </span>
+                  </div>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
+    </div>
+  </div>
+</div>

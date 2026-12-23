@@ -1,7 +1,11 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { MAT_ICON_DEFAULT_OPTIONS } from '@angular/material/icon';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import {
+  RouteReuseStrategy,
+  provideRouter,
+  withComponentInputBinding,
+  withViewTransitions,
+} from '@angular/router';
 import {
   AutoRefreshTokenService,
   INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG,
@@ -15,6 +19,9 @@ import {
 
 import { routes } from './app.routes';
 import { KEYCLOAK_CONFIG } from './core/config';
+import { provideI18n } from './core/i18n';
+import { provideAppIcons } from './core/icons';
+import { TabReuseStrategy } from './core/workspace';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -42,8 +49,22 @@ export const appConfig: ApplicationConfig = {
       ],
     },
     provideHttpClient(withInterceptors([includeBearerTokenInterceptor])),
-    provideRouter(routes, withComponentInputBinding()),
-    // Icons come from the self-hosted Material Symbols font, not a third-party CDN.
-    { provide: MAT_ICON_DEFAULT_OPTIONS, useValue: { fontSet: 'material-symbols-outlined' } },
+    provideRouter(
+      routes,
+      withComponentInputBinding(),
+      withViewTransitions({
+        skipInitialTransition: true,
+        // With reduced motion, views change at once.
+        onViewTransitionCreated: ({ transition }) => {
+          if (document.documentElement.classList.contains('reduce-motion')) {
+            transition.skipTransition();
+          }
+        },
+      }),
+    ),
+    // Each tab keeps its own view: two explorer tabs are two explorers.
+    { provide: RouteReuseStrategy, useClass: TabReuseStrategy },
+    provideI18n(),
+    provideAppIcons(),
   ],
 };

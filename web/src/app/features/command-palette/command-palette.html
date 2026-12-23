@@ -1,60 +1,65 @@
-<div class="search">
-  <mat-icon aria-hidden="true">search</mat-icon>
-  <input
-    #input
-    type="text"
-    role="combobox"
-    aria-label="Search pages, actions and entities"
-    aria-autocomplete="list"
-    aria-expanded="true"
-    aria-controls="palette-options"
-    [attr.aria-activedescendant]="items().length ? optionId(active()) : null"
-    placeholder="Search pages, actions, genes, compounds, diseases..."
-    autocomplete="off"
-    spellcheck="false"
-    [value]="query()"
-    (input)="query.set($any($event.target).value)"
-    (keydown)="onKeydown($event)"
-  />
-  <kbd>Esc</kbd>
-</div>
-@if (searching()) {
-  <mat-progress-bar mode="indeterminate" aria-label="Searching" />
-} @else {
-  <div class="progress-placeholder"></div>
-}
-
-<ul id="palette-options" class="options" role="listbox" aria-label="Results">
-  @for (item of items(); track item.group + item.title + (item.label ?? ''); let i = $index) {
-    @if (i === 0 || items()[i - 1].group !== item.group) {
-      <li class="group" role="presentation">{{ item.group }}</li>
+<div class="palette" *transloco="let t; prefix: 'palette'">
+  <div class="field-row">
+    <ng-icon name="lucideSearch" size="18" />
+    <input
+      #field
+      type="text"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded="true"
+      aria-controls="palette-options"
+      autocomplete="off"
+      spellcheck="false"
+      [attr.aria-label]="t('label')"
+      [attr.aria-activedescendant]="items().length ? optionId(active()) : null"
+      [placeholder]="mode === 'explore' ? t('explorePlaceholder') : t('placeholder')"
+      [value]="query()"
+      (input)="query.set(field.value)"
+      (keydown)="onKeydown($event)"
+    />
+    @if (searching()) {
+      <ng-icon name="lucideLoaderCircle" class="spin" />
     }
-    <li
-      [id]="optionId(i)"
-      class="option"
-      role="option"
-      [class.active]="i === active()"
-      [attr.aria-selected]="i === active()"
-      (click)="choose(item)"
-      (mousemove)="active.set(i)"
-    >
-      <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
-      <span class="title">{{ item.title }}</span>
-      @if (item.label) {
-        <app-label-badge [label]="item.label" />
+    <kbd>Esc</kbd>
+  </div>
+
+  <ul id="palette-options" class="options" role="listbox" [attr.aria-label]="t('results')">
+    @for (item of items(); track item.group + item.title + (item.label ?? ''); let index = $index) {
+      @if (index === 0 || items()[index - 1].group !== item.group) {
+        <li class="group" role="presentation">{{ t('groups.' + item.group) }}</li>
       }
-    </li>
+      <li
+        class="option"
+        role="option"
+        [id]="optionId(index)"
+        [class.active]="index === active()"
+        [attr.aria-selected]="index === active()"
+        (click)="choose(item, $event.ctrlKey || $event.metaKey)"
+        (mousemove)="active.set(index)"
+      >
+        @if (item.label) {
+          <app-entity-avatar [label]="item.label" [size]="24" [decorative]="true" />
+        } @else {
+          <span class="option-icon"><ng-icon [name]="item.icon ?? 'lucideArrowRight'" size="14" /></span>
+        }
+        <span class="option-title">{{ item.title }}</span>
+        @if (item.hint) {
+          <span class="option-hint">{{ item.hint }}</span>
+        }
+        <ng-icon name="lucideCornerDownLeft" size="13" class="enter" />
+      </li>
+    }
+  </ul>
+
+  @if (searchFailed()) {
+    <p class="status" role="alert">{{ t('failed') }}</p>
+  } @else if (!items().length && !searching()) {
+    <p class="status">{{ text().length < minQuery ? t('typeMore') : t('none', { query: text() }) }}</p>
   }
-</ul>
 
-@if (searchFailed()) {
-  <p class="status error" role="alert">Search is unavailable.</p>
-} @else if (!items().length && !searching()) {
-  <p class="status muted">No result for "{{ query().trim() }}".</p>
-}
-
-<footer class="hints muted">
-  <span><kbd>↑</kbd><kbd>↓</kbd> to move</span>
-  <span><kbd>Enter</kbd> to open</span>
-  <span>Type at least two letters to search entities</span>
-</footer>
+  <footer class="hints">
+    <span><kbd>↑</kbd><kbd>↓</kbd>{{ t('move') }}</span>
+    <span><kbd>Enter</kbd>{{ t('open') }}</span>
+    <span><kbd>Ctrl</kbd><kbd>Enter</kbd>{{ t('openNewTab') }}</span>
+  </footer>
+</div>

@@ -2,8 +2,8 @@ import { Component, input, linkedSignal, model } from '@angular/core';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { NgIcon } from '@ng-icons/core';
 
 import { EntityRef, SearchHit } from '../core/models';
 import { MIN_QUERY, entitySearch } from './entity-search';
@@ -22,8 +22,8 @@ import { LabelBadge } from './label-badge';
     MatAutocompleteModule,
     MatButtonModule,
     MatFormFieldModule,
-    MatIconModule,
     MatInputModule,
+    NgIcon,
   ],
   template: `
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -41,7 +41,7 @@ import { LabelBadge } from './label-badge';
       }
       @if (text()) {
         <button mat-icon-button matSuffix type="button" aria-label="Clear" (click)="clear()">
-          <mat-icon>close</mat-icon>
+          <ng-icon name="lucideX" size="18" />
         </button>
       }
       <mat-autocomplete

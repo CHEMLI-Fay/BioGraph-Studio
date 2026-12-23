@@ -1,0 +1,91 @@
+<div class="sheet" *transloco="let t">
+  <figure class="cover">
+    <img [src]="style.image" [style.object-position]="style.focus" alt="" />
+    <button class="icon-btn close" type="button" [attr.aria-label]="t('common.close')" (click)="close()">
+      <ng-icon name="lucideX" />
+    </button>
+    <figcaption>
+      @if (data.count !== null) {
+        <span class="count">{{ data.count | number }}</span>
+      }
+      <h1>{{ t('types.' + data.label + '.plural') }}</h1>
+    </figcaption>
+  </figure>
+
+  <div class="body">
+    <p class="description">{{ t('types.' + data.label + '.description') }}</p>
+    <dl class="facts">
+      <div>
+        <dt>{{ t('sheet.source') }}</dt>
+        @for (source of sources; track source.name) {
+          <dd>{{ source.name }} <span class="faint">· {{ source.licence }}</span></dd>
+        }
+      </div>
+      <div>
+        <dt>{{ t('sheet.colour') }}</dt>
+        <dd><span class="dot" [style.background]="style.color"></span>{{ style.title }}</dd>
+      </div>
+    </dl>
+
+    <section>
+      <h2>{{ t('sheet.central') }}</h2>
+      <p class="faint lede">{{ t('sheet.centralHint') }}</p>
+      <ol class="ranking">
+        @if (ranking.value(); as entities) {
+          @for (entity of entities; track entity.id; let index = $index) {
+            <li [style.--i]="index">
+              <button type="button" (click)="explore(entity)">
+                <span class="rank">{{ index + 1 }}</span>
+                <span class="name">{{ entity.name }}</span>
+                <span class="score" [style.--share]="entity.score / topScore()">
+                  <span class="score-bar" aria-hidden="true"></span>
+                  {{ entity.score | number: '1.1-1' }}
+                </span>
+                <ng-icon name="lucideChevronRight" size="14" class="faint" />
+              </button>
+            </li>
+          }
+        } @else if (ranking.error()) {
+          <li class="error">{{ t('common.unavailable') }}</li>
+        } @else {
+          @for (row of [1, 2, 3, 4, 5]; track row) {
+            <li><span class="skeleton row-skeleton"></span></li>
+          }
+        }
+      </ol>
+    </section>
+
+    @if (connections().length) {
+      <section>
+        <h2>{{ t('sheet.connections') }}</h2>
+        <ul class="connections">
+          @for (connection of connections(); track connection.type + connection.other + connection.outgoing) {
+            <li>
+              <span class="relation">
+                @if (connection.outgoing) {
+                  <span class="type">{{ connection.type }}</span> →
+                  <span class="dot" [style.background]="labelStyle(connection.other).color"></span>
+                  {{ labelStyle(connection.other).title }}
+                } @else {
+                  <span class="dot" [style.background]="labelStyle(connection.other).color"></span>
+                  {{ labelStyle(connection.other).title }} →
+                  <span class="type">{{ connection.type }}</span>
+                }
+              </span>
+              <span class="numeric">{{ connection.count | number }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+
+  <footer class="footer">
+    <button class="btn" type="button" (click)="close()">{{ t('common.close') }}</button>
+    @if (ranking.value()?.[0]; as top) {
+      <button class="btn primary" type="button" (click)="explore(top)">
+        <ng-icon name="lucideWaypoints" />{{ t('sheet.exploreTop', { name: top.name }) }}
+      </button>
+    }
+  </footer>
+</div>
