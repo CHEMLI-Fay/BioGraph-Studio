@@ -36,7 +36,13 @@ from langgraph.graph import END
 from pydantic import BaseModel, Field
 
 from biograph.agent.assistant import build_assistant
-from biograph.agent.insight import Facts, Insight, InsightWriter
+from biograph.agent.insight import (
+    CommunityFacts,
+    CommunityNames,
+    Facts,
+    Insight,
+    InsightWriter,
+)
 from biograph.agent.text_to_cypher import (
     CypherNotWritten,
     GeneratedQuery,
@@ -72,6 +78,13 @@ class InsightRequest(BaseModel):
 
     facts: Facts
     language: Language = Field("en", description="Language of the reading")
+
+
+class CommunityRequest(BaseModel):
+    """The communities the insights page shows, largest first."""
+
+    facts: CommunityFacts
+    language: Language = Field("en", description="Language of the names")
 
 
 class GraphNode(BaseModel):
@@ -211,6 +224,19 @@ def create_app(
             return insight_writer().write(body.facts, body.language, traced({}))
         except Exception as error:  # the provider's own errors: quota, network, refusal
             logger.warning("Insight failed: %s: %s", type(error).__name__, error)
+            raise HTTPException(status_code=503, detail={"reason": "unavailable"}) from error
+
+    @router.post(
+        "/communities",
+        response_model=CommunityNames,
+        summary="Name the communities the Louvain method found",
+        description="Named from their composition and their most central members, nothing else.",
+    )
+    def name_communities(body: CommunityRequest, caller: Caller) -> CommunityNames:
+        try:
+            return insight_writer().name_communities(body.facts, body.language, traced({}))
+        except Exception as error:  # the provider's own errors: quota, network, refusal
+            logger.warning("Naming communities failed: %s: %s", type(error).__name__, error)
             raise HTTPException(status_code=503, detail={"reason": "unavailable"}) from error
 
     app.include_router(router)

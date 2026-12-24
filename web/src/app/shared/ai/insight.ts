@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import {
+  Community,
   CommunityComposition,
   ComponentSummary,
   DegreeDistribution,
@@ -12,6 +13,9 @@ import {
   RepurposingCandidate,
   Schema,
 } from '../../core/models';
+
+/** Communities named in one request, as the service accepts them. */
+export const MAX_NAMED_COMMUNITIES = 12;
 
 /** What the model writes about a view: a line, a few points, and what the facts leave open. */
 export interface Insight {
@@ -54,6 +58,13 @@ export interface OverviewFacts {
 
 export type Facts = BriefingFacts | PathFacts | HypothesisFacts | OverviewFacts;
 
+/** What the model writes for one community: its place in the list, a name and a sentence. */
+export interface CommunityName {
+  rank: number;
+  name: string;
+  summary: string;
+}
+
 /**
  * Readings of a view, written by the assistant service.
  *
@@ -66,5 +77,20 @@ export class InsightReader {
 
   read(facts: Facts, language: string): Observable<Insight> {
     return this.http.post<Insight>('/agent/insight', { facts, language });
+  }
+
+  /**
+   * Names the communities the Louvain method found, in the order they are given. The
+   * method numbers them; a name says what each one gathers.
+   */
+  nameCommunities(
+    communities: readonly Community[],
+    language: string,
+  ): Observable<{ communities: CommunityName[] }> {
+    const facts = { communities: communities.slice(0, MAX_NAMED_COMMUNITIES) };
+    return this.http.post<{ communities: CommunityName[] }>('/agent/communities', {
+      facts,
+      language,
+    });
   }
 }

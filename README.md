@@ -77,7 +77,7 @@ A FastAPI service serves the graph, read-only, to the web application and the ag
 | `GET /api/rankings` | Entities ranked by PageRank, optionally for one label |
 | `GET /api/analytics/degrees` | Degree distribution: median, mean, maximum, isolated nodes and bins that double in width, optionally for one label |
 | `GET /api/analytics/components` | Weakly connected components and the share of nodes, optionally of one label, in the largest one |
-| `GET /api/analytics/communities` | Louvain communities of more than one node, largest first, with their composition by label |
+| `GET /api/analytics/communities` | Louvain communities of more than one node, largest first, with their composition by label and their most central members by PageRank |
 | `GET /api/repurposing/{disease_id}` | Compounds connected to a disease by paths that carry a pharmacological argument, ranked, with the evidence behind each one |
 | `POST /api/cypher` | Runs one read-only Cypher statement and returns its columns, its first rows and the graph of the entities they hold; refuses anything that could write |
 | `POST /api/cypher/check` | Checks a statement without running it and returns Neo4j's warnings, such as an unknown label |
@@ -147,7 +147,7 @@ An Angular application, served by nginx, gives access to the graph after a Keycl
 | Path finder | Two entity fields with suggestions and a limit of one to four hops; the shortest paths are drawn as a graph and listed step by step, and selecting a path or a node highlights it; the path in focus can be read out by the assistant. Entity pages and the explorer open it with an entity as the source |
 | Entity page | The photograph of the entity's kind as a banner, its name, identifier and number of relationships, with links to the explorer and the path finder; its relationships summed by type, direction and kind of neighbour, each with a bar for its count; its properties; its neighbours, filtered by relationship, kind and direction and listed 25 at a time; and the passages of the literature that name it, linked to PubMed or the Disease Ontology. Selecting a summary row filters the neighbours. A card asks the assistant to read the entity and its connections |
 | Assistant | A conversation with the graph assistant. While it works, each lookup appears as a sentence, such as `Search for "metformin"` or `Disease linked to Metformin`; the answer is written as it arrives, every cited entity is a chip with its photograph that opens the entity page, and a small graph under the answer draws the cited entities and the relationships between them. Suggested questions start a conversation; each conversation has its own URL and comes back after a reload |
-| Insights | What the structure of the graph shows, one finding per section written as a sentence from the figures: how many relationships entities have, how much of the graph forms one connected network, which kinds of links dominate and the communities found by the Louvain method. Each finding comes with its chart and a table of the same values; a type chosen at the top, kept in the URL, scopes every finding, and a card asks the assistant to read the figures of the view |
+| Insights | What the structure of the graph shows, one finding per section written as a sentence from the figures: how many relationships entities have, how much of the graph forms one connected network, which kinds of links dominate and the communities found by the Louvain method, which can be named by the assistant from what each one gathers. Each finding comes with its chart and a table of the same values; a type chosen at the top, kept in the URL, scopes every finding, and a card asks the assistant to read the figures of the view |
 | Body atlas | A stylised human body drawn with three.js, with 16 organs of Hetionet's anatomy placed inside a translucent skin. Hovering an organ names it, and choosing one, on the body or in the list beside it, shows how many diseases localise to it and how many genes it expresses, the first ones ranked by PageRank, with links to its entity page and to the explorer. The organ is kept in the URL |
 | Hypotheses | Repurposing candidates for a disease chosen in a field that suggests diseases only. Each candidate is a row with its rank, its name, its score and a bar for the share of the best score, over the path shapes that support it: the shape's abbreviation, the argument it carries in words, the entities it goes through and its number of paths, with a card that asks the assistant for the argument behind the candidate and its limits. The disease is kept in the URL, and a print button renders the ranking and its evidence as a report, without the interface around it |
 | Glossary | A side sheet that defines the words of the graph and of its analysis (entity, kind of link, hop, degree, connected network, Louvain community, PageRank) and the eleven kinds of entities, with a search over terms and definitions. It opens from the rail and the command palette; in the views, a dotted word shows its definition on hover and opens the glossary at that word on a click |
@@ -292,6 +292,7 @@ Limits: the answers come from a small free model, which can still describe an en
 | `DELETE /agent/conversations/{id}` | Forget a conversation |
 | `POST /agent/cypher` | Write a read-only Cypher query for a question, checked by the API (see Text-to-Cypher below) |
 | `POST /agent/insight` | Read the figures a view displays: an entity, a path, a repurposing candidate or the structure of the graph (see View readings below) |
+| `POST /agent/communities` | Name the communities the Louvain method found, from what each one gathers (see Named communities below) |
 
 The conversation id is a UUID chosen by the client. The stream carries these events, as JSON:
 
@@ -354,6 +355,18 @@ Design decisions:
 - **Structured output, in the language of the interface.** The answer is a `headline`, `points` and `caution`, so the interface lays it out instead of parsing prose, and the prompt writes in English or French to match the interface.
 
 Verified offline with a scripted model: unit tests cover the rendering of each task (the heaviest relationships first, the stored direction of each step, the score and metapaths of a candidate, the share in the largest component), the refusal of facts that do not match their task, the prompt chosen per task and the route's roles and failure path; the Angular card is tested for sending nothing until asked, sending the facts of the view, returning to its button when the view changes, and reporting a failure.
+
+### Named communities
+
+The Louvain method splits the graph into communities of entities more connected to each other than to the rest. It gives them numbers, which say nothing about what they hold. `POST /agent/communities` sends the largest ones with their composition and their six most central entities by PageRank, and the model returns a name of a few words and one sentence for each. The insights page shows the numbers until someone asks for the names, then puts the names on the bars and in the table.
+
+Design decisions:
+
+- **Named from members, not from counts.** A community of 3,000 genes and 1,200 pathways is indistinguishable from another by its composition alone. Its most central entities are what separates one built around neurotransmission from one built around the cell cycle, which is why the API now returns them with each community.
+- **Aligned by rank, checked on the way back.** The model answers with the rank of each community rather than free text, and a name whose rank was never sent is dropped instead of being shown against the wrong row. The request is capped at twelve communities, which one answer handles reliably.
+- **A name is a reading, not a label on the data.** Nothing is written to the graph: the names live in the page for as long as it is open. The method's own numbering stays underneath, and the note under the section says the names were written by the model.
+
+Verified offline with a scripted model: unit tests cover the rendering of a community with and without members, the refusal of an empty list and of more than twelve, the dropping of a name for a community that was not sent, the ordering of the answer and the route's roles; the Angular test presses the button, checks what is sent and that the names replace the numbers on the bars.
 
 ### Literature retrieval
 

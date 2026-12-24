@@ -116,6 +116,15 @@ h2 {
   color: var(--text-2);
   font-size: 13.5px;
   line-height: 1.55;
+
+  &.failed {
+    color: var(--danger);
+  }
+}
+
+// The button that asks for the community names takes its own width, not the column's.
+.text > .btn {
+  justify-self: start;
 }
 
 .line {

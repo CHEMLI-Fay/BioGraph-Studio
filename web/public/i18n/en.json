@@ -751,7 +751,12 @@
       "noteSingletons": "Each bar shows the types that make up one community, largest first. {{count}} other entities each form a community on their own.",
       "caption": "Types in each community",
       "name": "Community {{rank}}",
-      "size": "{{count}} entities"
+      "size": "{{count}} entities",
+      "nameThem": "Name these communities",
+      "naming": "Reading what each community gathers...",
+      "namesFailed": "The communities could not be named. Try again in a moment.",
+      "namedBy": "Names written by the model from each community's composition and its most central entities.",
+      "again": "Name them again"
     }
   },
   "hypotheses": {

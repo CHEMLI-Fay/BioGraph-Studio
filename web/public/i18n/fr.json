@@ -751,7 +751,12 @@
       "noteSingletons": "Chaque barre montre les types qui composent une communauté, du plus grand au plus petit. {{count}} autres entités forment chacune une communauté à elles seules.",
       "caption": "Types dans chaque communauté",
       "name": "Communauté {{rank}}",
-      "size": "{{count}} entités"
+      "size": "{{count}} entités",
+      "nameThem": "Nommer ces communautés",
+      "naming": "Lecture de ce que rassemble chaque communauté...",
+      "namesFailed": "Les communautés n'ont pas pu être nommées. Réessayez dans un instant.",
+      "namedBy": "Noms écrits par le modèle à partir de la composition de chaque communauté et de ses entités les plus centrales.",
+      "again": "Nommer à nouveau"
     }
   },
   "hypotheses": {

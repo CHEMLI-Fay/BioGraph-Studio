@@ -123,6 +123,8 @@ export interface Community {
   id: number;
   size: number;
   labels: LabelCount[];
+  /** Its most central entities, by PageRank. */
+  members: EntityRef[];
 }
 
 export interface CommunityComposition {

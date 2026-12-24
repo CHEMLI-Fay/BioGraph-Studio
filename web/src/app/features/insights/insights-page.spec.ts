@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -77,8 +79,9 @@ const COMMUNITIES: CommunityComposition = {
         { label: 'Gene', count: 5 },
         { label: 'Disease', count: 1 },
       ],
+      members: [{ label: 'Gene', id: '7157', name: 'TP53' }],
     },
-    { id: 7, size: 2, labels: [{ label: 'Compound', count: 2 }] },
+    { id: 7, size: 2, labels: [{ label: 'Compound', count: 2 }], members: [] },
   ],
   singletons: 2,
 };
@@ -104,6 +107,8 @@ describe('InsightsPage', () => {
       providers: [
         provideRouter([{ path: 'insights', component: InsightsPage }], withComponentInputBinding()),
         { provide: GraphApi, useValue: { schema, degrees, components, communities } },
+        provideHttpClient(),
+        provideHttpClientTesting(),
         provideTestTranslations(),
       ],
     });
@@ -117,7 +122,8 @@ describe('InsightsPage', () => {
         .click();
       await harness.fixture.whenStable();
     };
-    return { harness, page, choose };
+    const http = TestBed.inject(HttpTestingController);
+    return { harness, page, choose, http };
   }
 
   beforeEach(() => {
@@ -217,5 +223,34 @@ describe('InsightsPage', () => {
     await harness.fixture.whenStable();
     expect(page.querySelector('[role="alert"]')).toBeNull();
     expect(page.querySelectorAll('section.insight')).toHaveLength(4);
+  });
+
+  it('names the communities on request and shows the names in place of their numbers', async () => {
+    const { harness, page, http } = await open('/insights');
+    const stack = () => page.querySelectorAll('app-stacked-bars')[1];
+
+    // The Louvain method numbers them; nothing is sent until the names are asked for.
+    expect(stack().textContent).toContain('Community 1');
+    http.expectNone('/agent/communities');
+
+    const ask = [...page.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+      button.textContent!.includes('Name these communities'),
+    )!;
+    ask.click();
+    harness.fixture.detectChanges();
+
+    const request = http.expectOne('/agent/communities');
+    expect(request.request.body.facts.communities).toHaveLength(2);
+    expect(request.request.body.language).toBe('en');
+    request.flush({
+      communities: [
+        { rank: 1, name: 'Cell cycle control', summary: 'Genes driving division.' },
+        { rank: 2, name: 'Small molecules', summary: 'Compounds without a theme.' },
+      ],
+    });
+    await harness.fixture.whenStable();
+
+    expect(stack().textContent).toContain('Cell cycle control');
+    expect(stack().textContent).not.toContain('Community 1');
   });
 });

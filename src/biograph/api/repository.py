@@ -32,6 +32,9 @@ PRIMARY_LABEL = "[l IN labels({var}) WHERE l IN $known][0]"
 # The map behind an EntityRef response model.
 ENTITY_REF = "{{label: " + PRIMARY_LABEL + ", id: {var}.id, name: {var}.name}}"
 
+# Members returned per community: enough to recognise what it gathers, few enough to read.
+COMMUNITY_MEMBERS = 6
+
 # Direction as a reader should see it: symmetric types have no meaningful arrow.
 DIRECTION = (
     "CASE WHEN type({rel}) IN $symmetric THEN 'both' "
@@ -179,7 +182,9 @@ def component_summary(rows: list[dict[str, Any]], label: str | None) -> dict[str
     }
 
 
-def community_composition(rows: list[dict[str, Any]]) -> dict[str, Any]:
+def community_composition(
+    rows: list[dict[str, Any]], members: dict[int, list[dict[str, Any]]] | None = None
+) -> dict[str, Any]:
     """Communities of more than one node, largest first, from (community, label, count) rows."""
     labels: dict[int, list[dict[str, Any]]] = {}
     for row in rows:
@@ -191,6 +196,7 @@ def community_composition(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "id": community,
             "size": sum(item["count"] for item in items),
             "labels": sorted(items, key=lambda item: (-item["count"], item["label"])),
+            "members": (members or {}).get(community, []),
         }
         for community, items in labels.items()
     ]
@@ -438,14 +444,26 @@ class GraphRepository:
         return component_summary(rows, str(label) if label else None)
 
     def communities(self) -> dict[str, Any]:
-        """Louvain communities and the labels they gather, as written by `biograph analyze`."""
+        """Louvain communities, the labels they gather and their most central members.
+
+        Both queries read properties `biograph analyze` wrote on the nodes; a community
+        without PageRank scores simply comes back without members.
+        """
         rows = self._read(
             f"MATCH (n) WHERE n.community IS NOT NULL "
             f"RETURN n.community AS community, {PRIMARY_LABEL.format(var='n')} AS label, "
             f"count(*) AS count",
             known=KNOWN_LABELS,
         )
-        return community_composition(rows)
+        central = self._read(
+            f"MATCH (n) WHERE n.community IS NOT NULL AND n.pagerank IS NOT NULL "
+            f"WITH n.community AS community, n ORDER BY n.pagerank DESC, n.id "
+            f"WITH community, collect({ENTITY_REF.format(var='n')})[0..$members] AS members "
+            f"RETURN community, members",
+            members=COMMUNITY_MEMBERS,
+            known=KNOWN_LABELS,
+        )
+        return community_composition(rows, {row["community"]: row["members"] for row in central})
 
     def repurposing(self, disease_id: str, limit: int) -> dict[str, Any] | None:
         """Repurposing candidates for a disease, with the evidence behind each one.

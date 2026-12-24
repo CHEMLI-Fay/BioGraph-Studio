@@ -131,6 +131,9 @@ class Community(BaseModel):
     id: int
     size: int
     labels: list[LabelCount]
+    members: list[EntityRef] = Field(
+        default_factory=list, description="Its most central entities, by PageRank"
+    )
 
 
 class CommunityComposition(BaseModel):

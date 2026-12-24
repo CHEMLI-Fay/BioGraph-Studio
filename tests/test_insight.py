@@ -12,16 +12,22 @@ from langchain_core.runnables import RunnableLambda
 from pydantic import ValidationError
 
 from biograph.agent.insight import (
+    MAX_COMMUNITIES,
+    NAMES_PROMPT,
     TASKS,
     BriefingFacts,
+    CommunityFacts,
+    CommunityName,
+    CommunityNames,
     HypothesisFacts,
     Insight,
     InsightWriter,
     OverviewFacts,
     PathFacts,
     describe,
+    describe_communities,
 )
-from biograph.agent.service import InsightRequest, create_app
+from biograph.agent.service import CommunityRequest, InsightRequest, create_app
 from biograph.config import Settings
 from biograph.llm.prompts import load_prompt
 
@@ -119,9 +125,10 @@ def scripted(answer: Insight = READING):
     return RunnableLambda(answer_with), sent
 
 
-def writer(model) -> InsightWriter:
+def writer(model, namer=None) -> InsightWriter:
     prompts = {task: load_prompt(f"insight_{task}") for task in TASKS}
-    return InsightWriter(model, prompts)
+    prompts[NAMES_PROMPT] = load_prompt(NAMES_PROMPT)
+    return InsightWriter(model, namer or model, prompts)
 
 
 def facts(payload: dict):
@@ -290,6 +297,82 @@ def test_the_service_reports_a_provider_that_failed(verifier, auth_headers):
         response = client.post("/agent/insight", json=body, headers=auth_headers)
     assert response.status_code == 503
     assert response.json()["detail"]["reason"] == "unavailable"
+
+
+# Naming the communities the Louvain method found.
+
+COMMUNITIES = {
+    "communities": [
+        {
+            "id": 31,
+            "size": 4212,
+            "labels": [{"label": "Gene", "count": 3000}, {"label": "Pathway", "count": 1212}],
+            "members": [
+                {"label": "Gene", "id": "7157", "name": "TP53"},
+                {"label": "Pathway", "id": "PC7_1", "name": "Cell cycle"},
+            ],
+        },
+        {
+            "id": 7,
+            "size": 900,
+            "labels": [{"label": "Compound", "count": 900}],
+            "members": [],
+        },
+    ]
+}
+
+NAMED = CommunityNames(
+    communities=[
+        CommunityName(rank=1, name="Cell cycle control", summary="Genes driving division."),
+        CommunityName(rank=2, name="Small molecules", summary="Compounds without a theme."),
+    ]
+)
+
+
+def communities(payload: dict = COMMUNITIES) -> CommunityFacts:
+    return CommunityRequest.model_validate({"facts": payload}).facts
+
+
+def test_communities_are_written_with_their_mix_and_their_central_members():
+    text = describe_communities(communities())
+    assert "Community 1: 4\u202f212 entities (3\u202f000 Gene, 1\u202f212 Pathway)" in text
+    assert "most central: TP53 (Gene), Cell cycle (Pathway)" in text
+    # A community whose members are unknown is still named, from its mix alone.
+    assert "Community 2: 900 entities (900 Compound)" in text
+    assert text.count("most central") == 1
+
+
+def test_naming_refuses_an_empty_list_and_more_than_one_answer_can_hold():
+    with pytest.raises(ValidationError):
+        communities({"communities": []})
+    with pytest.raises(ValidationError):
+        communities({"communities": COMMUNITIES["communities"] * MAX_COMMUNITIES})
+
+
+def test_names_come_back_in_order_and_a_name_for_an_unsent_community_is_dropped():
+    answer = CommunityNames(
+        communities=[
+            CommunityName(rank=2, name="Small molecules", summary="Compounds."),
+            CommunityName(rank=9, name="Invented", summary="A community never sent."),
+            CommunityName(rank=1, name="Cell cycle control", summary="Genes."),
+        ]
+    )
+    model, sent = scripted(answer)
+    named = writer(model, model).name_communities(communities(), "fr")
+    assert [name.rank for name in named.communities] == [1, 2]
+    assert named.communities[0].name == "Cell cycle control"
+    assert "Write the names and the sentences in French" in sent[0][0].text
+
+
+def test_the_service_names_communities_for_viewers(verifier, auth_headers, make_token):
+    model, _ = scripted(NAMED)
+    with service(verifier, model) as client:
+        body = {"facts": COMMUNITIES}
+        response = client.post("/agent/communities", json=body, headers=auth_headers)
+        assert response.status_code == 200
+        assert response.json() == NAMED.model_dump()
+        nobody = {"Authorization": f"Bearer {make_token(roles=[])}"}
+        assert client.post("/agent/communities", json=body, headers=nobody).status_code == 403
 
 
 def test_a_reading_holds_what_the_interface_shows_and_every_task_is_reachable():

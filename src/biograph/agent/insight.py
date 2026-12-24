@@ -20,6 +20,7 @@ from langchain_core.runnables import Runnable, RunnableConfig
 from pydantic import BaseModel, Field, field_validator
 
 from biograph.api.models import (
+    Community,
     CommunityComposition,
     ComponentSummary,
     DegreeDistribution,
@@ -38,6 +39,7 @@ logger = logging.getLogger(__name__)
 
 Task = Literal["briefing", "path", "hypothesis", "overview"]
 TASKS: tuple[Task, ...] = ("briefing", "path", "hypothesis", "overview")
+NAMES_PROMPT = "community_names"
 # The reading is written in the language of the interface that asks for it.
 Language = Literal["en", "fr"]
 LANGUAGE_NAMES: dict[str, str] = {"en": "English", "fr": "French"}
@@ -45,6 +47,9 @@ LANGUAGE_NAMES: dict[str, str] = {"en": "English", "fr": "French"}
 TOP_RELATIONSHIPS = 12
 TOP_METAEDGES = 8
 TOP_COMMUNITIES = 5
+# Communities named in one request: the page shows the largest ones, and naming more
+# would stretch a single answer past what one model call handles reliably.
+MAX_COMMUNITIES = 12
 
 
 class Insight(BaseModel):
@@ -104,6 +109,24 @@ class OverviewFacts(BaseModel):
 Facts = Annotated[
     BriefingFacts | PathFacts | HypothesisFacts | OverviewFacts, Field(discriminator="task")
 ]
+
+
+class CommunityFacts(BaseModel):
+    """The communities to name, largest first, as the insights page ranks them."""
+
+    communities: list[Community] = Field(min_length=1, max_length=MAX_COMMUNITIES)
+
+
+class CommunityName(BaseModel):
+    """What the model writes for one community."""
+
+    rank: int = Field(description="The community's place in the list, counting from 1")
+    name: str = Field(description="Three to five words naming what it gathers")
+    summary: str = Field(description="One sentence on what its members have in common")
+
+
+class CommunityNames(BaseModel):
+    communities: list[CommunityName]
 
 
 def _count(value: float) -> str:
@@ -219,20 +242,37 @@ def describe(facts: Facts) -> str:
     return DESCRIBE[facts.task](facts)
 
 
-class InsightWriter:
-    """One model, one prompt per task, loaded once."""
+def describe_communities(facts: CommunityFacts) -> str:
+    """One block per community: its size, what it gathers, and its most central members."""
+    lines = []
+    for rank, community in enumerate(facts.communities, start=1):
+        mix = ", ".join(f"{_count(item.count)} {item.label}" for item in community.labels)
+        lines.append(f"Community {rank}: {_count(community.size)} entities ({mix})")
+        if community.members:
+            names = ", ".join(f"{member.name} ({member.label})" for member in community.members)
+            lines.append(f"  most central: {names}")
+    return "\n".join(lines)
 
-    def __init__(self, model: Runnable, prompts: dict[str, Prompt]):
+
+class InsightWriter:
+    """One model per output shape, one prompt per task, all loaded once."""
+
+    def __init__(self, model: Runnable, namer: Runnable, prompts: dict[str, Prompt]):
         self._model = model
+        self._namer = namer
         self._prompts = prompts
 
     @classmethod
     def create(cls, model: BaseChatModel, fallback: BaseChatModel | None = None) -> "InsightWriter":
-        structured: Runnable = model.with_structured_output(Insight)
-        if fallback is not None:
-            structured = structured.with_fallbacks([fallback.with_structured_output(Insight)])
+        def structured(shape: type[BaseModel]) -> Runnable:
+            runnable: Runnable = model.with_structured_output(shape)
+            if fallback is None:
+                return runnable
+            return runnable.with_fallbacks([fallback.with_structured_output(shape)])
+
         prompts = {task: load_prompt(f"insight_{task}") for task in TASKS}
-        return cls(structured, prompts)
+        prompts[NAMES_PROMPT] = load_prompt(NAMES_PROMPT)
+        return cls(structured(Insight), structured(CommunityNames), prompts)
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "InsightWriter":
@@ -244,17 +284,41 @@ class InsightWriter:
     def write(
         self, facts: Facts, language: Language = "en", config: RunnableConfig | None = None
     ) -> Insight:
-        prompt = self._prompts[facts.task]
+        answer = self._ask(self._model, facts.task, describe(facts), language, config)
+        insight = answer if isinstance(answer, Insight) else Insight.model_validate(answer)
+        logger.info("Wrote a %s insight in %s", facts.task, language)
+        return insight
+
+    def name_communities(
+        self,
+        facts: CommunityFacts,
+        language: Language = "en",
+        config: RunnableConfig | None = None,
+    ) -> CommunityNames:
+        """Name each community from what it gathers and from its most central members."""
+        answer = self._ask(self._namer, NAMES_PROMPT, describe_communities(facts), language, config)
+        names = (
+            answer if isinstance(answer, CommunityNames) else CommunityNames.model_validate(answer)
+        )
+        # The model is asked for one name per community, in order; a name for a community
+        # that was not sent is dropped rather than shown against the wrong row.
+        kept = [name for name in names.communities if 1 <= name.rank <= len(facts.communities)]
+        logger.info("Named %d of %d communities", len(kept), len(facts.communities))
+        return CommunityNames(communities=sorted(kept, key=lambda name: name.rank))
+
+    def _ask(
+        self,
+        model: Runnable,
+        prompt_name: str,
+        facts: str,
+        language: Language,
+        config: RunnableConfig | None,
+    ) -> Any:
+        prompt = self._prompts[prompt_name]
         run: RunnableConfig = {
             **(config or {}),
             "run_name": prompt.name,
             "metadata": prompt.metadata,
         }
-        messages = prompt.template.format_messages(
-            facts=describe(facts), language=LANGUAGE_NAMES[language]
-        )
-        insight = self._model.invoke(messages, run)
-        if not isinstance(insight, Insight):  # a provider can return the raw dictionary
-            insight = Insight.model_validate(insight)
-        logger.info("Wrote a %s insight in %s", facts.task, language)
-        return insight
+        messages = prompt.template.format_messages(facts=facts, language=LANGUAGE_NAMES[language])
+        return model.invoke(messages, run)

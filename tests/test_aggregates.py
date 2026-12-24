@@ -108,13 +108,16 @@ def test_communities_of_one_node_are_only_counted():
         {"community": 8, "label": "Gene", "count": 1},
         {"community": 9, "label": "Anatomy", "count": 1},
     ]
-    assert community_composition(rows) == {
+    members = {7: [{"label": "Compound", "id": "DB1", "name": "Metformin"}]}
+    assert community_composition(rows, members) == {
         "communities": [
-            {"id": 4, "size": 9, "labels": [{"label": "Disease", "count": 9}]},
+            # A community without central members of its own comes back with none.
+            {"id": 4, "size": 9, "labels": [{"label": "Disease", "count": 9}], "members": []},
             {
                 "id": 7,
                 "size": 5,
                 "labels": [{"label": "Compound", "count": 3}, {"label": "Gene", "count": 2}],
+                "members": [{"label": "Compound", "id": "DB1", "name": "Metformin"}],
             },
         ],
         "singletons": 2,

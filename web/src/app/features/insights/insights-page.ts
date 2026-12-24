@@ -1,5 +1,14 @@
-import { Component, ResourceRef, computed, inject, input, linkedSignal } from '@angular/core';
+import {
+  Component,
+  ResourceRef,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
@@ -8,7 +17,7 @@ import { forkJoin, map } from 'rxjs';
 import { GraphApi } from '../../core/graph-api';
 import { LABELS, LABEL_FAMILIES } from '../../core/labels';
 import { DegreeBin, MetaedgeCount } from '../../core/models';
-import { OverviewFacts } from '../../shared/ai/insight';
+import { InsightReader, OverviewFacts } from '../../shared/ai/insight';
 import { InsightCard } from '../../shared/ai/insight-card';
 import { BarItem, BarList } from '../../shared/charts/bar-list';
 import { ChartCard, ChartTable } from '../../shared/charts/chart-card';
@@ -55,6 +64,7 @@ function latest<T>(resource: ResourceRef<T | undefined>) {
     ColumnChart,
     EntityAvatar,
     InsightCard,
+    MatProgressBarModule,
     NgIcon,
     StackedBars,
     Term,
@@ -65,6 +75,7 @@ function latest<T>(resource: ResourceRef<T | undefined>) {
 })
 export class InsightsPage {
   private readonly api = inject(GraphApi);
+  private readonly reader = inject(InsightReader);
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   private readonly lang = toSignal(this.transloco.langChanges$, {
@@ -258,6 +269,27 @@ export class InsightsPage {
     };
   });
 
+  /**
+   * Names for the communities, asked for rather than loaded: the Louvain method numbers
+   * them, and a model call costs quota. The names describe the communities themselves, not
+   * the chosen type, so they stay valid when the scope changes.
+   */
+  protected readonly asked = signal(false);
+  protected readonly naming = rxResource({
+    params: () => {
+      const data = this.communities();
+      return this.asked() && data?.communities.length
+        ? { communities: data.communities }
+        : undefined;
+    },
+    stream: ({ params }) => this.reader.nameCommunities(params.communities, this.lang()),
+  });
+  /** The name of each community by its place in the list, when the model has written them. */
+  private readonly names = computed(() => {
+    const written = this.naming.hasValue() ? this.naming.value().communities : [];
+    return new Map(written.map((name) => [name.rank, name]));
+  });
+
   /** Louvain communities, written by the graph analysis: hidden until it has run. */
   protected readonly groups = computed(() => {
     const data = this.communities();
@@ -270,9 +302,13 @@ export class InsightsPage {
       title: this.text(family.title),
       color: !label || family.labels.includes(label) ? family.color : MUTED,
     }));
-    // Louvain ids carry no meaning: communities are named by their rank in size.
+    // Louvain ids carry no meaning: communities are numbered by their rank in size, until
+    // the model has read what each one gathers and given it a name.
+    const names = this.names();
     const communities = data.communities.map((community, index) => ({
-      name: this.text('insights.groups.name', { rank: index + 1 }),
+      name: names.get(index + 1)?.name ?? this.text('insights.groups.name', { rank: index + 1 }),
+      summary: names.get(index + 1)?.summary ?? '',
+      members: community.members,
       size: community.size,
       holds: community.labels.some((item) => item.label === label),
       counts: families.map((family) =>
@@ -304,6 +340,10 @@ export class InsightsPage {
         })),
         tooltip: [
           `${community.name}: ${this.text('insights.groups.size', { count: formatCount(community.size) })}`,
+          ...(community.summary ? [community.summary] : []),
+          ...(community.members.length
+            ? [community.members.map((member) => member.name).join(', ')]
+            : []),
           ...families
             .map(({ title }, index) => ({ title, count: community.counts[index] }))
             .filter(({ count }) => count > 0)

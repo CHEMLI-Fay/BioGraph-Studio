@@ -107,6 +107,25 @@
             </p>
             <h2>{{ view.headline }}</h2>
             <p class="note">{{ view.note }}</p>
+            @if (naming.isLoading()) {
+              <p class="note" aria-live="polite">{{ t('insights.groups.naming') }}</p>
+              <mat-progress-bar
+                mode="indeterminate"
+                [attr.aria-label]="t('insights.groups.naming')"
+              />
+            } @else if (naming.error()) {
+              <p class="note failed" role="alert">{{ t('insights.groups.namesFailed') }}</p>
+              <button class="btn sm" type="button" (click)="naming.reload()">
+                {{ t('common.retry') }}
+              </button>
+            } @else if (naming.hasValue()) {
+              <p class="note">{{ t('insights.groups.namedBy') }}</p>
+            } @else {
+              <button class="btn sm" type="button" (click)="asked.set(true)">
+                <ng-icon name="lucideSparkles" />
+                {{ t('insights.groups.nameThem') }}
+              </button>
+            }
           </div>
           <app-chart-card [caption]="t('insights.groups.caption')" [table]="view.table">
             <app-stacked-bars [legend]="view.legend" [rows]="view.rows" />
