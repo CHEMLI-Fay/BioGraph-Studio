@@ -24,14 +24,22 @@ export function readProfile(claims: Record<string, unknown>): Profile {
   const text = (key: string) => (typeof claims[key] === 'string' ? (claims[key] as string) : '');
   const username = text('preferred_username') || text('sub');
   const firstName = text('given_name') || username;
-  const name = text('name') || [text('given_name'), text('family_name')].join(' ').trim() || username;
+  const name =
+    text('name') || [text('given_name'), text('family_name')].join(' ').trim() || username;
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join('');
-  return { subject: text('sub'), username, firstName, name, email: text('email') || null, initials };
+  return {
+    subject: text('sub'),
+    username,
+    firstName,
+    name,
+    email: text('email') || null,
+    initials,
+  };
 }
 
 /**

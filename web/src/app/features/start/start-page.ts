@@ -95,7 +95,10 @@ export class StartPage {
   protected readonly questions = QUESTIONS;
   protected readonly suggestions = SUGGESTIONS;
   protected readonly kindIcons = KIND_ICONS;
-  protected readonly types = Object.entries(LABEL_STYLES).map(([label, style]) => ({ label, style }));
+  protected readonly types = Object.entries(LABEL_STYLES).map(([label, style]) => ({
+    label,
+    style,
+  }));
 
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),

@@ -61,7 +61,12 @@ button {
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(90deg, rgb(14 16 38 / 90%) 0%, rgb(14 16 38 / 62%) 48%, rgb(14 16 38 / 18%) 100%),
+      linear-gradient(
+        90deg,
+        rgb(14 16 38 / 90%) 0%,
+        rgb(14 16 38 / 62%) 48%,
+        rgb(14 16 38 / 18%) 100%
+      ),
       linear-gradient(0deg, rgb(14 16 38 / 55%) 0%, rgb(14 16 38 / 0%) 55%);
   }
 }

@@ -45,7 +45,11 @@
       <ul class="recent">
         @for (item of recent(); track item.url; let index = $index) {
           <li class="rise" [style.--i]="index">
-            <button type="button" (click)="openUrl(item.url, $event)" (auxclick)="openUrl(item.url, $event)">
+            <button
+              type="button"
+              (click)="openUrl(item.url, $event)"
+              (auxclick)="openUrl(item.url, $event)"
+            >
               @if (item.label) {
                 <app-entity-avatar [label]="item.label" [size]="34" [decorative]="true" />
               } @else {
@@ -73,15 +77,32 @@
     <ul class="questions">
       @for (question of questions; track question.key; let index = $index) {
         <li class="rise" [style.--i]="index">
-          <button type="button" (click)="openUrl(question.url, $event)" (auxclick)="openUrl(question.url, $event)">
+          <button
+            type="button"
+            (click)="openUrl(question.url, $event)"
+            (auxclick)="openUrl(question.url, $event)"
+          >
             <span class="question-media">
-              <img [src]="question.image" [style.object-position]="question.focus" alt="" loading="lazy" />
+              <img
+                [src]="question.image"
+                [style.object-position]="question.focus"
+                alt=""
+                loading="lazy"
+              />
             </span>
             <span class="question-body">
-              <span class="question-title">{{ t('start.questions.' + question.key + '.title') }}</span>
-              <span class="question-text">{{ t('start.questions.' + question.key + '.text') }}</span>
+              <span class="question-title">{{
+                t('start.questions.' + question.key + '.title')
+              }}</span>
+              <span class="question-text">{{
+                t('start.questions.' + question.key + '.text')
+              }}</span>
               <span class="question-foot">
-                <span class="chip"><ng-icon [name]="kindIcons[question.kind]" size="12" />{{ t('start.kinds.' + question.kind) }}</span>
+                <span class="chip"
+                  ><ng-icon [name]="kindIcons[question.kind]" size="12" />{{
+                    t('start.kinds.' + question.kind)
+                  }}</span
+                >
                 <ng-icon name="lucideArrowRight" class="arrow" />
               </span>
             </span>
@@ -100,7 +121,12 @@
       @for (type of types; track type.label; let index = $index) {
         <li class="rise" [style.--i]="index + 4">
           <button type="button" (click)="openType(type.label)">
-            <img [src]="type.style.image" [style.object-position]="type.style.focus" alt="" loading="lazy" />
+            <img
+              [src]="type.style.image"
+              [style.object-position]="type.style.focus"
+              alt=""
+              loading="lazy"
+            />
             <span class="type-text">
               <span class="type-name">{{ t('types.' + type.label + '.plural') }}</span>
               <span class="type-count">

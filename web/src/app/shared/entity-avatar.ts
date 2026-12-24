@@ -8,7 +8,12 @@ import { labelStyle } from '../core/labels';
  */
 @Component({
   selector: 'app-entity-avatar',
-  template: `<img [src]="style().image" [style.object-position]="style().focus" alt="" decoding="async" />`,
+  template: `<img
+    [src]="style().image"
+    [style.object-position]="style().focus"
+    alt=""
+    decoding="async"
+  />`,
   host: {
     '[style.--size.px]': 'size()',
     '[style.--ring]': 'style().color',

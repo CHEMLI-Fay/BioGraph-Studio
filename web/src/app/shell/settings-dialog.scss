@@ -140,8 +140,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background:
-    radial-gradient(circle at 0% 0%, var(--accent-soft), transparent 60%),
-    var(--surface-raised);
+    radial-gradient(circle at 0% 0%, var(--accent-soft), transparent 60%), var(--surface-raised);
 }
 
 .initials {

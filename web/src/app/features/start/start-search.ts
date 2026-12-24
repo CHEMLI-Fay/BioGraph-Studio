@@ -1,4 +1,13 @@
-import { Component, ElementRef, effect, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  effect,
+  input,
+  linkedSignal,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
 
@@ -61,11 +70,19 @@ export interface PickedHit {
                 <span class="hit-name">{{ hit.name }}</span>
                 <span class="hit-type">{{ typeTitle(hit.label) }} · {{ hit.id }}</span>
               </span>
-              <span class="go">{{ t('explore') }}<ng-icon name="lucideCornerDownLeft" size="12" /></span>
+              <span class="go"
+                >{{ t('explore') }}<ng-icon name="lucideCornerDownLeft" size="12"
+              /></span>
             </li>
           } @empty {
             <li class="empty" role="presentation">
-              {{ failed() ? t('failed') : searching() ? t('searching') : t('none', { query: query() }) }}
+              {{
+                failed()
+                  ? t('failed')
+                  : searching()
+                    ? t('searching')
+                    : t('none', { query: query() })
+              }}
             </li>
           }
         </ul>

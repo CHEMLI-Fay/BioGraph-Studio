@@ -70,7 +70,9 @@ describe('CommandPalette', () => {
   it('filters views and actions by the text typed', async () => {
     const { type, options } = await render();
     await type('sett');
-    expect(options().map((option) => option.text)).toEqual([expect.stringContaining('Open settings')]);
+    expect(options().map((option) => option.text)).toEqual([
+      expect.stringContaining('Open settings'),
+    ]);
     expect(search).toHaveBeenCalledWith('sett', undefined, 8);
   });
 

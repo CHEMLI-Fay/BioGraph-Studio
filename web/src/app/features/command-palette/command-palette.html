@@ -40,7 +40,9 @@
         @if (item.label) {
           <app-entity-avatar [label]="item.label" [size]="24" [decorative]="true" />
         } @else {
-          <span class="option-icon"><ng-icon [name]="item.icon ?? 'lucideArrowRight'" size="14" /></span>
+          <span class="option-icon"
+            ><ng-icon [name]="item.icon ?? 'lucideArrowRight'" size="14"
+          /></span>
         }
         <span class="option-title">{{ item.title }}</span>
         @if (item.hint) {
@@ -54,7 +56,9 @@
   @if (searchFailed()) {
     <p class="status" role="alert">{{ t('failed') }}</p>
   } @else if (!items().length && !searching()) {
-    <p class="status">{{ text().length < minQuery ? t('typeMore') : t('none', { query: text() }) }}</p>
+    <p class="status">
+      {{ text().length < minQuery ? t('typeMore') : t('none', { query: text() }) }}
+    </p>
   }
 
   <footer class="hints">

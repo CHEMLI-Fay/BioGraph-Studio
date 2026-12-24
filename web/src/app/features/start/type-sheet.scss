@@ -169,7 +169,11 @@
   flex: 1;
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--accent) calc(var(--share) * 100%), var(--surface-active) 0);
+  background: linear-gradient(
+    90deg,
+    var(--accent) calc(var(--share) * 100%),
+    var(--surface-active) 0
+  );
 }
 
 .row-skeleton {

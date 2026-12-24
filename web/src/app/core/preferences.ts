@@ -64,7 +64,10 @@ function mediaQuery(window: Window | null, query: string): Signal<boolean> {
 export class Preferences {
   private readonly session = inject(Session);
   private readonly document = inject(DOCUMENT);
-  private readonly prefersDark = mediaQuery(this.document.defaultView, '(prefers-color-scheme: dark)');
+  private readonly prefersDark = mediaQuery(
+    this.document.defaultView,
+    '(prefers-color-scheme: dark)',
+  );
   private readonly prefersLessMotion = mediaQuery(
     this.document.defaultView,
     '(prefers-reduced-motion: reduce)',
