@@ -279,10 +279,10 @@ export class InsightsPage {
     params: () => {
       const data = this.communities();
       return this.asked() && data?.communities.length
-        ? { communities: data.communities }
+        ? { communities: data.communities, language: this.lang() }
         : undefined;
     },
-    stream: ({ params }) => this.reader.nameCommunities(params.communities, this.lang()),
+    stream: ({ params }) => this.reader.nameCommunities(params.communities, params.language),
   });
   /** The name of each community by its place in the list, when the model has written them. */
   private readonly names = computed(() => {
