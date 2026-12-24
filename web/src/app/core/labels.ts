@@ -4,25 +4,12 @@
  * Eight categorical hues in a fixed, colour-vision-checked order, each stepped once for
  * the light surface and once for the dark one (both sets validated against their surface). Labels of the same
  * family share a hue (the three Gene Ontology aspects, the two phenotype labels), and every
- * label has its own node shape, so colour is never the only cue. Graph nodes also carry
- * their name as a visible label.
+ * label has a pictogram of its own (shared/graph/node-glyph.ts), so colour is never the
+ * only cue and the glyph says what the entity is. Graph nodes also carry their name.
  *
  * Each label also has a photograph that stands for it in cards, avatars and the explorer;
  * their authors and licences are listed in core/credits.ts.
  */
-
-export type NodeShape =
-  | 'ellipse'
-  | 'hexagon'
-  | 'diamond'
-  | 'round-rectangle'
-  | 'triangle'
-  | 'vee'
-  | 'pentagon'
-  | 'barrel'
-  | 'rhomboid'
-  | 'star'
-  | 'octagon';
 
 export interface LabelStyle {
   title: string;
@@ -30,7 +17,6 @@ export interface LabelStyle {
   color: string;
   /** The same hue as [light, dark] hex values, for the graph canvas. */
   hex: readonly [string, string];
-  shape: NodeShape;
   /** Photograph standing for the label. */
   image: string;
   /** Point of the photograph kept in view when it is cropped (CSS object-position). */
@@ -56,42 +42,34 @@ function themed(hue: Hue): string {
   return `light-dark(${light}, ${dark})`;
 }
 
-function style(
-  title: string,
-  hue: Hue,
-  shape: NodeShape,
-  image: string,
-  focus = '50% 50%',
-): LabelStyle {
+function style(title: string, hue: Hue, image: string, focus = '50% 50%'): LabelStyle {
   return {
     title,
     color: themed(hue),
     hex: HUE[hue],
-    shape,
     image: `/images/types/${image}.webp`,
     focus,
   };
 }
 
 export const LABEL_STYLES: Record<string, LabelStyle> = {
-  Gene: style('Gene', 'blue', 'ellipse', 'gene', '40% 50%'),
-  Compound: style('Compound', 'orange', 'hexagon', 'compound'),
-  Disease: style('Disease', 'aqua', 'diamond', 'disease'),
-  Anatomy: style('Anatomy', 'yellow', 'round-rectangle', 'anatomy', '50% 30%'),
-  SideEffect: style('Side effect', 'magenta', 'triangle', 'side-effect', '30% 60%'),
-  Symptom: style('Symptom', 'magenta', 'vee', 'symptom'),
-  BiologicalProcess: style('Biological process', 'green', 'pentagon', 'biological-process'),
-  CellularComponent: style('Cellular component', 'green', 'barrel', 'cellular-component'),
-  MolecularFunction: style('Molecular function', 'green', 'rhomboid', 'molecular-function'),
-  Pathway: style('Pathway', 'violet', 'star', 'pathway', '45% 40%'),
-  PharmacologicClass: style('Pharmacologic class', 'red', 'octagon', 'pharmacologic-class'),
+  Gene: style('Gene', 'blue', 'gene', '40% 50%'),
+  Compound: style('Compound', 'orange', 'compound'),
+  Disease: style('Disease', 'aqua', 'disease'),
+  Anatomy: style('Anatomy', 'yellow', 'anatomy', '50% 30%'),
+  SideEffect: style('Side effect', 'magenta', 'side-effect', '30% 60%'),
+  Symptom: style('Symptom', 'magenta', 'symptom'),
+  BiologicalProcess: style('Biological process', 'green', 'biological-process'),
+  CellularComponent: style('Cellular component', 'green', 'cellular-component'),
+  MolecularFunction: style('Molecular function', 'green', 'molecular-function'),
+  Pathway: style('Pathway', 'violet', 'pathway', '45% 40%'),
+  PharmacologicClass: style('Pharmacologic class', 'red', 'pharmacologic-class'),
 };
 
 const UNKNOWN: LabelStyle = {
   title: 'Entity',
   color: '#808080',
   hex: ['#808080', '#808080'],
-  shape: 'ellipse',
   image: '/images/scenes/cells.webp',
   focus: '50% 50%',
 };
@@ -102,7 +80,7 @@ export function labelStyle(label: string): LabelStyle {
 
 export const LABELS = Object.keys(LABEL_STYLES).sort();
 
-/** Labels sharing a hue, for charts where shape cannot tell them apart. */
+/** Labels sharing a hue, for charts where no glyph can tell them apart. */
 export interface LabelFamily {
   /** Translation key of the name. */
   title: string;

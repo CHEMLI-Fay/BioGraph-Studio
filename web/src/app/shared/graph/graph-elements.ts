@@ -1,12 +1,14 @@
 import { LABEL_STYLES, labelStyle } from '../../core/labels';
 import { Direction, EntityKey, EntityRef, Neighbor, Path } from '../../core/models';
+import { nodeIcon } from './node-glyph';
 
 export interface NodeData {
   id: string;
   label: string;
   entityId: string;
   name: string;
-  shape: string;
+  /** Pictogram of the label, drawn white inside the node. */
+  icon: string;
   /** Photograph of the label, drawn inside the node an exploration starts from. */
   image: string;
 }
@@ -50,7 +52,7 @@ export function toNode(entity: EntityRef): NodeData {
     label: entity.label,
     entityId: entity.id,
     name: entity.name,
-    shape: labelStyle(entity.label).shape,
+    icon: nodeIcon(entity.label),
     image: labelStyle(entity.label).image,
   };
 }

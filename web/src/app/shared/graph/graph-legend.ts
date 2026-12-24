@@ -3,18 +3,18 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import { LABEL_STYLES } from '../../core/labels';
 import { Term } from '../../features/glossary/term';
-import { ShapeIcon } from './shape-icon';
+import { NodeGlyph } from './node-glyph';
 
-/** Shapes and colours of the labels present in a graph view, and what the arrows mean. */
+/** The glyphs and colours of the labels present in a graph view, and what the arrows mean. */
 @Component({
   selector: 'app-graph-legend',
-  imports: [ShapeIcon, Term, TranslocoPipe],
+  imports: [NodeGlyph, Term, TranslocoPipe],
   template: `
     <h3>{{ 'graph.legend' | transloco }}</h3>
     <ul>
       @for (entry of styles(); track entry.label) {
         <li>
-          <app-shape-icon [shape]="entry.style.shape" [color]="entry.style.color" />
+          <app-node-glyph [label]="entry.label" />
           {{ 'types.' + entry.label + '.title' | transloco }}
         </li>
       }

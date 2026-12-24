@@ -61,9 +61,15 @@ export function graphStylesheet(
     {
       selector: 'node',
       style: {
-        shape: 'data(shape)' as never,
-        width: 22,
-        height: 22,
+        shape: 'ellipse',
+        width: 26,
+        height: 26,
+        // The glyph is drawn inside the disc, not stretched to fill it.
+        'background-image': 'data(icon)',
+        'background-fit': 'none',
+        'background-width': '58%',
+        'background-height': '58%',
+        'background-clip': 'none',
         label: 'data(name)',
         'font-family': FONT,
         'font-size': 10,
@@ -97,16 +103,25 @@ export function graphStylesheet(
     ]),
     {
       selector: 'node.emphasized',
-      style: { width: 34, height: 34, 'font-size': 12, 'font-weight': 650 },
+      style: {
+        width: 38,
+        height: 38,
+        'background-width': '55%',
+        'background-height': '55%',
+        'font-size': 12,
+        'font-weight': 650,
+      },
     },
     {
       selector: 'node.root',
       style: {
-        shape: 'ellipse',
         width: 58,
         height: 58,
+        // The node an exploration starts from wears the photograph of its label.
         'background-image': 'data(image)',
         'background-fit': 'cover',
+        'background-width': '100%',
+        'background-height': '100%',
         'background-clip': 'node',
         'border-width': 4,
         'font-size': 13,
