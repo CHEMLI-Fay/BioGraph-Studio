@@ -18,9 +18,7 @@
     "assistant": "Assistant",
     "cypher": "Cypher",
     "people": "People",
-    "hypotheses": "Hypotheses",
-    "learn": "Learn",
-    "curation": "Curation"
+    "hypotheses": "Hypotheses"
   },
   "tabs": {
     "label": "Open tabs",
@@ -35,9 +33,7 @@
     "atlas": "Body atlas",
     "cypher": "Cypher console",
     "people": "People",
-    "hypotheses": "Repurposing hypotheses",
-    "learn": "Learning mode",
-    "curation": "Curation"
+    "hypotheses": "Repurposing hypotheses"
   },
   "shell": {
     "home": "BioGraph Studio, new tab",
@@ -771,124 +767,5 @@
     "paths": "{{count}} paths",
     "print": "Print the report",
     "caveat": "Each shape is scored by a degree-weighted path count, normalized, then summed: a hub carries less than a specific neighbour, and several shapes outweigh one. Nothing here is evidence of efficacy."
-  },
-  "learn": {
-    "title": "Learn the graph",
-    "lede": "Short lessons on Cypher, answered on the real graph. An attempt is checked by running the reference answer beside it, so any query that reaches the same rows passes.",
-    "progress": "{{done}} of {{total}} lessons passed",
-    "steps": "Lessons",
-    "editor": "Your query",
-    "check": "Check",
-    "checking": "Checking…",
-    "hint": "Show a hint",
-    "restart": "Start again",
-    "next": "Next lesson",
-    "counts": "{{rows}} rows returned, {{expected}} expected",
-    "returned": "The rows your query returned",
-    "verdict": {
-      "correct": "That is the answer: the rows match the reference answer.",
-      "empty": "The query ran and matched nothing. Check the names, the relationship type and its direction.",
-      "incomplete": "Every row is right, but some are missing. A filter is too strict, or the limit too low.",
-      "extra": "The expected rows are there, with others besides. A filter is missing, or rows repeat.",
-      "different": "The rows are not the ones the task asks for. Compare them with what it describes.",
-      "unchecked": "The result is too large to compare. Limit it as the task asks."
-    },
-    "failed": {
-      "refused": "The query was refused: a lesson can only read the graph.",
-      "timeout": "The query took too long. Narrow the pattern and try again.",
-      "failed": "The query could not run. Check its syntax and try again."
-    },
-    "lessons": {
-      "match": {
-        "title": "Find one entity",
-        "task": "Every compound is a node with a name and an identifier. Return the identifier of the compound named Metformin, as a single row.",
-        "hints": {
-          "0": "A property filter goes inside the pattern: MATCH (c:Compound {name: 'Metformin'}).",
-          "1": "Return the property, not the node: RETURN c.id AS id."
-        }
-      },
-      "relationship": {
-        "title": "Follow a relationship",
-        "task": "Metformin treats several diseases. Return the name of each one, one per row.",
-        "hints": {
-          "0": "The type of the relationship goes between the brackets: -[:TREATS]->.",
-          "1": "A compound treats a disease, so the arrow leaves the compound."
-        }
-      },
-      "direction": {
-        "title": "Mind the direction",
-        "task": "Count the genes associated with Alzheimer's disease, and return the count as a single row.",
-        "hints": {
-          "0": "Here the relationship is stored as (Disease)-[:ASSOCIATES]->(Gene): written the other way, the pattern matches nothing.",
-          "1": "count(g) counts what the pattern matched; name the column with AS."
-        }
-      },
-      "aggregate": {
-        "title": "Group and order",
-        "task": "Return the five diseases with the most associated genes, with their number of genes, the largest first.",
-        "hints": {
-          "0": "Returning a property beside count() groups the count by that property.",
-          "1": "Order by the count, descending, then keep the first five with LIMIT."
-        }
-      },
-      "hops": {
-        "title": "Two hops",
-        "task": "Return the first ten compounds, in alphabetical order, that bind a gene associated with Alzheimer's disease.",
-        "hints": {
-          "0": "Two relationships chain in one pattern, through the gene in the middle.",
-          "1": "A compound can bind several of those genes: DISTINCT keeps one row each."
-        }
-      },
-      "shortest": {
-        "title": "The shortest path",
-        "task": "Return the number of hops on the shortest path between metformin and Alzheimer's disease, looking no further than four.",
-        "hints": {
-          "0": "shortestPath() takes one pattern whose relationship has a length, such as -[*..4]-.",
-          "1": "Assign the path to a variable and return length(p)."
-        }
-      }
-    }
-  },
-  "curation": {
-    "title": "Curation",
-    "lede": "The graph is read-only to everyone. A curator proposes a relationship to add or to remove, an administrator applies or refuses it, and every proposal stays on the record.",
-    "kind": "Change",
-    "kinds": {
-      "add": "Add a relationship",
-      "remove": "Remove a relationship"
-    },
-    "pattern": "Kind of link",
-    "choosePattern": "Choose the kind of link",
-    "reason": "Why",
-    "reasonPlaceholder": "What supports this change: a publication, a database, a mistake found in the data",
-    "submit": "Propose the change",
-    "sending": "Sending…",
-    "approvalNeeded": "Nothing changes in the graph until an administrator approves.",
-    "approve": "Approve and apply",
-    "reject": "Refuse",
-    "notePlaceholder": "A note for the record (optional)",
-    "loading": "Reading the proposals…",
-    "unavailable": "The proposals could not be read. Try again in a moment.",
-    "none": "No proposal here yet.",
-    "asked": "Asked by {{who}} on {{when}}.",
-    "reviewed": "Reviewed by {{who}} on {{when}}.",
-    "statuses": {
-      "pending": "pending",
-      "approved": "approved",
-      "rejected": "refused"
-    },
-    "filters": {
-      "pending": "Awaiting review",
-      "approved": "Applied",
-      "rejected": "Refused",
-      "all": "All"
-    },
-    "failed": {
-      "forbidden": "Your role does not allow this.",
-      "unknownEntity": "One of the two entities is no longer in the graph.",
-      "nothingToDo": "There is nothing to do: the relationship is already as proposed.",
-      "unknownPattern": "The graph joins those two kinds of entity by no such link.",
-      "failed": "The proposal could not be sent. Try again in a moment."
-    }
   }
 }

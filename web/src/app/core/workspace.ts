@@ -21,8 +21,6 @@ export type TabKind =
   | 'hypotheses'
   | 'atlas'
   | 'cypher'
-  | 'learn'
-  | 'curation'
   | 'people';
 
 export interface WorkspaceTab {
@@ -66,8 +64,6 @@ export function kindOf(url: string): TabKind {
   if (path.startsWith('/hypotheses')) return 'hypotheses';
   if (path.startsWith('/atlas')) return 'atlas';
   if (path.startsWith('/cypher')) return 'cypher';
-  if (path.startsWith('/learn')) return 'learn';
-  if (path.startsWith('/curation')) return 'curation';
   if (path.startsWith('/people')) return 'people';
   return 'start';
 }

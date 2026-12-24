@@ -18,9 +18,7 @@
     "assistant": "Assistant",
     "cypher": "Cypher",
     "people": "Personnes",
-    "hypotheses": "Hypothèses",
-    "learn": "Apprendre",
-    "curation": "Curation"
+    "hypotheses": "Hypothèses"
   },
   "tabs": {
     "label": "Onglets ouverts",
@@ -35,9 +33,7 @@
     "atlas": "Atlas du corps",
     "cypher": "Console Cypher",
     "people": "Personnes",
-    "hypotheses": "Hypothèses de repositionnement",
-    "learn": "Mode apprentissage",
-    "curation": "Curation"
+    "hypotheses": "Hypothèses de repositionnement"
   },
   "shell": {
     "home": "BioGraph Studio, nouvel onglet",
@@ -771,124 +767,5 @@
     "paths": "{{count}} chemins",
     "print": "Imprimer le rapport",
     "caveat": "Chaque forme est notée par un compte de chemins pondéré par les degrés, normalisé, puis additionné : un nœud très connecté pèse moins qu'un voisin spécifique, et plusieurs formes pèsent plus qu'une seule. Rien ici ne démontre une efficacité."
-  },
-  "learn": {
-    "title": "Apprendre le graphe",
-    "lede": "Des leçons courtes de Cypher, résolues sur le vrai graphe. Chaque tentative est vérifiée en exécutant la réponse de référence à côté : toute requête qui obtient les mêmes lignes est acceptée.",
-    "progress": "{{done}} leçons réussies sur {{total}}",
-    "steps": "Leçons",
-    "editor": "Votre requête",
-    "check": "Vérifier",
-    "checking": "Vérification…",
-    "hint": "Afficher un indice",
-    "restart": "Recommencer",
-    "next": "Leçon suivante",
-    "counts": "{{rows}} lignes obtenues, {{expected}} attendues",
-    "returned": "Les lignes renvoyées par votre requête",
-    "verdict": {
-      "correct": "C'est la réponse : les lignes correspondent à celles de la référence.",
-      "empty": "La requête s'est exécutée sans rien trouver. Vérifiez les noms, le type de relation et son sens.",
-      "incomplete": "Toutes les lignes sont justes, mais il en manque. Un filtre est trop strict, ou la limite trop basse.",
-      "extra": "Les lignes attendues sont là, accompagnées d'autres. Un filtre manque, ou des lignes se répètent.",
-      "different": "Les lignes ne sont pas celles demandées. Comparez-les à l'énoncé.",
-      "unchecked": "Le résultat est trop grand pour être comparé. Limitez-le comme l'énoncé le demande."
-    },
-    "failed": {
-      "refused": "La requête a été refusée : une leçon ne peut que lire le graphe.",
-      "timeout": "La requête a pris trop de temps. Resserrez le motif et réessayez.",
-      "failed": "La requête n'a pas pu s'exécuter. Vérifiez sa syntaxe et réessayez."
-    },
-    "lessons": {
-      "match": {
-        "title": "Trouver une entité",
-        "task": "Chaque molécule est un nœud avec un nom et un identifiant. Renvoyez l'identifiant de la molécule nommée Metformin, en une seule ligne.",
-        "hints": {
-          "0": "Un filtre sur une propriété s'écrit dans le motif : MATCH (c:Compound {name: 'Metformin'}).",
-          "1": "Renvoyez la propriété, pas le nœud : RETURN c.id AS id."
-        }
-      },
-      "relationship": {
-        "title": "Suivre une relation",
-        "task": "La metformine traite plusieurs maladies. Renvoyez le nom de chacune, une par ligne.",
-        "hints": {
-          "0": "Le type de la relation s'écrit entre crochets : -[:TREATS]->.",
-          "1": "Une molécule traite une maladie : la flèche part de la molécule."
-        }
-      },
-      "direction": {
-        "title": "Respecter le sens",
-        "task": "Comptez les gènes associés à la maladie d'Alzheimer et renvoyez ce nombre en une seule ligne.",
-        "hints": {
-          "0": "Ici la relation est stockée comme (Disease)-[:ASSOCIATES]->(Gene) : écrite dans l'autre sens, elle ne trouve rien.",
-          "1": "count(g) compte ce que le motif a trouvé ; nommez la colonne avec AS."
-        }
-      },
-      "aggregate": {
-        "title": "Grouper et trier",
-        "task": "Renvoyez les cinq maladies qui ont le plus de gènes associés, avec leur nombre de gènes, la plus fournie en premier.",
-        "hints": {
-          "0": "Renvoyer une propriété à côté de count() groupe le compte par cette propriété.",
-          "1": "Triez sur le compte en ordre décroissant, puis gardez les cinq premières avec LIMIT."
-        }
-      },
-      "hops": {
-        "title": "Deux sauts",
-        "task": "Renvoyez les dix premières molécules, par ordre alphabétique, qui se lient à un gène associé à la maladie d'Alzheimer.",
-        "hints": {
-          "0": "Deux relations s'enchaînent dans un seul motif, par le gène au milieu.",
-          "1": "Une molécule peut se lier à plusieurs de ces gènes : DISTINCT n'en garde qu'une ligne."
-        }
-      },
-      "shortest": {
-        "title": "Le plus court chemin",
-        "task": "Renvoyez le nombre de sauts du plus court chemin entre la metformine et la maladie d'Alzheimer, sans chercher au-delà de quatre.",
-        "hints": {
-          "0": "shortestPath() prend un seul motif dont la relation a une longueur, par exemple -[*..4]-.",
-          "1": "Affectez le chemin à une variable et renvoyez length(p)."
-        }
-      }
-    }
-  },
-  "curation": {
-    "title": "Curation",
-    "lede": "Le graphe est en lecture seule pour tout le monde. Un curateur propose d'ajouter ou de retirer une relation, un administrateur l'applique ou la refuse, et chaque proposition reste consignée.",
-    "kind": "Modification",
-    "kinds": {
-      "add": "Ajouter une relation",
-      "remove": "Retirer une relation"
-    },
-    "pattern": "Type de lien",
-    "choosePattern": "Choisissez le type de lien",
-    "reason": "Motif",
-    "reasonPlaceholder": "Ce qui justifie la modification : une publication, une base de données, une erreur constatée",
-    "submit": "Proposer la modification",
-    "sending": "Envoi…",
-    "approvalNeeded": "Rien ne change dans le graphe tant qu'un administrateur n'a pas approuvé.",
-    "approve": "Approuver et appliquer",
-    "reject": "Refuser",
-    "notePlaceholder": "Une note pour le dossier (facultatif)",
-    "loading": "Lecture des propositions…",
-    "unavailable": "Les propositions n'ont pas pu être lues. Réessayez dans un instant.",
-    "none": "Aucune proposition ici pour le moment.",
-    "asked": "Demandé par {{who}} le {{when}}.",
-    "reviewed": "Revu par {{who}} le {{when}}.",
-    "statuses": {
-      "pending": "en attente",
-      "approved": "appliquée",
-      "rejected": "refusée"
-    },
-    "filters": {
-      "pending": "En attente",
-      "approved": "Appliquées",
-      "rejected": "Refusées",
-      "all": "Toutes"
-    },
-    "failed": {
-      "forbidden": "Votre rôle ne permet pas cette action.",
-      "unknownEntity": "L'une des deux entités n'est plus dans le graphe.",
-      "nothingToDo": "Il n'y a rien à faire : la relation est déjà dans l'état proposé.",
-      "unknownPattern": "Le graphe ne relie pas ces deux genres d'entités par un tel lien.",
-      "failed": "La proposition n'a pas pu être envoyée. Réessayez dans un instant."
-    }
   }
 }

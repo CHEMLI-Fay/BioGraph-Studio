@@ -5,7 +5,6 @@ import { Observable } from 'rxjs';
 import { API_PREFIX } from './config';
 import {
   AppRole,
-  ChangeProposal,
   CommunityComposition,
   ComponentSummary,
   CreatedUser,
@@ -20,8 +19,6 @@ import {
   Path,
   PathQuery,
   Principal,
-  ProposalRequest,
-  ProposalStatus,
   RankedEntity,
   RepurposingResult,
   Schema,
@@ -30,7 +27,6 @@ import {
 } from './models';
 
 const USERS = `${API_PREFIX}/admin/users`;
-const PROPOSALS = `${API_PREFIX}/proposals`;
 
 type QueryValue = string | number | undefined;
 
@@ -128,22 +124,6 @@ export class GraphApi {
   /** Runs one read-only statement; the API refuses anything that could write. */
   runCypher(query: string): Observable<CypherResult> {
     return this.http.post<CypherResult>(`${API_PREFIX}/cypher`, { query });
-  }
-
-  // Curation: anyone signed in reads the proposals, curators make them, administrators apply them.
-
-  proposals(status?: ProposalStatus, limit = 50): Observable<ChangeProposal[]> {
-    return this.http.get<ChangeProposal[]>(PROPOSALS, { params: toParams({ status, limit }) });
-  }
-
-  propose(proposal: ProposalRequest): Observable<ChangeProposal> {
-    return this.http.post<ChangeProposal>(PROPOSALS, proposal);
-  }
-
-  /** Applies the change and records the approval, or records the refusal. */
-  reviewProposal(id: string, approve: boolean, note: string): Observable<ChangeProposal> {
-    const action = approve ? 'approve' : 'reject';
-    return this.http.post<ChangeProposal>(`${PROPOSALS}/${id}/${action}`, { note });
   }
 
   // User administration: the API answers only to administrators.

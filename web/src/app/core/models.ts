@@ -236,30 +236,3 @@ export interface RepurposingResult {
   known_treatments: number;
   candidates: RepurposingCandidate[];
 }
-
-/** What a change proposal asks for, and where it stands. */
-export type ProposalKind = 'add' | 'remove';
-export type ProposalStatus = 'pending' | 'approved' | 'rejected';
-
-export interface ChangeProposal {
-  id: string;
-  kind: ProposalKind;
-  type: string;
-  source: EntityRef;
-  target: EntityRef;
-  reason: string;
-  status: ProposalStatus;
-  created_by: string;
-  created_at: string;
-  reviewed_by: string | null;
-  reviewed_at: string | null;
-  review_note: string | null;
-}
-
-export interface ProposalRequest {
-  kind: ProposalKind;
-  type: string;
-  source: { label: string; id: string };
-  target: { label: string; id: string };
-  reason: string;
-}

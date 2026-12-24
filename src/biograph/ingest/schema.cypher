@@ -26,8 +26,3 @@ CREATE INDEX compound_inchikey IF NOT EXISTS FOR (n:Compound) ON (n.inchikey);
 CREATE FULLTEXT INDEX entity_name IF NOT EXISTS
 FOR (n:Anatomy|BiologicalProcess|CellularComponent|Compound|Disease|Gene|MolecularFunction|Pathway|PharmacologicClass|SideEffect|Symptom)
 ON EACH [n.name];
-
-// Change proposals from curators, kept as the audit trail of every asked-for change.
-// The identifier is made by the API. The constraint also gives it an index for reviews.
-CREATE CONSTRAINT change_proposal_id IF NOT EXISTS FOR (n:ChangeProposal) REQUIRE n.id IS UNIQUE;
-CREATE INDEX change_proposal_status IF NOT EXISTS FOR (n:ChangeProposal) ON (n.status, n.created_at);
