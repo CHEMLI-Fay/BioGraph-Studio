@@ -465,7 +465,8 @@ Two design rules shape the system:
 | 11 | Drug repurposing hypotheses from metapaths, readable as a printable report | Done |
 | 12 | Curation: change proposals with approval | Dropped: out of scope for the people this is for |
 | 13 | Learning mode: Cypher lessons | Dropped: out of scope for the people this is for |
-| 14 | End-to-end tests, agent evaluation, CI/CD and published images | Planned |
+| 14 | Readings of a view by the model, named communities, open sign-up | Done |
+| 15 | End-to-end tests, agent evaluation, CI/CD and published images | Planned |
 
 ## Getting started
 
