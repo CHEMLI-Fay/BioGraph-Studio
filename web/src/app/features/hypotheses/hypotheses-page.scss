@@ -86,6 +86,32 @@
     height: 100%;
     border-radius: inherit;
     background: var(--accent);
+    // The bars grow to their share, in the order of the ranking, as the report arrives.
+    animation: grow var(--duration-slow) var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+    transform-origin: left center;
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.searching {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: var(--text-2);
+
+  p {
+    margin: 0;
+  }
+
+  .hint {
+    color: var(--text-3);
+    font-size: 0.875rem;
   }
 }
 

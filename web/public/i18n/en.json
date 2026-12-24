@@ -760,6 +760,7 @@
     "disease": "Disease",
     "empty": "Choose a disease to see the compounds the graph puts forward.",
     "loading": "Reading the paths...",
+    "loadingHint": "Five path shapes are counted across millions of relationships, which takes up to a minute.",
     "failed": "The hypotheses could not be computed. Try again in a moment.",
     "none": "No compound reaches this disease through one of the known path shapes.",
     "scope": "{{disease}}: {{known}} compounds already treat or palliate it and are left out of the ranking.",

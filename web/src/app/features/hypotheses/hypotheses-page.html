@@ -1,5 +1,5 @@
 <div class="hypotheses" *transloco="let t">
-  <header class="intro">
+  <header class="intro rise">
     <h1>{{ t('hypotheses.title') }}</h1>
     <p class="lede">{{ t('hypotheses.lede') }}</p>
   </header>
@@ -21,11 +21,15 @@
   @if (!disease()) {
     <p class="empty">{{ t('hypotheses.empty') }}</p>
   } @else if (result.isLoading()) {
-    <p class="empty">{{ t('hypotheses.loading') }}</p>
+    <div class="searching" role="status">
+      <p>{{ t('hypotheses.loading') }}</p>
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('hypotheses.loading')" />
+      <p class="hint">{{ t('hypotheses.loadingHint') }}</p>
+    </div>
   } @else if (result.error()) {
     <p class="empty error">{{ t('hypotheses.failed') }}</p>
   } @else if (result.value(); as report) {
-    <section class="report">
+    <section class="report rise" style="--i: 1">
       <p class="scope">
         {{
           t('hypotheses.scope', {
@@ -53,7 +57,7 @@
               </span>
             </div>
             <div class="bar" aria-hidden="true">
-              <span [style.width.%]="share(candidate.score)"></span>
+              <span [style.width.%]="share(candidate.score)" [style.--i]="row.rank"></span>
             </div>
             <ul class="evidence">
               @for (evidence of candidate.evidence; track evidence.metapath) {

@@ -181,6 +181,15 @@ h1 {
     height: 100%;
     border-radius: inherit;
     background: var(--accent);
+    // The bars grow to their count as the entity arrives, heaviest first.
+    animation: grow var(--duration-slow) var(--ease-out) backwards;
+    transform-origin: left center;
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
   }
 }
 

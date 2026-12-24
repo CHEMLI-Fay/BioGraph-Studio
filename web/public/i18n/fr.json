@@ -760,6 +760,7 @@
     "disease": "Maladie",
     "empty": "Choisissez une maladie pour voir les molécules que le graphe met en avant.",
     "loading": "Lecture des chemins...",
+    "loadingHint": "Cinq formes de chemins sont comptées sur des millions de relations, ce qui prend jusqu'à une minute.",
     "failed": "Les hypothèses n'ont pas pu être calculées. Réessayez dans un instant.",
     "none": "Aucune molécule n'atteint cette maladie par l'une des formes de chemin connues.",
     "scope": "{{disease}} : {{known}} molécules la traitent ou la soulagent déjà et sont exclues du classement.",

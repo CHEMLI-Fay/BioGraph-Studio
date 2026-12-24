@@ -1,6 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
@@ -22,7 +23,15 @@ const CANDIDATES = 10;
  */
 @Component({
   selector: 'app-hypotheses-page',
-  imports: [DecimalPipe, EntityPicker, InsightCard, NgIcon, RouterLink, TranslocoDirective],
+  imports: [
+    DecimalPipe,
+    EntityPicker,
+    InsightCard,
+    MatProgressBarModule,
+    NgIcon,
+    RouterLink,
+    TranslocoDirective,
+  ],
   templateUrl: './hypotheses-page.html',
   styleUrl: './hypotheses-page.scss',
 })

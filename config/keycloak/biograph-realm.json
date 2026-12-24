@@ -8,15 +8,32 @@
   "defaultLocale": "en",
   "enabled": true,
   "sslRequired": "external",
-  "registrationAllowed": false,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": false,
+  "verifyEmail": false,
   "loginWithEmailAllowed": true,
   "bruteForceProtected": true,
   "accessTokenLifespan": 300,
+  "defaultRole": {
+    "name": "default-roles-biograph",
+    "composite": true,
+    "clientRole": false,
+    "containerId": "biograph"
+  },
   "roles": {
     "realm": [
       {
         "name": "viewer",
         "description": "Read the graph."
+      },
+      {
+        "name": "default-roles-biograph",
+        "description": "Granted to every new account, including one created from the login page.",
+        "composite": true,
+        "composites": {
+          "realm": ["viewer"],
+          "client": { "account": ["view-profile", "manage-account"] }
+        }
       },
       {
         "name": "curator",

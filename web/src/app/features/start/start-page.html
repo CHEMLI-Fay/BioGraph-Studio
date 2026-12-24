@@ -130,8 +130,8 @@
             <span class="type-text">
               <span class="type-name">{{ t('types.' + type.label + '.plural') }}</span>
               <span class="type-count">
-                @if (counts().has(type.label)) {
-                  {{ formatCount(counts().get(type.label)) }}
+                @if (counts().get(type.label); as total) {
+                  <span [appCountUp]="total"></span>
                 } @else {
                   &nbsp;
                 }

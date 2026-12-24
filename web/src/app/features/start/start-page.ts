@@ -9,6 +9,7 @@ import { EntityRef } from '../../core/models';
 import { KIND_ICONS } from '../../core/navigation';
 import { Session } from '../../core/session';
 import { RecentItem, TabKind, Workspace } from '../../core/workspace';
+import { CountUp } from '../../shared/count-up';
 import { EntityAvatar } from '../../shared/entity-avatar';
 import { Overlays } from '../../shared/overlay';
 import { PickedHit, StartSearch } from './start-search';
@@ -81,7 +82,7 @@ function wantsNewTab(event: MouseEvent): boolean {
  */
 @Component({
   selector: 'app-start-page',
-  imports: [EntityAvatar, NgIcon, StartSearch, TranslocoDirective],
+  imports: [CountUp, EntityAvatar, NgIcon, StartSearch, TranslocoDirective],
   templateUrl: './start-page.html',
   styleUrl: './start-page.scss',
 })
@@ -134,10 +135,6 @@ export class StartPage {
   });
 
   protected readonly recent = computed(() => this.workspace.recent().slice(0, 6));
-
-  protected formatCount(count: number | undefined): string {
-    return count === undefined ? '' : new Intl.NumberFormat(this.lang()).format(count);
-  }
 
   /** "5 minutes ago", "yesterday": how long ago an item was visited. */
   protected ago(item: RecentItem): string {
