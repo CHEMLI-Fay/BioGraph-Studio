@@ -167,3 +167,39 @@ export interface TemporaryPassword {
 export interface CreatedUser extends TemporaryPassword {
   user: ManagedUser;
 }
+
+/** An entity in a Cypher result; label, id and name are null for nodes outside the dataset. */
+export interface CypherNode {
+  kind: 'node';
+  label: string | null;
+  id: string | null;
+  name: string | null;
+}
+
+export interface CypherRelationship {
+  kind: 'relationship';
+  type: string;
+  properties: Record<string, unknown>;
+}
+
+export interface CypherPath {
+  kind: 'path';
+  nodes: CypherNode[];
+  relationships: CypherRelationship[];
+}
+
+export interface CypherResult {
+  columns: string[];
+  rows: unknown[][];
+  /** More rows exist than the ones returned. */
+  truncated: boolean;
+  elapsed_ms: number;
+  warnings: string[];
+  graph: {
+    nodes: EntityRef[];
+    edges: { source: string; target: string; type: string; directed: boolean }[];
+  };
+}
+
+/** Why the API refused to run a query. */
+export type CypherRefusal = 'load' | 'procedure' | 'admin' | 'write' | 'rejected';

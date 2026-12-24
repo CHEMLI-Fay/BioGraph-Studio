@@ -16,6 +16,7 @@
     "atlas": "Atlas",
     "insights": "Insights",
     "assistant": "Assistant",
+    "cypher": "Cypher",
     "people": "People"
   },
   "tabs": {
@@ -29,6 +30,7 @@
     "assistant": "Assistant",
     "insights": "Insights",
     "atlas": "Body atlas",
+    "cypher": "Cypher console",
     "people": "People"
   },
   "shell": {
@@ -192,6 +194,7 @@
       "assistant": "Assistant",
       "insights": "Insights",
       "atlas": "Body atlas",
+      "cypher": "Cypher console",
       "people": "People"
     },
     "questionsTitle": "Start from a question",
@@ -579,6 +582,39 @@
       "spinalCord": "Spinal cord",
       "boneMarrow": "Bone marrow",
       "skin": "Skin"
+    }
+  },
+  "cypher": {
+    "title": "Cypher console",
+    "lede": "Read the graph with Cypher, the query language of Neo4j. Queries can only read: nothing run here changes the graph. Start from an example or write your own.",
+    "editor": "Cypher query",
+    "placeholder": "MATCH (c:Compound)-[:TREATS]->(d:Disease) RETURN c, d LIMIT 10",
+    "run": "Run",
+    "running": "Running…",
+    "examplesTitle": "Examples",
+    "examples": {
+      "treats": "Drugs that treat multiple sclerosis",
+      "central": "The ten most central genes",
+      "associated": "Diseases with the most associated genes",
+      "path": "Shortest path from metformin to Alzheimer's disease",
+      "shared": "Side effects shared by two diabetes drugs"
+    },
+    "results": "Results",
+    "table": "Table",
+    "graph": "Graph",
+    "graphCaption": "Entities of the result and the relationships it returned. Select one to open its page.",
+    "rowOne": "1 row in {{ms}} ms",
+    "rowMany": "{{count}} rows in {{ms}} ms",
+    "noRows": "The query returned no rows.",
+    "truncated": "Only the first {{count}} rows are shown. Add LIMIT or narrow the query to see the rest.",
+    "refused": {
+      "load": "LOAD CSV reads files outside the graph, so the console does not run it.",
+      "procedure": "Procedures are not available here, except db.labels, db.relationshipTypes and db.propertyKeys.",
+      "admin": "Database administration commands are not available here.",
+      "write": "This query would change the graph. The console only runs queries that read.",
+      "rejected": "Neo4j could not run this query.",
+      "timeout": "The query took too long and was stopped. Try narrowing it, for example with LIMIT.",
+      "failed": "The query could not be run right now. Try again in a moment."
     }
   },
   "people": {

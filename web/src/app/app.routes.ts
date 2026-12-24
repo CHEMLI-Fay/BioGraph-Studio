@@ -35,6 +35,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/atlas/atlas-page').then((m) => m.AtlasPage),
   },
   {
+    path: 'cypher',
+    loadComponent: () => import('./features/cypher/cypher-page').then((m) => m.CypherPage),
+  },
+  {
     path: 'people',
     loadComponent: () => import('./features/people/people-page').then((m) => m.PeoplePage),
   },

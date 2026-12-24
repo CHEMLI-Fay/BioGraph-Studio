@@ -145,6 +145,39 @@ class Health(BaseModel):
     neo4j: str
 
 
+class CypherQuery(BaseModel):
+    query: str = Field(min_length=1, max_length=5000, description="One Cypher statement")
+
+
+class CypherEdge(BaseModel):
+    source: str = Field(description="Label:id of the start entity")
+    target: str
+    type: str
+    directed: bool
+
+
+class CypherGraph(BaseModel):
+    """The entities met in the rows, and the relationships returned between them."""
+
+    nodes: list[EntityRef]
+    edges: list[CypherEdge]
+
+
+class CypherCheck(BaseModel):
+    warnings: list[str] = Field(description="Neo4j's remarks, such as an unknown label")
+
+
+class CypherResult(CypherCheck):
+    columns: list[str]
+    rows: list[list[Any]] = Field(
+        description="Entities as {kind: node, label, id, name}, relationships as "
+        "{kind: relationship, type, properties}, paths as {kind: path, nodes, relationships}"
+    )
+    truncated: bool = Field(description="More rows exist than the ones returned")
+    elapsed_ms: int
+    graph: CypherGraph
+
+
 class Principal(BaseModel):
     """The caller identified by a verified access token."""
 

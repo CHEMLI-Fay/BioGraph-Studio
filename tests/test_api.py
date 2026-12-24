@@ -18,6 +18,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from biograph.api.app import create_app
+from biograph.api.cypher import CypherRefused
 from biograph.config import Settings
 from biograph.ingest import loader
 from biograph.ingest.hetionet import Metaedge
@@ -84,6 +85,7 @@ def client(verifier, auth_headers):
             neo4j_password=PASSWORD,
             neo4j_database="neo4j",
             api_query_timeout_seconds=5,
+            api_cypher_max_rows=3,
         )
         with container.get_driver() as driver:
             loader.apply_schema(driver, "neo4j")
@@ -267,3 +269,68 @@ def test_communities_list_their_labels_largest_first(client):
         (4, [{"label": "Gene", "count": 3}, {"label": "Disease", "count": 1}]),
         (2, [{"label": "Compound", "count": 2}]),
     ]
+
+
+def cypher(client, query: str, path: str = "/api/cypher"):
+    return client.post(path, json={"query": query})
+
+
+def test_cypher_returns_entities_relationships_and_their_graph(client):
+    response = cypher(client, "MATCH (c:Compound {id: 'DB01'})-[r:BINDS]->(g:Gene) RETURN c, r, g")
+    assert response.status_code == 200
+    result = response.json()
+    assert result["columns"] == ["c", "r", "g"]
+    compound, binds, gene = result["rows"][0]
+    assert compound == {"kind": "node", "label": "Compound", "id": "DB01", "name": "Alphamycin"}
+    assert binds["type"] == "BINDS" and binds["properties"] == {"actions": ["inhibitor"]}
+    assert gene["name"] == "GENEA"
+    assert result["graph"]["edges"] == [
+        {"source": "Compound:DB01", "target": "Gene:1", "type": "BINDS", "directed": True}
+    ]
+
+
+def test_cypher_returns_the_first_rows_only(client):
+    result = cypher(client, "MATCH (g:Gene) RETURN g.name AS name ORDER BY name").json()
+    assert [row[0] for row in result["rows"]] == ["GENEA", "GENEB", "GENEC"]
+    assert result["truncated"] is True
+
+
+def test_cypher_paths_and_plain_values(client):
+    query = (
+        "MATCH p = (:Gene {id: '1'})-[:INTERACTS]-(:Gene {id: '2'}) "
+        "RETURN p, length(p) AS hops, date('2026-01-02') AS day"
+    )
+    path, hops, day = cypher(client, query).json()["rows"][0]
+    assert path["kind"] == "path" and [node["name"] for node in path["nodes"]] == ["GENEA", "GENEB"]
+    assert (hops, day) == (1, "2026-01-02")
+
+
+@pytest.mark.parametrize(
+    "query, reason",
+    [
+        ("CREATE (n:Gene {id: 'x'}) RETURN n", "write"),
+        ("MATCH (n) DETACH DELETE n", "write"),
+        ("MATCH (n RETURN n", "rejected"),
+        ("CALL dbms.components()", "procedure"),
+    ],
+)
+def test_cypher_refuses_writes_procedures_and_broken_queries(client, query, reason):
+    response = cypher(client, query)
+    assert response.status_code == 400
+    assert response.json()["detail"]["reason"] == reason
+    assert cypher(client, "MATCH (g:Gene) RETURN count(g) AS n").json()["rows"] == [[4]]
+
+
+def test_cypher_check_reports_unknown_labels_without_running(client):
+    response = cypher(client, "MATCH (n:Protein) RETURN n", "/api/cypher/check")
+    assert response.status_code == 200
+    assert any("Protein" in warning for warning in response.json()["warnings"])
+
+
+def test_the_read_transaction_refuses_writes_that_pass_the_checks(client, monkeypatch):
+    runner = client.app.state.cypher
+    monkeypatch.setattr(runner, "check", lambda query: [])
+    with pytest.raises(CypherRefused) as refused:
+        runner.run("CREATE (:Probe)")
+    assert refused.value.reason == "rejected"
+    assert runner.run("MATCH (p) WHERE 'Probe' IN labels(p) RETURN count(p)")["rows"] == [[0]]

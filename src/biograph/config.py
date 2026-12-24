@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     # Upper bound for any query the API runs: a path search through a hub can
     # otherwise expand millions of walks and hold the database.
     api_query_timeout_seconds: float = 10.0
+    # Rows a console query returns at most; the rest is left unread.
+    api_cypher_max_rows: int = 200
 
     # OpenID Connect: tokens must be issued by this realm for this audience.
     auth_issuer: str = "http://localhost:8080/realms/biograph"

@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from neo4j.exceptions import ServiceUnavailable
 
 from biograph.api.auth import IdentityProviderUnavailable, TokenVerifier
+from biograph.api.cypher import CypherRefused, CypherRunner
 from biograph.api.models import Health
 from biograph.api.repository import GraphRepository, QueryTimeout
 from biograph.api.routes import router
@@ -39,6 +40,12 @@ def create_app(
         driver = connect(settings)
         app.state.repository = GraphRepository(
             driver, settings.neo4j_database, settings.api_query_timeout_seconds
+        )
+        app.state.cypher = CypherRunner(
+            driver,
+            settings.neo4j_database,
+            settings.api_query_timeout_seconds,
+            settings.api_cypher_max_rows,
         )
         try:
             yield
@@ -67,6 +74,11 @@ def create_app(
     @app.exception_handler(QueryTimeout)
     def query_timeout(request: Request, error: QueryTimeout) -> JSONResponse:
         return JSONResponse(status_code=504, content={"detail": str(error)})
+
+    @app.exception_handler(CypherRefused)
+    def cypher_refused(request: Request, error: CypherRefused) -> JSONResponse:
+        detail = {"reason": error.reason, "message": str(error)}
+        return JSONResponse(status_code=400, content={"detail": detail})
 
     @app.exception_handler(UserAdminError)
     def user_admin_error(request: Request, error: UserAdminError) -> JSONResponse:

@@ -8,6 +8,7 @@ import {
   CommunityComposition,
   ComponentSummary,
   CreatedUser,
+  CypherResult,
   DegreeDistribution,
   Entity,
   ManagedUser,
@@ -101,6 +102,11 @@ export class GraphApi {
 
   communities(): Observable<CommunityComposition> {
     return this.http.get<CommunityComposition>(`${API_PREFIX}/analytics/communities`);
+  }
+
+  /** Runs one read-only statement; the API refuses anything that could write. */
+  runCypher(query: string): Observable<CypherResult> {
+    return this.http.post<CypherResult>(`${API_PREFIX}/cypher`, { query });
   }
 
   // User administration: the API answers only to administrators.

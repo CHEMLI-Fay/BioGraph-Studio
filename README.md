@@ -76,6 +76,8 @@ A FastAPI service serves the graph, read-only, to the web application and the ag
 | `GET /api/analytics/degrees` | Degree distribution: median, mean, maximum, isolated nodes and bins that double in width, optionally for one label |
 | `GET /api/analytics/components` | Weakly connected components and the share of nodes, optionally of one label, in the largest one |
 | `GET /api/analytics/communities` | Louvain communities of more than one node, largest first, with their composition by label |
+| `POST /api/cypher` | Runs one read-only Cypher statement and returns its columns, its first rows and the graph of the entities they hold; refuses anything that could write |
+| `POST /api/cypher/check` | Checks a statement without running it and returns Neo4j's warnings, such as an unknown label |
 | `GET /api/admin/users` | The accounts of the realm with their role, without service accounts (administrators only) |
 | `POST /api/admin/users` | Creates an account with a role and returns its temporary password (administrators only) |
 | `PUT /api/admin/users/{id}/role`, `PUT /api/admin/users/{id}/enabled` | Changes the role of another account, or whether it can sign in (administrators only) |
@@ -89,6 +91,7 @@ Design decisions:
 - **Stable pagination.** Neighbours are ordered by PageRank, then id, so consecutive pages never skip or repeat a row.
 - **Honest direction.** For symmetric relationships (`INTERACTS`, `RESEMBLES`, `COVARIES`) the API reports the direction as `both`, since their stored arrow is arbitrary. A path step reports the direction as read from the source: `out` when the relationship points along the path, `in` when it points back.
 - **Aggregates in two stages.** Analytics queries group in Cypher (one row per degree value, or per community and label), and pure functions turn the rows into bins, medians and compositions. The functions are unit tested without a database; components and communities come from `biograph analyze`.
+- **Read-only Cypher, three barriers.** Neo4j Community has no role-based access control, so a read-only database user is not available. The console's queries pass three checks instead: the text is screened for `LOAD CSV`, procedures (APOC can fetch URLs and read files) and administration commands, with comments and strings blanked first; Neo4j plans the query with `EXPLAIN` and must classify it as read-only; and it runs in a read transaction, which the server refuses to let write, under the same time limit, fetching at most `API_CYPHER_MAX_ROWS` rows (200). A test confirms that a write slipped past the first two checks is still refused by the transaction.
 - **Search input.** Free text becomes a Lucene query where each word must match as a prefix (`breast canc` finds "breast cancer"); Lucene operators typed by a user are escaped instead of raising a parse error.
 
 - **Counts without scans.** The schema endpoint reads label and relationship counts from Neo4j's count store (`db.stats.retrieve('GRAPH COUNTS')`). The store only keeps counts with one end labelled, so each `(source, type, target)` count is derived from the side that has a single label (every `PARTICIPATES` starts from a gene); a type with several labels on both ends would fall back to scanning that type alone. Scanning all 2.25 million relationships took 5 to 6 s and exceeded the timeout on a cold cache.
@@ -140,6 +143,7 @@ An Angular application, served by nginx, gives access to the graph after a Keycl
 | Insights | What the structure of the graph shows, one finding per section written as a sentence from the figures: how many relationships entities have, how much of the graph forms one connected network, which kinds of links dominate and the communities found by the Louvain method. Each finding comes with its chart and a table of the same values; a type chosen at the top, kept in the URL, scopes every finding |
 | Body atlas | A stylised human body drawn with three.js, with 16 organs of Hetionet's anatomy placed inside a translucent skin. Hovering an organ names it, and choosing one, on the body or in the list beside it, shows how many diseases localise to it and how many genes it expresses, the first ones ranked by PageRank, with links to its entity page and to the explorer. The organ is kept in the URL |
 | Glossary | A side sheet that defines the words of the graph and of its analysis (entity, kind of link, hop, degree, connected network, Louvain community, PageRank) and the eleven kinds of entities, with a search over terms and definitions. It opens from the rail and the command palette; in the views, a dotted word shows its definition on hover and opens the glossary at that word on a click |
+| Cypher console | A CodeMirror editor with Cypher syntax colours, `Ctrl+Enter` to run, and five examples on the real graph to start from. Results show as a table, with entities as chips that open their page and paths as chains, or as a graph when they hold relationships. A refused query says why in plain words; one Neo4j cannot parse shows Neo4j's explanation, pointing at the column of the query as typed. The query is kept with its tab |
 | People | For administrators only: the accounts with their role, whether they can sign in and when they were added, with a filter. The role and the access of another account change in place; a new account, or a new password, comes with a temporary password shown once with a copy button, to pass on. The rail and the palette show the page only to administrators, and the API refuses everyone else |
 | Command palette | `Ctrl+K` searches recent items, views, actions (new tab, theme, language, settings, shortcuts, glossary) and entities by name; `Enter` opens the choice in the current tab, `Ctrl+Enter` in a new one |
 | Settings | The profile and role, with a link to the Keycloak account pages (password, sessions); the language (English or French), the theme (light, dark or the system's) and motion; graph preferences (neighbours per expansion, relationship names on every edge); the data sources and photo credits |
@@ -175,6 +179,8 @@ The insights view was verified the same way: the four findings of the whole grap
 The French interface was verified the same way: choosing French in the account menu translated the start page, the rail and the dates at once, with the totals written 47 031 and 2 250 197; the choice survived a reload; the insights findings and the entity page of metformin ("229 relations", "1 à 25 sur 229") read in French; the command palette switched back to English; no console error and no content security policy violation.
 
 The glossary was verified the same way: hovering the communities heading of the insights view showed its definition, a click opened the glossary with that term highlighted and scrolled into view, a search for "louvain" kept the two terms that mention it, and the rail button and the command palette opened it with the search field focused; no console error and no content security policy violation.
+
+The Cypher console was verified the same way, as `viewer`: the five examples returned 11, 10, 10, 1 and 60 rows in 0.1 to 0.45 s, the first drawn as a graph of the eleven drugs that treat multiple sclerosis; a `CREATE` query was refused as a write; a syntax error showed Neo4j's message at the right column; no console error besides the refused requests.
 
 The people page was verified the same way: the login page in the application's colours, the page reached from the rail as `admin`, the administrator's own row marked and locked, a new curator account created with the username suggested from the name and its temporary password shown once, then listed; no console error.
 
@@ -325,7 +331,7 @@ Two design rules shape the system:
 | Graph database | Neo4j 5, Cypher, APOC, Graph Data Science |
 | Backend | Python, FastAPI, Pydantic, official Neo4j driver |
 | Language models | LangChain, LangGraph, LangSmith, Gemini API or Ollama |
-| Frontend | Angular, Angular CDK and Material, Cytoscape.js, Transloco, Lucide icons, keycloak-angular |
+| Frontend | Angular, Angular CDK and Material, Cytoscape.js, three.js, CodeMirror, Transloco, Lucide icons, keycloak-angular |
 | Identity | Keycloak (OpenID Connect, roles, client credentials) |
 | Storage | PostgreSQL, MinIO |
 | Delivery | Docker, Docker Compose, GitHub Actions, GitHub Container Registry |
@@ -340,10 +346,10 @@ Two design rules shape the system:
 | 3 | Read API with integration tests | Done |
 | 4 | Authentication, roles and service account | Done |
 | 5 | Angular application: search, entity pages, graph explorer | Done |
-| 6 | Studio workspace (tabs, start page, explorer, path finder, settings), French translation, graph insights, glossary, body atlas, user administration, Cypher console, molecule images | In progress |
+| 6 | Studio workspace (tabs, start page, explorer, path finder, settings), French translation, graph insights, glossary, body atlas, user administration, molecule images | In progress |
 | 7 | Language model foundation: configurable provider (Gemini, Ollama), versioned prompts, LangSmith tracing | Done |
 | 8 | Talk to the graph: agent with graph tools, streamed answers, cited subgraph | Done |
-| 9 | Text-to-Cypher with validation and self-correction | Planned |
+| 9 | Read-only Cypher console, Text-to-Cypher with validation and self-correction | In progress |
 | 10 | GraphRAG over documents with a Neo4j vector index | Planned |
 | 11 | Explanations of entities and paths, drug repurposing hypotheses | Planned |
 | 12 | Curation assistant: change proposals, human approval, audit | Planned |

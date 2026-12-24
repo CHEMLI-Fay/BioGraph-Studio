@@ -16,6 +16,7 @@
     "atlas": "Atlas",
     "insights": "Analyses",
     "assistant": "Assistant",
+    "cypher": "Cypher",
     "people": "Personnes"
   },
   "tabs": {
@@ -29,6 +30,7 @@
     "assistant": "Assistant",
     "insights": "Analyses",
     "atlas": "Atlas du corps",
+    "cypher": "Console Cypher",
     "people": "Personnes"
   },
   "shell": {
@@ -192,6 +194,7 @@
       "assistant": "Assistant",
       "insights": "Analyses",
       "atlas": "Atlas du corps",
+      "cypher": "Console Cypher",
       "people": "Personnes"
     },
     "questionsTitle": "Partir d'une question",
@@ -579,6 +582,39 @@
       "spinalCord": "Moelle épinière",
       "boneMarrow": "Moelle osseuse",
       "skin": "Peau"
+    }
+  },
+  "cypher": {
+    "title": "Console Cypher",
+    "lede": "Interrogez le graphe en Cypher, le langage de requête de Neo4j. Les requêtes ne peuvent que lire : rien de ce qui est exécuté ici ne modifie le graphe. Partez d'un exemple ou écrivez la vôtre.",
+    "editor": "Requête Cypher",
+    "placeholder": "MATCH (c:Compound)-[:TREATS]->(d:Disease) RETURN c, d LIMIT 10",
+    "run": "Exécuter",
+    "running": "Exécution…",
+    "examplesTitle": "Exemples",
+    "examples": {
+      "treats": "Médicaments qui traitent la sclérose en plaques",
+      "central": "Les dix gènes les plus centraux",
+      "associated": "Maladies associées au plus grand nombre de gènes",
+      "path": "Plus court chemin de la metformine à la maladie d'Alzheimer",
+      "shared": "Effets indésirables communs à deux antidiabétiques"
+    },
+    "results": "Résultats",
+    "table": "Tableau",
+    "graph": "Graphe",
+    "graphCaption": "Entités du résultat et relations qu'il renvoie. Choisissez-en une pour ouvrir sa page.",
+    "rowOne": "1 ligne en {{ms}} ms",
+    "rowMany": "{{count}} lignes en {{ms}} ms",
+    "noRows": "La requête n'a renvoyé aucune ligne.",
+    "truncated": "Seules les {{count}} premières lignes sont affichées. Ajoutez LIMIT ou affinez la requête pour voir la suite.",
+    "refused": {
+      "load": "LOAD CSV lit des fichiers hors du graphe : la console ne l'exécute pas.",
+      "procedure": "Les procédures ne sont pas disponibles ici, sauf db.labels, db.relationshipTypes et db.propertyKeys.",
+      "admin": "Les commandes d'administration de la base ne sont pas disponibles ici.",
+      "write": "Cette requête modifierait le graphe. La console n'exécute que des requêtes de lecture.",
+      "rejected": "Neo4j n'a pas pu exécuter cette requête.",
+      "timeout": "La requête a pris trop de temps et a été arrêtée. Essayez de l'affiner, par exemple avec LIMIT.",
+      "failed": "La requête n'a pas pu être exécutée pour le moment. Réessayez dans un instant."
     }
   },
   "people": {

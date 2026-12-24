@@ -10,9 +10,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from biograph.api.auth import Role, get_principal, require_role
+from biograph.api.cypher import CypherRunner
 from biograph.api.models import (
     CommunityComposition,
     ComponentSummary,
+    CypherCheck,
+    CypherQuery,
+    CypherResult,
     DegreeDistribution,
     Direction,
     Entity,
@@ -36,7 +40,12 @@ def get_repository(request: Request) -> GraphRepository:
     return request.app.state.repository
 
 
+def get_cypher(request: Request) -> CypherRunner:
+    return request.app.state.cypher
+
+
 Repository = Annotated[GraphRepository, Depends(get_repository)]
+Cypher = Annotated[CypherRunner, Depends(get_cypher)]
 Limit = Annotated[int, Query(ge=1, le=100, description="Maximum number of results")]
 
 
@@ -156,3 +165,23 @@ def components(repository: Repository, label: Label | None = None) -> dict:
 )
 def communities(repository: Repository) -> dict:
     return repository.communities()
+
+
+@router.post(
+    "/cypher",
+    response_model=CypherResult,
+    summary="Run a read-only Cypher query",
+    description="Refused with a 400 when the query could write, reaches outside the graph "
+    "or does not parse. Returns at most API_CYPHER_MAX_ROWS rows.",
+)
+def run_cypher(body: CypherQuery, cypher: Cypher) -> dict:
+    return cypher.run(body.query)
+
+
+@router.post(
+    "/cypher/check",
+    response_model=CypherCheck,
+    summary="Check a Cypher query without running it",
+)
+def check_cypher(body: CypherQuery, cypher: Cypher) -> dict:
+    return {"warnings": cypher.check(body.query)}

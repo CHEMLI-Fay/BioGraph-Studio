@@ -1,0 +1,137 @@
+<div class="console" *transloco="let t">
+  <header class="intro">
+    <h1>{{ t('cypher.title') }}</h1>
+    <p class="lede">{{ t('cypher.lede') }}</p>
+  </header>
+
+  <section class="panel editor-card">
+    <div class="editor-bar">
+      <button class="btn ghost" type="button" [matMenuTriggerFor]="exampleMenu">
+        <ng-icon name="lucideBookOpen" />{{ t('cypher.examplesTitle') }}
+        <ng-icon name="lucideChevronDown" size="14" />
+      </button>
+      <mat-menu #exampleMenu="matMenu" class="app-menu">
+        @for (example of examples; track example.key) {
+          <button mat-menu-item type="button" (click)="useExample(example)">
+            {{ t('cypher.examples.' + example.key) }}
+          </button>
+        }
+      </mat-menu>
+      <span class="spacer"></span>
+      <span class="keys faint" aria-hidden="true"><kbd>Ctrl</kbd><kbd>Enter</kbd></span>
+      <button
+        class="btn primary"
+        type="button"
+        [disabled]="!query().trim() || running()"
+        (click)="run()"
+      >
+        <ng-icon name="lucidePlay" />{{ t(running() ? 'cypher.running' : 'cypher.run') }}
+      </button>
+    </div>
+    <app-cypher-editor
+      class="editor"
+      [(value)]="query"
+      [label]="t('cypher.editor')"
+      [hint]="t('cypher.placeholder')"
+      (run)="run()"
+    />
+  </section>
+
+  @if (refusal(); as refusal) {
+    <div class="problem rise" role="alert">
+      <ng-icon name="lucideTriangleAlert" size="18" />
+      <div>
+        <strong>{{ t('cypher.refused.' + refusal.reason) }}</strong>
+        @if (refusal.detail) {
+          <pre class="detail">{{ refusal.detail }}</pre>
+        }
+      </div>
+    </div>
+  }
+
+  @if (running()) {
+    <div class="skeleton results-skeleton" aria-hidden="true"></div>
+  } @else if (result(); as result) {
+    <section class="results rise" [attr.aria-label]="t('cypher.results')">
+      <div class="results-bar">
+        <div class="segmented" role="tablist" [attr.aria-label]="t('cypher.results')">
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="view() === 'table'"
+            (click)="view.set('table')"
+          >
+            <ng-icon name="lucideTable" size="14" />{{ t('cypher.table') }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="view() === 'graph'"
+            [disabled]="!elements()"
+            (click)="view.set('graph')"
+          >
+            <ng-icon name="lucideWaypoints" size="14" />{{ t('cypher.graph') }}
+          </button>
+        </div>
+        <span class="faint">
+          {{
+            t(result.rows.length === 1 ? 'cypher.rowOne' : 'cypher.rowMany', {
+              count: (result.rows.length | count),
+              ms: (result.elapsed_ms | count),
+            })
+          }}
+        </span>
+      </div>
+
+      @if (view() === 'graph' && elements(); as elements) {
+        <app-graph-card [elements]="elements" [caption]="t('cypher.graphCaption')" [height]="440" />
+      } @else {
+        <div class="panel table-wrap">
+          <table>
+            <thead>
+              <tr>
+                @for (column of result.columns; track $index) {
+                  <th scope="col">{{ column }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of result.rows; track $index) {
+                <tr>
+                  @for (value of row; track $index) {
+                    <td><app-cypher-cell [value]="value" /></td>
+                  }
+                </tr>
+              } @empty {
+                <tr>
+                  <td class="empty faint" [attr.colspan]="result.columns.length || 1">
+                    {{ t('cypher.noRows') }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (result.truncated) {
+        <p class="note faint">{{ t('cypher.truncated', { count: result.rows.length }) }}</p>
+      }
+      @for (warning of result.warnings; track $index) {
+        <p class="note warning"><ng-icon name="lucideInfo" size="14" />{{ warning }}</p>
+      }
+    </section>
+  } @else if (!refusal()) {
+    <section class="starters" [attr.aria-label]="t('cypher.examplesTitle')">
+      <h2 class="eyebrow">{{ t('cypher.examplesTitle') }}</h2>
+      <div class="starter-grid">
+        @for (example of examples; track example.key; let i = $index) {
+          <button class="starter rise" type="button" [style.--i]="i" (click)="useExample(example)">
+            <strong>{{ t('cypher.examples.' + example.key) }}</strong>
+            <code>{{ example.query }}</code>
+          </button>
+        }
+      </div>
+    </section>
+  }
+</div>
