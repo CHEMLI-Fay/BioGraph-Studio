@@ -129,6 +129,10 @@
               </section>
             }
 
+            @if (focusedFacts(); as facts) {
+              <app-insight-card [facts]="facts" />
+            }
+
             <h2>{{ t('paths.list') }}</h2>
             <ol class="paths">
               @for (path of found; track $index; let index = $index) {

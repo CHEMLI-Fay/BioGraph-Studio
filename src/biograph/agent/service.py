@@ -36,6 +36,7 @@ from langgraph.graph import END
 from pydantic import BaseModel, Field
 
 from biograph.agent.assistant import build_assistant
+from biograph.agent.insight import Facts, Insight, InsightWriter
 from biograph.agent.text_to_cypher import (
     CypherNotWritten,
     GeneratedQuery,
@@ -51,6 +52,7 @@ logger = logging.getLogger("biograph.agent")
 
 AssistantBuilder = Callable[[BaseCheckpointSaver], Runnable]
 CypherBuilder = Callable[[], TextToCypher]
+InsightBuilder = Callable[[], InsightWriter]
 Caller = Annotated[Principal, Depends(require_role(Role.VIEWER))]
 # Proxies must pass each event on at once instead of buffering the response.
 STREAM_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
@@ -63,6 +65,13 @@ class Question(BaseModel):
 class CypherQuestion(BaseModel):
     question: str = Field(min_length=3, max_length=500)
     language: Language = Field("en", description="Language of the explanation")
+
+
+class InsightRequest(BaseModel):
+    """The facts a view displays, and the language to read them in."""
+
+    facts: Facts
+    language: Language = Field("en", description="Language of the reading")
 
 
 class GraphNode(BaseModel):
@@ -96,6 +105,7 @@ def create_app(
     verifier: TokenVerifier | None = None,
     builder: AssistantBuilder | None = None,
     cypher_builder: CypherBuilder | None = None,
+    insight_builder: InsightBuilder | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     verifier = verifier or TokenVerifier.from_jwks(
@@ -103,6 +113,7 @@ def create_app(
     )
     builder = builder or (lambda checkpointer: build_assistant(settings, checkpointer))
     cypher_builder = cypher_builder or (lambda: TextToCypher.from_settings(settings))
+    insight_builder = insight_builder or (lambda: InsightWriter.from_settings(settings))
     checkpointer = InMemorySaver()
     client = create_client(settings)
     app = FastAPI(
@@ -114,6 +125,7 @@ def create_app(
     # Built on first use, not at startup: building reads the schema from the API.
     app.state.assistant = None
     app.state.text_to_cypher = None
+    app.state.insight_writer = None
 
     def assistant() -> Runnable:
         if app.state.assistant is None:
@@ -124,6 +136,11 @@ def create_app(
         if app.state.text_to_cypher is None:
             app.state.text_to_cypher = cypher_builder()
         return app.state.text_to_cypher
+
+    def insight_writer() -> InsightWriter:
+        if app.state.insight_writer is None:
+            app.state.insight_writer = insight_builder()
+        return app.state.insight_writer
 
     def traced(config: RunnableConfig) -> RunnableConfig:
         # The tracer goes in the run configuration rather than through tracing_context,
@@ -181,6 +198,19 @@ def create_app(
             ) from error
         except Exception as error:  # the provider's own errors: quota, network, refusal
             logger.warning("Text-to-Cypher failed: %s: %s", type(error).__name__, error)
+            raise HTTPException(status_code=503, detail={"reason": "unavailable"}) from error
+
+    @router.post(
+        "/insight",
+        response_model=Insight,
+        summary="Read the facts a view displays: an entity, a path, a hypothesis, the graph",
+        description="The facts are sent by the caller; the model adds nothing to them.",
+    )
+    def insight(body: InsightRequest, caller: Caller) -> Insight:
+        try:
+            return insight_writer().write(body.facts, body.language, traced({}))
+        except Exception as error:  # the provider's own errors: quota, network, refusal
+            logger.warning("Insight failed: %s: %s", type(error).__name__, error)
             raise HTTPException(status_code=503, detail={"reason": "unavailable"}) from error
 
     app.include_router(router)

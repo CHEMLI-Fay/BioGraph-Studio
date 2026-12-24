@@ -41,6 +41,10 @@
       }
     </div>
   } @else {
+    @if (overview(); as facts) {
+      <app-insight-card class="reading rise" style="--i: 2" [facts]="facts" />
+    }
+
     <div class="findings">
       @if (degree(); as view) {
         <section class="insight rise" style="--i: 2" [class.busy]="refreshing()">

@@ -767,5 +767,19 @@
     "paths": "{{count}} paths",
     "print": "Print the report",
     "caveat": "Each shape is scored by a degree-weighted path count, normalized, then summed: a hub carries less than a specific neighbour, and several shapes outweigh one. Nothing here is evidence of efficacy."
+  },
+  "insight": {
+    "title": "Assistant reading",
+    "ask": "Have the assistant read this",
+    "about": {
+      "briefing": "What this entity is connected to, and what that suggests.",
+      "path": "What this chain of relationships says, step by step.",
+      "hypothesis": "The argument behind this candidate, and its limits.",
+      "overview": "What the shape of this graph means for a search."
+    },
+    "writing": "Reading the figures of this view...",
+    "again": "Again",
+    "written": "Written by the model from the figures on this page, which it cannot add to. Check them before quoting.",
+    "failed": "The reading could not be written. Try again in a moment."
   }
 }

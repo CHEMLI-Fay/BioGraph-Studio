@@ -26,6 +26,8 @@ import { labelStyle } from '../../core/labels';
 import { EntityKey, EntityRef, Path, PathStep } from '../../core/models';
 import { Preferences } from '../../core/preferences';
 import { Workspace } from '../../core/workspace';
+import { PathFacts } from '../../shared/ai/insight';
+import { InsightCard } from '../../shared/ai/insight-card';
 import { EntityPicker } from '../../shared/entity-picker';
 import { DIRECTION_ARROWS } from '../../shared/format';
 import {
@@ -106,6 +108,7 @@ function compareByNames(a: Path, b: Path): number {
   imports: [
     EntityPicker,
     GraphLegend,
+    InsightCard,
     LabelBadge,
     MatProgressBarModule,
     MatTooltipModule,
@@ -204,6 +207,12 @@ export class PathsPage {
   protected readonly focusedNode = computed(() => {
     const focus = this.focus();
     return focus && 'node' in focus ? focus.node : null;
+  });
+  /** The focused path, for the assistant to read; a node in focus holds several. */
+  protected readonly focusedFacts = computed<PathFacts | undefined>(() => {
+    const index = this.focusedPath();
+    const path = index === null ? undefined : this.paths()?.[index];
+    return path ? { task: 'path', path } : undefined;
   });
   /** Indexes of the paths in focus, or null when nothing is focused. */
   protected readonly focusedPaths = computed(() => {

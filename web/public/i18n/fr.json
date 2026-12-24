@@ -767,5 +767,19 @@
     "paths": "{{count}} chemins",
     "print": "Imprimer le rapport",
     "caveat": "Chaque forme est notée par un compte de chemins pondéré par les degrés, normalisé, puis additionné : un nœud très connecté pèse moins qu'un voisin spécifique, et plusieurs formes pèsent plus qu'une seule. Rien ici ne démontre une efficacité."
+  },
+  "insight": {
+    "title": "Lecture de l'assistant",
+    "ask": "Faire lire cette vue par l'assistant",
+    "about": {
+      "briefing": "À quoi cette entité est reliée, et ce que cela suggère.",
+      "path": "Ce que dit cette chaîne de relations, étape par étape.",
+      "hypothesis": "L'argument derrière cette candidate, et ses limites.",
+      "overview": "Ce que la forme de ce graphe implique pour une recherche."
+    },
+    "writing": "Lecture des chiffres de cette vue...",
+    "again": "Relancer",
+    "written": "Écrit par le modèle à partir des chiffres de cette page, auxquels il ne peut rien ajouter. Vérifiez-les avant de les citer.",
+    "failed": "La lecture n'a pas pu être écrite. Réessayez dans un instant."
   }
 }

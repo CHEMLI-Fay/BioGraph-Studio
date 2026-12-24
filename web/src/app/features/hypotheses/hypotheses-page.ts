@@ -7,6 +7,8 @@ import { NgIcon } from '@ng-icons/core';
 
 import { GraphApi } from '../../core/graph-api';
 import { EntityRef } from '../../core/models';
+import { HypothesisFacts } from '../../shared/ai/insight';
+import { InsightCard } from '../../shared/ai/insight-card';
 import { EntityPicker } from '../../shared/entity-picker';
 
 const CANDIDATES = 10;
@@ -20,7 +22,7 @@ const CANDIDATES = 10;
  */
 @Component({
   selector: 'app-hypotheses-page',
-  imports: [DecimalPipe, EntityPicker, NgIcon, RouterLink, TranslocoDirective],
+  imports: [DecimalPipe, EntityPicker, InsightCard, NgIcon, RouterLink, TranslocoDirective],
   templateUrl: './hypotheses-page.html',
   styleUrl: './hypotheses-page.scss',
 })
@@ -41,6 +43,25 @@ export class HypothesesPage {
     () => this.result.value()?.disease ?? null,
   );
   protected readonly best = computed(() => this.result.value()?.candidates[0]?.score ?? 1);
+
+  /**
+   * The ranking with, for each row, the facts the assistant would read. They are built
+   * once per report so that a reading stays attached to the candidate it was asked about.
+   */
+  protected readonly ranked = computed(() => {
+    const report = this.result.value();
+    return (report?.candidates ?? []).map((candidate, index) => ({
+      candidate,
+      rank: index + 1,
+      facts: {
+        task: 'hypothesis',
+        disease: report!.disease.name,
+        known_treatments: report!.known_treatments,
+        rank: index + 1,
+        candidate,
+      } satisfies HypothesisFacts,
+    }));
+  });
 
   protected choose(entity: EntityRef | null): void {
     void this.router.navigate([], { queryParams: entity ? { disease: entity.id } : {} });

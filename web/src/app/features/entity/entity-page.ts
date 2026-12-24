@@ -9,6 +9,8 @@ import { GraphApi } from '../../core/graph-api';
 import { labelStyle } from '../../core/labels';
 import { Direction, RelationshipSummary } from '../../core/models';
 import { Workspace } from '../../core/workspace';
+import { BriefingFacts } from '../../shared/ai/insight';
+import { InsightCard } from '../../shared/ai/insight-card';
 import { EntityAvatar } from '../../shared/entity-avatar';
 import { DIRECTION_ARROWS, formatProperties, formatValue, isLink } from '../../shared/format';
 import { nodeId } from '../../shared/graph/graph-elements';
@@ -25,7 +27,15 @@ const PAGE_SIZE = 25;
  */
 @Component({
   selector: 'app-entity-page',
-  imports: [CountPipe, EntityAvatar, KeyValuePipe, NgIcon, RouterLink, TranslocoDirective],
+  imports: [
+    CountPipe,
+    EntityAvatar,
+    InsightCard,
+    KeyValuePipe,
+    NgIcon,
+    RouterLink,
+    TranslocoDirective,
+  ],
   templateUrl: './entity-page.html',
   styleUrl: './entity-page.scss',
 })
@@ -66,6 +76,11 @@ export class EntityPage {
       ),
     ),
   );
+  /** The facts the assistant reads, kept stable so a reading survives a redraw. */
+  protected readonly briefing = computed<BriefingFacts | undefined>(() => {
+    const entity = this.entity.value();
+    return entity ? { task: 'briefing', entity } : undefined;
+  });
   protected readonly summary = computed(() =>
     [...(this.entity.value()?.relationships ?? [])].sort((a, b) => b.count - a.count),
   );

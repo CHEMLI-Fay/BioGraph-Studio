@@ -8,6 +8,8 @@ import { forkJoin, map } from 'rxjs';
 import { GraphApi } from '../../core/graph-api';
 import { LABELS, LABEL_FAMILIES } from '../../core/labels';
 import { DegreeBin, MetaedgeCount } from '../../core/models';
+import { OverviewFacts } from '../../shared/ai/insight';
+import { InsightCard } from '../../shared/ai/insight-card';
 import { BarItem, BarList } from '../../shared/charts/bar-list';
 import { ChartCard, ChartTable } from '../../shared/charts/chart-card';
 import { formatCount, formatShare } from '../../shared/charts/chart-format';
@@ -52,6 +54,7 @@ function latest<T>(resource: ResourceRef<T | undefined>) {
     ChartCard,
     ColumnChart,
     EntityAvatar,
+    InsightCard,
     NgIcon,
     StackedBars,
     Term,
@@ -104,6 +107,27 @@ export class InsightsPage {
     () => !!(this.schema() && this.communities() && this.scoped()),
   );
   protected readonly refreshing = computed(() => this.scopedResource.isLoading());
+
+  /**
+   * The figures of this view, for the assistant to read. They are built from the loaded
+   * resources only, so the reading always matches the charts next to it, and they change
+   * with the chosen type, which puts the card back to its button.
+   */
+  protected readonly overview = computed<OverviewFacts | undefined>(() => {
+    const [graph, communities, scoped] = [this.schema(), this.communities(), this.scoped()];
+    if (!graph || !communities || !scoped) {
+      return undefined;
+    }
+    return {
+      task: 'overview',
+      scope: scoped.scope || null,
+      graph,
+      degrees: scoped.degrees,
+      components: scoped.components,
+      communities,
+      top: [],
+    };
+  });
 
   protected readonly degree = computed(() => {
     const scoped = this.scoped();
