@@ -143,7 +143,7 @@ An Angular application, served by nginx, gives access to the graph after a Keycl
 | Insights | What the structure of the graph shows, one finding per section written as a sentence from the figures: how many relationships entities have, how much of the graph forms one connected network, which kinds of links dominate and the communities found by the Louvain method. Each finding comes with its chart and a table of the same values; a type chosen at the top, kept in the URL, scopes every finding |
 | Body atlas | A stylised human body drawn with three.js, with 16 organs of Hetionet's anatomy placed inside a translucent skin. Hovering an organ names it, and choosing one, on the body or in the list beside it, shows how many diseases localise to it and how many genes it expresses, the first ones ranked by PageRank, with links to its entity page and to the explorer. The organ is kept in the URL |
 | Glossary | A side sheet that defines the words of the graph and of its analysis (entity, kind of link, hop, degree, connected network, Louvain community, PageRank) and the eleven kinds of entities, with a search over terms and definitions. It opens from the rail and the command palette; in the views, a dotted word shows its definition on hover and opens the glossary at that word on a click |
-| Cypher console | A CodeMirror editor with Cypher syntax colours, `Ctrl+Enter` to run, and five examples on the real graph to start from. Results show as a table, with entities as chips that open their page and paths as chains, or as a graph when they hold relationships. A refused query says why in plain words; one Neo4j cannot parse shows Neo4j's explanation, pointing at the column of the query as typed. The query is kept with its tab |
+| Cypher console | A question in words, turned into a query by the assistant service, or a CodeMirror editor with Cypher syntax colours, `Ctrl+Enter` to run, and five examples on the real graph to start from. Results show as a table, with entities as chips that open their page and paths as chains, or as a graph when they hold relationships. A refused query says why in plain words; one Neo4j cannot parse shows Neo4j's explanation, pointing at the column of the query as typed. The query is kept with its tab |
 | People | For administrators only: the accounts with their role, whether they can sign in and when they were added, with a filter. The role and the access of another account change in place; a new account, or a new password, comes with a temporary password shown once with a copy button, to pass on. The rail and the palette show the page only to administrators, and the API refuses everyone else |
 | Command palette | `Ctrl+K` searches recent items, views, actions (new tab, theme, language, settings, shortcuts, glossary) and entities by name; `Enter` opens the choice in the current tab, `Ctrl+Enter` in a new one |
 | Settings | The profile and role, with a link to the Keycloak account pages (password, sessions); the language (English or French), the theme (light, dark or the system's) and motion; graph preferences (neighbours per expansion, relationship names on every edge); the data sources and photo credits |
@@ -180,7 +180,7 @@ The French interface was verified the same way: choosing French in the account m
 
 The glossary was verified the same way: hovering the communities heading of the insights view showed its definition, a click opened the glossary with that term highlighted and scrolled into view, a search for "louvain" kept the two terms that mention it, and the rail button and the command palette opened it with the search field focused; no console error and no content security policy violation.
 
-The Cypher console was verified the same way, as `viewer`: the five examples returned 11, 10, 10, 1 and 60 rows in 0.1 to 0.45 s, the first drawn as a graph of the eleven drugs that treat multiple sclerosis; a `CREATE` query was refused as a write; a syntax error showed Neo4j's message at the right column; no console error besides the refused requests.
+The Cypher console was verified the same way, as `viewer`: the five examples returned 11, 10, 10, 1 and 60 rows in 0.1 to 0.45 s, the first drawn as a graph of the eleven drugs that treat multiple sclerosis; a `CREATE` query was refused as a write; a syntax error showed Neo4j's message at the right column; no console error besides the refused requests. Asked in words, as described in Text-to-Cypher, the console wrote, explained and ran the query in the interface language.
 
 The people page was verified the same way: the login page in the application's colours, the page reached from the rail as `admin`, the administrator's own row marked and locked, a new curator account created with the username suggested from the name and its temporary password shown once, then listed; no console error.
 
@@ -280,6 +280,7 @@ Limits: the answers come from a small free model, which can still describe an en
 | `POST /agent/conversations/{id}/messages` | Ask a question in a conversation; the answer streams as server-sent events |
 | `GET /agent/conversations/{id}` | The answered questions of a conversation, with their answers and subgraphs, to show it again after a reload |
 | `DELETE /agent/conversations/{id}` | Forget a conversation |
+| `POST /agent/cypher` | Write a read-only Cypher query for a question, checked by the API (see Text-to-Cypher below) |
 
 The conversation id is a UUID chosen by the client. The stream carries these events, as JSON:
 
@@ -301,6 +302,27 @@ Design decisions:
 - **Kept in memory.** Conversations live in the service's memory and a restart clears them. The curation assistant of phase 12 needs durable runs that wait for a human approval; the checkpointer moves to PostgreSQL then.
 
 Verified against the running stack: a two-turn conversation streamed its events as they happened (first tool call after 8 s, answer text from 14 s), the second question was answered from the conversation in 2 model calls instead of 3, the conversation came back with its subgraphs, then was forgotten; a request without a token got 401; the same conversation went through nginx with the events still arriving one by one; each turn reached LangSmith under its conversation thread, at 4,500 to 5,800 tokens per turn. Unit tests cover the event stream, the per-person threads, the roles, the input validation and the failure paths offline, including the removal of a failed or interrupted turn before the next question.
+
+### Text-to-Cypher
+
+The Cypher console can also start from a question in words: the assistant service writes the query, the API checks it, and the console runs it as if it had been typed. `POST /agent/cypher` takes the question and the language of the interface, and returns the query, a short explanation in that language, Neo4j's warnings if any, and the attempts that were refused on the way.
+
+```text
+Question  Which genes does metformin bind, and how?
+Query     MATCH (c:Compound)-[r:BINDS]->(g:Gene) WHERE toLower(c.name) = 'metformin' RETURN c, r, g
+```
+
+Design decisions:
+
+- **One call with a typed answer, not an agent.** Writing a query is a single step: the model gets the schema and the question and returns a `CypherDraft` (query and explanation) through structured output. There are no tools to choose, so an agent loop would add model calls without adding anything.
+- **The schema, with its properties.** Labels and relationship patterns come from `GET /api/schema`, as for the agent; the property keys of each label and relationship type are read once more through the console endpoint, on a sample of 200 elements each, so the model knows that a compound has `name` and `inchikey` and that `BINDS` has `actions`. Both are read when the first question arrives and kept for the life of the service.
+- **Checked by the API, corrected by the model.** Each draft goes to `POST /api/cypher/check`, which applies the console's screening and `EXPLAIN` without running anything. A refusal, or a warning such as an unknown label, goes back to the model with its draft, and the model writes a corrected query; `CYPHER_MAX_ATTEMPTS` (3) bounds the loop. A query that still has warnings on the last attempt is returned with them, so the person sees why it may return nothing; one that is still refused is reported as unwritten, with its attempts.
+- **The same barriers as a person.** The service calls the API as the `biograph-agent` account and never reaches Neo4j: a query written by the model is screened, planned and run in a read transaction exactly like one typed by hand.
+- **A versioned prompt, measured on a reference set.** The prompt lives in `src/biograph/prompts/text_to_cypher.toml`. `data/eval/text_to_cypher.toml` holds 13 questions whose answers were checked on the graph (a count, a minimum number of rows, or names the result must contain), and `biograph eval-cypher` writes, runs and checks each one. Version 1 passed 10 of 13: it matched names with a property map such as `{name: 'metformin'}`, lower-cased "Parkinson's disease", and restricted a shortest path to one relationship type. Version 2 told the model to compare names with `toLower` in `WHERE` and to leave path types open, and passed 13 of 13; version 3 added the language of the explanation, and still passed 13 of 13 without a correction.
+
+Verified against the running stack and the Gemini API free tier: `biograph eval-cypher` passed 13 of 13; in the console, "Which genes does metformin bind, and how?" produced the query above, explained in English, which returned 56 rows drawn as a graph; "Which diseases does the gene APOE associate with?" returned 19 rows. The first question takes about 25 s, because the schema and the property keys are read then, and the following ones 1 to 3 s. Unit tests cover the correction loop, the warnings kept on the last attempt, giving up, the property queries, the reference checks and the endpoint, with a scripted model and a simulated API.
+
+Limits: the reference set is small and written by hand; it tests the questions it holds, not the space of questions. A query can pass every check and still answer another question than the one asked, which is why the console shows the query and its explanation before the results.
 
 ## Architecture
 
@@ -349,7 +371,7 @@ Two design rules shape the system:
 | 6 | Studio workspace (tabs, start page, explorer, path finder, settings), French translation, graph insights, glossary, body atlas, user administration, molecule images | In progress |
 | 7 | Language model foundation: configurable provider (Gemini, Ollama), versioned prompts, LangSmith tracing | Done |
 | 8 | Talk to the graph: agent with graph tools, streamed answers, cited subgraph | Done |
-| 9 | Read-only Cypher console, Text-to-Cypher with validation and self-correction | In progress |
+| 9 | Read-only Cypher console, Text-to-Cypher with validation and self-correction | Done |
 | 10 | GraphRAG over documents with a Neo4j vector index | Planned |
 | 11 | Explanations of entities and paths, drug repurposing hypotheses | Planned |
 | 12 | Curation assistant: change proposals, human approval, audit | Planned |
@@ -459,6 +481,12 @@ uv run biograph ask "Which genes does metformin bind?"
 ```
 
 With the `app` profile running, the assistant service answers at <http://127.0.0.1:8001/docs> and, through nginx, under `/agent/`. To run it from source instead, stop the `agent` container and start `uv run biograph serve-agent`.
+
+Measure Text-to-Cypher on the reference questions. It needs the same setup as `ask`; `--pause` spaces the questions to stay under the free tier's rate limit:
+
+```powershell
+uv run biograph eval-cypher
+```
 
 Run the backend tests and the linter. Integration tests start a throwaway Neo4j container through Testcontainers, so they need Docker; the second command runs only the tests that do not:
 

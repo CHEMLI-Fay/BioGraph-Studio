@@ -67,6 +67,8 @@ class Settings(BaseSettings):
     auth_admin_url: str | None = None
     # Each model call counts against the provider's quota: a question gets this many.
     agent_max_model_calls: int = 6
+    # Text-to-Cypher: queries written per question before giving up, corrections included.
+    cypher_max_attempts: int = 3
 
     @property
     def jwks_url(self) -> str:

@@ -4,6 +4,40 @@
     <p class="lede">{{ t('cypher.lede') }}</p>
   </header>
 
+  <form class="ask" (submit)="write($event)">
+    <ng-icon name="lucideSparkles" class="ask-icon" />
+    <input
+      class="ask-field"
+      type="text"
+      maxlength="500"
+      [placeholder]="t('cypher.askPlaceholder')"
+      [attr.aria-label]="t('cypher.ask')"
+      [value]="question()"
+      (input)="question.set($any($event.target).value)"
+    />
+    <button class="btn" type="submit" [disabled]="question().trim().length < 3 || writing()">
+      {{ t(writing() ? 'cypher.writing' : 'cypher.write') }}
+    </button>
+  </form>
+
+  @if (written(); as written) {
+    <div class="written rise">
+      <ng-icon name="lucideSparkles" size="16" />
+      <div>
+        <p>{{ written.explanation }}</p>
+        @if (written.attempts.length) {
+          <p class="faint">
+            {{
+              t(written.attempts.length === 1 ? 'cypher.correctedOne' : 'cypher.correctedMany', {
+                count: written.attempts.length,
+              })
+            }}
+          </p>
+        }
+      </div>
+    </div>
+  }
+
   <section class="panel editor-card">
     <div class="editor-bar">
       <button class="btn ghost" type="button" [matMenuTriggerFor]="exampleMenu">

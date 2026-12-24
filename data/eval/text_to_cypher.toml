@@ -1,0 +1,58 @@
+# Reference questions for Text-to-Cypher, run with `biograph eval-cypher`.
+# Each case checks the rows of the generated query against facts read from the graph:
+#   value     the first column of the first row equals this value;
+#   contains  every name appears somewhere in the rows (entity names included);
+#   min_rows  at least this many rows.
+
+[[case]]
+question = "How many diseases does the graph hold?"
+value = 137
+
+[[case]]
+question = "How many genes does metformin bind?"
+value = 56
+
+[[case]]
+question = "Which compounds treat multiple sclerosis?"
+contains = ["Fingolimod", "Cladribine", "Methotrexate"]
+
+[[case]]
+question = "Which five genes have the highest PageRank?"
+contains = ["UBC", "APP", "PCNA"]
+
+[[case]]
+question = "How many side effects do metformin and sitagliptin have in common?"
+value = 60
+
+[[case]]
+question = "In how many anatomical structures does multiple sclerosis localize?"
+value = 39
+
+[[case]]
+question = "How many pathways does the gene BRCA1 participate in?"
+value = 28
+
+[[case]]
+question = "Which diseases are associated with the gene APOE?"
+contains = ["Alzheimer's disease", "multiple sclerosis"]
+
+[[case]]
+question = "How many compounds resemble acetylsalicylic acid?"
+value = 7
+
+[[case]]
+question = "How many symptoms does Parkinson's disease present?"
+value = 65
+
+[[case]]
+question = "Quels médicaments traitent la maladie d'Alzheimer ?"
+contains = ["Donepezil", "Galantamine", "Memantine", "Rivastigmine"]
+
+[[case]]
+question = "How many biological processes does TP53 participate in?"
+value = 442
+
+[[case]]
+question = "What is the shortest path between metformin and Alzheimer's disease?"
+contains = ["Metformin", "Alzheimer's disease"]
+min_rows = 1

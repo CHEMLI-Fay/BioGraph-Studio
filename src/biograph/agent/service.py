@@ -17,7 +17,7 @@ from collections.abc import Callable, Iterator
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, FastAPI, Response
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
 from langchain_core.messages import (
@@ -36,6 +36,12 @@ from langgraph.graph import END
 from pydantic import BaseModel, Field
 
 from biograph.agent.assistant import build_assistant
+from biograph.agent.text_to_cypher import (
+    CypherNotWritten,
+    GeneratedQuery,
+    Language,
+    TextToCypher,
+)
 from biograph.api.auth import Role, TokenVerifier, require_role
 from biograph.api.models import Principal
 from biograph.config import Settings, get_settings
@@ -44,6 +50,7 @@ from biograph.llm.tracing import create_client
 logger = logging.getLogger("biograph.agent")
 
 AssistantBuilder = Callable[[BaseCheckpointSaver], Runnable]
+CypherBuilder = Callable[[], TextToCypher]
 Caller = Annotated[Principal, Depends(require_role(Role.VIEWER))]
 # Proxies must pass each event on at once instead of buffering the response.
 STREAM_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
@@ -51,6 +58,11 @@ STREAM_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 
 class Question(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
+
+
+class CypherQuestion(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+    language: Language = Field("en", description="Language of the explanation")
 
 
 class GraphNode(BaseModel):
@@ -83,12 +95,14 @@ def create_app(
     settings: Settings | None = None,
     verifier: TokenVerifier | None = None,
     builder: AssistantBuilder | None = None,
+    cypher_builder: CypherBuilder | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     verifier = verifier or TokenVerifier.from_jwks(
         settings.auth_issuer, settings.auth_audience, settings.jwks_url
     )
     builder = builder or (lambda checkpointer: build_assistant(settings, checkpointer))
+    cypher_builder = cypher_builder or (lambda: TextToCypher.from_settings(settings))
     checkpointer = InMemorySaver()
     client = create_client(settings)
     app = FastAPI(
@@ -99,15 +113,19 @@ def create_app(
     app.state.verifier = verifier
     # Built on first use, not at startup: building reads the schema from the API.
     app.state.assistant = None
+    app.state.text_to_cypher = None
 
     def assistant() -> Runnable:
         if app.state.assistant is None:
             app.state.assistant = builder(checkpointer)
         return app.state.assistant
 
-    def thread(caller: Principal, conversation_id: UUID) -> RunnableConfig:
-        thread_id = f"{caller.subject}:{conversation_id}"
-        config: RunnableConfig = {"configurable": {"thread_id": thread_id}}
+    def text_to_cypher() -> TextToCypher:
+        if app.state.text_to_cypher is None:
+            app.state.text_to_cypher = cypher_builder()
+        return app.state.text_to_cypher
+
+    def traced(config: RunnableConfig) -> RunnableConfig:
         # The tracer goes in the run configuration rather than through tracing_context,
         # whose context variables do not follow a generator iterated from a thread pool.
         if client is not None:
@@ -115,6 +133,10 @@ def create_app(
                 LangChainTracer(client=client, project_name=settings.langsmith_project)
             ]
         return config
+
+    def thread(caller: Principal, conversation_id: UUID) -> RunnableConfig:
+        thread_id = f"{caller.subject}:{conversation_id}"
+        return traced({"configurable": {"thread_id": thread_id}})
 
     router = APIRouter(prefix="/agent")
 
@@ -142,6 +164,24 @@ def create_app(
     def forget_conversation(conversation_id: UUID, caller: Caller) -> Response:
         checkpointer.delete_thread(thread(caller, conversation_id)["configurable"]["thread_id"])
         return Response(status_code=204)
+
+    @router.post(
+        "/cypher",
+        response_model=GeneratedQuery,
+        summary="Write a read-only Cypher query that answers a question",
+        description="The query is checked by the API, corrected when needed, and not run.",
+    )
+    def write_cypher(body: CypherQuestion, caller: Caller) -> GeneratedQuery:
+        try:
+            return text_to_cypher().generate(body.question, body.language, traced({}))
+        except CypherNotWritten as error:
+            attempts = [attempt.model_dump() for attempt in error.attempts]
+            raise HTTPException(
+                status_code=422, detail={"reason": "unwritten", "attempts": attempts}
+            ) from error
+        except Exception as error:  # the provider's own errors: quota, network, refusal
+            logger.warning("Text-to-Cypher failed: %s: %s", type(error).__name__, error)
+            raise HTTPException(status_code=503, detail={"reason": "unavailable"}) from error
 
     app.include_router(router)
 

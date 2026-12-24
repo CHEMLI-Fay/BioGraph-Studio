@@ -589,6 +589,12 @@
     "lede": "Interrogez le graphe en Cypher, le langage de requête de Neo4j. Les requêtes ne peuvent que lire : rien de ce qui est exécuté ici ne modifie le graphe. Partez d'un exemple ou écrivez la vôtre.",
     "editor": "Requête Cypher",
     "placeholder": "MATCH (c:Compound)-[:TREATS]->(d:Disease) RETURN c, d LIMIT 10",
+    "ask": "Décrire la requête en mots",
+    "askPlaceholder": "Demandez en mots, par exemple : à quels gènes la metformine se lie-t-elle ?",
+    "write": "Écrire la requête",
+    "writing": "Écriture…",
+    "correctedOne": "Corrigée une fois après une vérification par Neo4j.",
+    "correctedMany": "Corrigée {{count}} fois après des vérifications par Neo4j.",
     "run": "Exécuter",
     "running": "Exécution…",
     "examplesTitle": "Exemples",
@@ -614,7 +620,9 @@
       "write": "Cette requête modifierait le graphe. La console n'exécute que des requêtes de lecture.",
       "rejected": "Neo4j n'a pas pu exécuter cette requête.",
       "timeout": "La requête a pris trop de temps et a été arrêtée. Essayez de l'affiner, par exemple avec LIMIT.",
-      "failed": "La requête n'a pas pu être exécutée pour le moment. Réessayez dans un instant."
+      "failed": "La requête n'a pas pu être exécutée pour le moment. Réessayez dans un instant.",
+      "unwritten": "Aucune requête valide n'a pu être écrite pour cette question. Reformulez-la ou partez d'un exemple.",
+      "unavailable": "L'assistant ne peut pas écrire de requête pour le moment. Réessayez dans un instant ou écrivez la requête vous-même."
     }
   },
   "people": {

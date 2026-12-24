@@ -63,10 +63,20 @@ class GraphApi:
     def rankings(self, label: str | None, limit: int) -> list[dict[str, Any]]:
         return self._get("/api/rankings", label=label, limit=limit)
 
+    def check_cypher(self, query: str) -> list[str]:
+        """Neo4j's warnings about a query it accepts; GraphApiError when it is refused."""
+        return self._send(self._client.post("/api/cypher/check", json={"query": query}))["warnings"]
+
+    def run_cypher(self, query: str) -> dict[str, Any]:
+        return self._send(self._client.post("/api/cypher", json={"query": query}))
+
     def _get(self, path: str, **params: Any) -> Any:
         response = self._client.get(
             path, params={name: value for name, value in params.items() if value is not None}
         )
+        return self._send(response)
+
+    def _send(self, response: httpx2.Response) -> Any:
         if response.status_code in (401, 403):
             raise ServiceAccountError(
                 f"The API refused the {CLIENT_ID} token (HTTP {response.status_code})"
@@ -84,4 +94,7 @@ def _reason(response: httpx2.Response) -> str:
     # A validation error lists every invalid parameter.
     if isinstance(detail, list):
         return "; ".join(f"{error['loc'][-1]}: {error['msg']}" for error in detail)
+    # A refused Cypher query gives its reason and an explanation.
+    if isinstance(detail, dict) and "message" in detail:
+        return str(detail["message"])
     return str(detail)

@@ -53,6 +53,22 @@ def main(argv: list[str] | None = None) -> int:
     ask = commands.add_parser("ask", help="ask the graph assistant a question")
     ask.add_argument("question", help="the question, between quotes")
 
+    evaluate = commands.add_parser(
+        "eval-cypher", help="run the Text-to-Cypher reference questions against the API"
+    )
+    evaluate.add_argument(
+        "--cases",
+        type=Path,
+        default=PROJECT_ROOT / "data" / "eval" / "text_to_cypher.toml",
+        help="reference questions (default: data/eval/text_to_cypher.toml)",
+    )
+    evaluate.add_argument(
+        "--pause",
+        type=float,
+        default=4.0,
+        help="seconds between questions, for free-tier rate limits (default: 4)",
+    )
+
     args = parser.parse_args(argv)
     if args.command == "ingest" and args.batch_size < 1:
         parser.error("--batch-size must be a positive integer")
@@ -64,6 +80,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "ask":
         configure_logging()
         return run_ask(args.question)
+    if args.command == "eval-cypher":
+        configure_logging()
+        return run_eval_cypher(args.cases, args.pause)
 
     configure_logging()
     start = time.perf_counter()
@@ -212,6 +231,73 @@ def run_ask(question: str) -> int:
         logger.error("LangSmith did not store the run: check LANGSMITH_API_KEY and its endpoint")
         return 1
     return 0
+
+
+def run_eval_cypher(path: Path, pause: float) -> int:
+    """Generate a query for each reference question, run it through the API and check it."""
+    from langsmith import tracing_context
+
+    from biograph.agent.graph_api import GraphApi, GraphApiError
+    from biograph.agent.text_to_cypher import (
+        CypherNotWritten,
+        TextToCypher,
+        check_case,
+        load_cases,
+    )
+    from biograph.llm.models import create_chat_model
+    from biograph.llm.tracing import create_client
+
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+    settings = get_settings()
+    client = create_client(settings)
+    cases = load_cases(path)
+    tracing = tracing_context(
+        enabled=client is not None, client=client, project_name=settings.langsmith_project
+    )
+    passed = corrected = 0
+    try:
+        api = GraphApi.from_settings(settings)
+        fallback = None
+        if settings.llm_fallback_model:
+            fallback = create_chat_model(settings, settings.llm_fallback_model)
+        writer = TextToCypher.create(
+            api, create_chat_model(settings), fallback, settings.cypher_max_attempts
+        )
+    except Exception as error:  # missing secret, API down, model not configured
+        logger.error("Cannot start: %s: %s", type(error).__name__, error)
+        return 1
+    logger.info("%d reference questions, model %s", len(cases), settings.llm_model)
+    with tracing:
+        for number, case in enumerate(cases, 1):
+            if number > 1:
+                time.sleep(pause)
+            start, query = time.perf_counter(), None
+            try:
+                query = writer.generate(case["question"])
+                problem = check_case(case, api.run_cypher(query.cypher)["rows"])
+            except CypherNotWritten as error:
+                problem = f"no valid query: {error.attempts[-1].problem}"
+            except GraphApiError as error:
+                problem = f"refused when run: {error}"
+            except Exception as error:  # the provider's errors count as failures
+                problem = f"{type(error).__name__}: {error}"
+            passed += problem is None
+            corrected += bool(query and query.attempts)
+            logger.info(
+                "%s %2d/%d %4.1fs %s",
+                "PASS" if problem is None else "FAIL",
+                number,
+                len(cases),
+                time.perf_counter() - start,
+                case["question"],
+            )
+            if problem is not None:
+                logger.info("     %s", problem)
+                if query is not None:
+                    logger.info("     %s", " ".join(query.cypher.split()))
+    logger.info("%d of %d passed; %d needed a correction", passed, len(cases), corrected)
+    return 0 if passed == len(cases) else 1
 
 
 def run_ingest(driver, args: argparse.Namespace) -> int:

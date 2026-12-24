@@ -18,6 +18,71 @@
   line-height: 1.55;
 }
 
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+
+  &:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px light-dark(rgb(79 70 229 / 15%), rgb(139 143 249 / 22%));
+  }
+}
+
+.ask-icon {
+  flex: none;
+  color: var(--accent-text);
+}
+
+.ask-field {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14.5px;
+
+  &:focus {
+    outline: none;
+  }
+
+  &::placeholder {
+    color: var(--text-3);
+  }
+}
+
+.written {
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.5;
+
+  ng-icon {
+    flex: none;
+    margin-top: 2px;
+    color: var(--accent-text);
+  }
+
+  p + p {
+    margin-top: 2px;
+    font-size: 12.5px;
+  }
+}
+
 .editor-card {
   overflow: hidden;
 }

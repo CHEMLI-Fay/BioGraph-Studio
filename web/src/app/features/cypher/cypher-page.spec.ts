@@ -12,6 +12,7 @@ import { GraphElements } from '../../shared/graph/graph-elements';
 import { describe as describeCell } from './cypher-cell';
 import { CypherEditor } from './cypher-editor';
 import { CypherPage } from './cypher-page';
+import { CypherWriter } from './cypher-writer';
 
 /** Stand-ins for CodeMirror and Cytoscape, which need a real browser. */
 @Component({ selector: 'app-cypher-editor', template: '' })
@@ -41,16 +42,19 @@ const RESULT: CypherResult = {
 describe('CypherPage', () => {
   let fixture: ComponentFixture<CypherPage>;
   const runCypher = vi.fn(() => of(RESULT));
+  const write = vi.fn();
   const text = () => fixture.nativeElement.textContent as string;
 
   beforeEach(() => {
     runCypher.mockClear();
+    write.mockClear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         provideTestTranslations(),
         provideTestSession(),
         { provide: GraphApi, useValue: { runCypher } },
+        { provide: CypherWriter, useValue: { write } },
       ],
     });
     TestBed.overrideComponent(CypherPage, {
@@ -133,6 +137,46 @@ describe('CypherPage', () => {
     fixture.nativeElement.querySelector('.starter').click();
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('.fake-graph')).not.toBeNull();
+  });
+});
+
+describe('CypherPage asked in words', () => {
+  it('runs the query the assistant wrote and explains it', async () => {
+    const runCypher = vi.fn(() => of(RESULT));
+    const write = vi.fn(() =>
+      of({
+        question: 'Which drugs bind EGFR?',
+        cypher: 'MATCH (c:Compound) RETURN c LIMIT 50',
+        explanation: 'Finds the compounds.',
+        warnings: [],
+        attempts: [{ cypher: 'MATCH (c:Drug) RETURN c', problem: 'unknown label' }],
+      }),
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideTestTranslations(),
+        provideTestSession(),
+        { provide: GraphApi, useValue: { runCypher } },
+        { provide: CypherWriter, useValue: { write } },
+      ],
+    });
+    TestBed.overrideComponent(CypherPage, {
+      remove: { imports: [CypherEditor, GraphCard] },
+      add: { imports: [FakeEditor, FakeGraph] },
+    });
+    const fixture = TestBed.createComponent(CypherPage);
+    await fixture.whenStable();
+    const field = fixture.nativeElement.querySelector('.ask-field') as HTMLInputElement;
+    field.value = 'Which drugs bind EGFR?';
+    field.dispatchEvent(new Event('input'));
+    fixture.nativeElement.querySelector('form.ask').dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(write).toHaveBeenCalledWith('Which drugs bind EGFR?', 'en');
+    expect(runCypher).toHaveBeenCalledWith('MATCH (c:Compound) RETURN c LIMIT 50');
+    const note = fixture.nativeElement.querySelector('.written').textContent;
+    expect(note).toContain('Finds the compounds.');
+    expect(note).toContain('Corrected once after a check by Neo4j.');
   });
 });
 
