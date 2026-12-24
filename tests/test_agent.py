@@ -384,7 +384,7 @@ def test_assistant_answers_from_the_tool_results():
         "get_neighbors",
     }
     for run in runs.traced_runs:
-        assert (run.metadata["prompt"], run.metadata["prompt_version"]) == ("graph_assistant", 1)
+        assert (run.metadata["prompt"], run.metadata["prompt_version"]) == ("graph_assistant", 2)
 
 
 @pytest.mark.parametrize(

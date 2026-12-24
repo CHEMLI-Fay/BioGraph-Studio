@@ -49,6 +49,11 @@ export class EntityPage {
     stream: ({ params }) => this.api.entity(params.label, params.id),
   });
 
+  protected readonly passages = rxResource({
+    params: () => ({ label: this.label(), id: this.id() }),
+    stream: ({ params }) => this.api.passages(params.label, params.id),
+  });
+
   protected readonly style = computed(() => labelStyle(this.label()));
   /** Opens the path finder with this entity as the source. */
   protected readonly pathsQuery = computed(() => ({

@@ -59,6 +59,7 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.verifier = verifier
+    app.state.embedding_dimensions = settings.embedding_dimensions
     app.state.users = users or KeycloakUsers.from_settings(settings)
     app.include_router(router)
     app.include_router(users_router)

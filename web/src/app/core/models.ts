@@ -203,3 +203,15 @@ export interface CypherResult {
 
 /** Why the API refused to run a query. */
 export type CypherRefusal = 'load' | 'procedure' | 'admin' | 'write' | 'rejected';
+
+/** A passage of the literature: a Disease Ontology definition or a PubMed abstract. */
+export interface Passage {
+  id: string;
+  source: string;
+  title: string;
+  text: string;
+  url: string;
+  year: number | null;
+  journal: string | null;
+  mentions: string[];
+}

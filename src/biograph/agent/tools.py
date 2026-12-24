@@ -8,7 +8,8 @@ The subgraph a call returned, its entities and the relationships between them, t
 the text as the artifact of the tool message: the model does not see it, the interface draws it.
 """
 
-from collections.abc import Iterable
+import logging
+from collections.abc import Callable, Iterable
 from typing import Annotated, Any, Literal
 
 from langchain_core.tools import BaseTool, tool
@@ -17,7 +18,12 @@ from pydantic import Field
 from biograph.agent.graph_api import GraphApi, GraphApiError
 from biograph.api.models import Label, RelationshipType
 
+logger = logging.getLogger(__name__)
+
 SEARCH_LIMIT = 10
+PASSAGE_LIMIT = 5
+# Characters of a passage the model reads: the opening of an abstract states its finding.
+PASSAGE_CHARACTERS = 900
 PATH_LIMIT = 10
 ARROWS = {"out": ("-[", "]->"), "in": ("<-[", "]-"), "both": ("-[", "]-")}
 # Identifiers, licences, provenance and analysis ids: they cost tokens and answer nothing.
@@ -101,7 +107,16 @@ def describe_schema(schema: dict[str, Any]) -> str:
     return f"Labels and node counts: {labels}\nRelationship patterns and counts:\n{patterns}"
 
 
-def create_tools(api: GraphApi) -> list[BaseTool]:
+def shorten(text: str, limit: int = PASSAGE_CHARACTERS) -> str:
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + " ..."
+
+
+def create_tools(
+    api: GraphApi, embed_query: Callable[[str], list[float]] | None = None
+) -> list[BaseTool]:
+    """The graph tools, and the literature search. Without an embedding function, or when
+    embedding fails, the literature is searched by words only."""
+
     @tool(response_format="content_and_artifact", parse_docstring=True)
     def search_entities(query: str, label: Label | None = None) -> tuple[str, dict]:
         """Find entities by name, best matches first. Use it to get the id of every entity
@@ -235,4 +250,47 @@ def create_tools(api: GraphApi) -> list[BaseTool]:
         text = "\n".join(f"{cite(row)} PageRank {row['score']:.3g}" for row in ranked)
         return text, subgraph(ranked)
 
-    return [search_entities, get_entity, get_neighbors, find_paths, rank_entities]
+    @tool(response_format="content_and_artifact", parse_docstring=True)
+    def search_literature(query: str, entity: str | None = None) -> tuple[str, dict]:
+        """Passages of PubMed review abstracts and Disease Ontology definitions that
+        match a question, best first. Use it to explain a mechanism or a disease, or to
+        support a relationship of the graph with published text.
+
+        Args:
+            query: The question or the claim, in English.
+            entity: Only passages that name this entity, Label:id as a tool cited it.
+        """
+        vector = None
+        if embed_query is not None:
+            try:
+                vector = embed_query(query)
+            except Exception:  # a spent quota should not cost the answer its sources
+                logger.warning("Embedding the query failed; searching by words only")
+        passages = api.passages(query, vector, entity, PASSAGE_LIMIT)
+        if not passages:
+            return "No passage of the literature matches.", subgraph([])
+        lines = []
+        for passage in passages:
+            origin = ", ".join(
+                str(part)
+                for part in (passage["journal"] or passage["source"], passage["year"])
+                if part
+            )
+            lines.append(
+                f"[[Passage:{passage['id']}]] {passage['title']} ({origin}): "
+                f"{shorten(passage['text'])}"
+            )
+        found = [
+            {"label": "Passage", "id": passage["id"], "name": passage["title"]}
+            for passage in passages
+        ]
+        return "\n".join(lines), subgraph(found)
+
+    return [
+        search_entities,
+        get_entity,
+        get_neighbors,
+        find_paths,
+        rank_entities,
+        search_literature,
+    ]

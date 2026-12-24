@@ -15,6 +15,7 @@ import {
   NeighborPage,
   NeighborQuery,
   NewUser,
+  Passage,
   Path,
   PathQuery,
   Principal,
@@ -60,6 +61,13 @@ export class GraphApi {
 
   entity(label: string, id: string): Observable<Entity> {
     return this.http.get<Entity>(`${API_PREFIX}/entities/${label}/${encodeURIComponent(id)}`);
+  }
+
+  /** Passages of the literature that mention an entity, its definition first. */
+  passages(label: string, id: string): Observable<Passage[]> {
+    return this.http.get<Passage[]>(
+      `${API_PREFIX}/entities/${label}/${encodeURIComponent(id)}/passages`,
+    );
   }
 
   neighbors(label: string, id: string, query: NeighborQuery = {}): Observable<NeighborPage> {

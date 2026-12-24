@@ -148,3 +148,23 @@ tbody tr:last-child td {
     padding: 0 2px;
   }
 }
+
+// A cited passage: a small link to where it can be read.
+.source {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  margin: 0 2px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+  vertical-align: 1px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

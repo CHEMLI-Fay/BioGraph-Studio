@@ -100,6 +100,16 @@
       @case ('break') {
         <br />
       }
+      @case ('source') {
+        <a
+          class="source"
+          [href]="node.href"
+          [attr.title]="node.name"
+          target="_blank"
+          rel="noopener noreferrer"
+          >{{ node.short }}</a
+        >
+      }
       @case ('entity') {
         <button
           type="button"

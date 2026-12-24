@@ -449,6 +449,8 @@
     "noRelationship": "This entity has no relationship.",
     "properties": "Properties",
     "noProperty": "No other property.",
+    "literature": "Literature",
+    "literatureHint": "Definitions from the Disease Ontology and PubMed reviews that name this entity.",
     "neighbours": "Neighbours",
     "neighboursUnavailable": "The neighbours could not be loaded.",
     "loadingNeighbours": "Loading the neighbours",
@@ -544,6 +546,7 @@
       "paths": "Paths from {{source}} to {{target}}",
       "rank": "Most central entities",
       "rankType": "Most central {{type}}",
+      "literature": "Read the literature on \"{{query}}\"",
       "other": "Graph lookup"
     }
   },

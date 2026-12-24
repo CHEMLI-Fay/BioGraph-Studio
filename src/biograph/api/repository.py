@@ -35,6 +35,9 @@ PATTERNS = {
     Direction.BOTH: "(n)-[r{type}]-(m)",
 }
 
+PASSAGE = "p {.id, .source, .title, .text, .url, .year, .journal, .mentions} AS passage"
+# Reciprocal rank fusion constant: the usual 60 keeps one search's top ranks from dominating.
+RRF_K = 60
 LUCENE_SPECIAL = re.compile(r'([+\-&|!(){}\[\]^"~*?:\\/])')
 
 
@@ -51,6 +54,22 @@ def fulltext_query(text: str) -> str:
     """
     terms = [LUCENE_SPECIAL.sub(r"\\\1", term.lower()) for term in text.split()]
     return " ".join(f"+{term}*" for term in terms)
+
+
+def passage_words(text: str) -> str:
+    """A Lucene query matching any word of three letters or more: words only, so no
+    character of the question can break the query syntax."""
+    return " ".join(re.findall(r"[^\W_]{3,}", text.lower()))
+
+
+def fuse(rankings: list[list[str]], k: int = RRF_K) -> list[str]:
+    """Reciprocal rank fusion: an item ranked r-th by a search scores 1 / (k + r), and its
+    scores add up across searches. Ranks are comparable where the raw scores are not."""
+    scores: dict[str, float] = {}
+    for ranking in rankings:
+        for rank, item in enumerate(ranking, start=1):
+            scores[item] = scores.get(item, 0.0) + 1 / (k + rank)
+    return sorted(scores, key=lambda item: (-scores[item], item))
 
 
 def metaedge_counts(
@@ -218,6 +237,70 @@ class GraphRepository:
             limit=limit,
             known=KNOWN_LABELS,
         )
+
+    def passages_of(self, label: Label, entity_id: str, limit: int) -> list[dict[str, Any]]:
+        """Passages that mention an entity: its definition first, then the latest reviews."""
+        rows = self._read(
+            f"MATCH (p:Passage) WHERE $reference IN p.mentions RETURN {PASSAGE} "
+            f"ORDER BY p.source <> 'Disease Ontology', p.year DESC, p.id LIMIT $limit",
+            reference=f"{label}:{entity_id}",
+            limit=limit,
+        )
+        return [row["passage"] for row in rows]
+
+    def search_passages(
+        self, text: str, vector: list[float] | None, entity: str | None, limit: int
+    ) -> list[dict[str, Any]]:
+        """Hybrid search: full-text matches and, with a vector, nearest embeddings, fused by
+        rank. With an entity, only the passages that mention it are searched."""
+        candidates = limit * 4
+        rankings = []
+        if words := passage_words(text):
+            rankings.append(
+                self._ranking(
+                    "CALL db.index.fulltext.queryNodes('passage_text', $words, "
+                    "{limit: $candidates}) YIELD node "
+                    "WHERE $entity IS NULL OR $entity IN node.mentions RETURN node.id AS id",
+                    words=words,
+                    candidates=candidates,
+                    entity=entity,
+                )
+            )
+        if vector is not None and entity is None:
+            rankings.append(
+                self._ranking(
+                    "CALL db.index.vector.queryNodes('passage_embedding', $candidates, $vector) "
+                    "YIELD node RETURN node.id AS id",
+                    candidates=candidates,
+                    vector=vector,
+                )
+            )
+        elif vector is not None:
+            # Few passages mention one entity: comparing them all is exact and fast.
+            rankings.append(
+                self._ranking(
+                    "MATCH (p:Passage) WHERE $entity IN p.mentions AND p.embedding IS NOT NULL "
+                    "RETURN p.id AS id "
+                    "ORDER BY vector.similarity.cosine(p.embedding, $vector) DESC "
+                    "LIMIT $candidates",
+                    entity=entity,
+                    vector=vector,
+                    candidates=candidates,
+                )
+            )
+        ids = fuse(rankings)[:limit]
+        rows = self._read(f"MATCH (p:Passage) WHERE p.id IN $ids RETURN {PASSAGE}", ids=ids)
+        found = {row["passage"]["id"]: row["passage"] for row in rows}
+        return [found[passage_id] for passage_id in ids if passage_id in found]
+
+    def _ranking(self, query: str, **parameters: Any) -> list[str]:
+        try:
+            return [row["id"] for row in self._read(query, **parameters)]
+        except ClientError as error:
+            # Before `biograph ingest-literature`, the passage indexes do not exist.
+            if error.code and "ProcedureCallFailed" in error.code:
+                return []
+            raise
 
     def entity(self, label: Label, entity_id: str) -> dict[str, Any] | None:
         rows = self._read(

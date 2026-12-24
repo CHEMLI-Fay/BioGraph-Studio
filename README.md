@@ -17,8 +17,10 @@ The project is under active development. This README describes the target design
 |---|---|---|
 | [Hetionet v1.0](https://github.com/hetio/hetionet) | 11 node types and 24 relationship types integrated from 29 public resources | CC0 1.0 |
 | [ChEMBL](https://www.ebi.ac.uk/chembl/) | Chemical structures, bioactivity measurements and mechanisms of action | CC BY-SA 3.0 |
+| [Disease Ontology](https://disease-ontology.org/) | Definitions of the diseases, matched to Hetionet by their DOID | CC0 1.0 |
+| [PubMed](https://pubmed.ncbi.nlm.nih.gov/) | Abstracts of review articles about each disease, fetched through the NCBI E-utilities | Abstracts belong to their publishers; see the [NCBI terms](https://www.ncbi.nlm.nih.gov/home/about/policies/) |
 
-Molecule images are rendered locally from ChEMBL structures with RDKit (*planned*). Raw datasets are not versioned: `biograph ingest` downloads Hetionet, verifies its SHA-256 checksum and rebuilds the graph from scratch.
+Molecule images are rendered locally from ChEMBL structures with RDKit (*planned*). Raw datasets are not versioned: `biograph ingest` downloads Hetionet, verifies its SHA-256 checksum and rebuilds the graph from scratch, and `biograph ingest-literature` fetches the definitions and abstracts on the machine that runs it.
 
 ## Graph model
 
@@ -78,6 +80,8 @@ A FastAPI service serves the graph, read-only, to the web application and the ag
 | `GET /api/analytics/communities` | Louvain communities of more than one node, largest first, with their composition by label |
 | `POST /api/cypher` | Runs one read-only Cypher statement and returns its columns, its first rows and the graph of the entities they hold; refuses anything that could write |
 | `POST /api/cypher/check` | Checks a statement without running it and returns Neo4j's warnings, such as an unknown label |
+| `GET /api/entities/{label}/{id}/passages` | Passages of the literature that name an entity, its definition first |
+| `POST /api/passages/search` | Searches the passages by words and, when the caller sends the embedding of the question, by meaning |
 | `GET /api/admin/users` | The accounts of the realm with their role, without service accounts (administrators only) |
 | `POST /api/admin/users` | Creates an account with a role and returns its temporary password (administrators only) |
 | `PUT /api/admin/users/{id}/role`, `PUT /api/admin/users/{id}/enabled` | Changes the role of another account, or whether it can sign in (administrators only) |
@@ -138,7 +142,7 @@ An Angular application, served by nginx, gives access to the graph after a Keycl
 | Start page | What a new tab shows: a greeting, the size of the graph, a search box with suggested entities, the person's recent work, questions that open a view already set up, and the eleven kinds of entities as photo tiles. A tile opens a side sheet with the most central entities of that kind by PageRank, its relationships to other kinds and its data sources |
 | Graph explorer | A Cytoscape canvas filling the tab, centred on an entity, with floating panels: the entity in focus, a legend that hides or shows each kind and can be moved, a toolbar (zoom, fit, organic, radial or grouped layout, neighbours per expansion, kind of neighbours to add) and an inspector with the selected entity's figures and relationship counts. Double-clicking a node adds its next neighbours; right-clicking opens a menu to expand, find paths, explore from the node, open its details or remove it |
 | Path finder | Two entity fields with suggestions and a limit of one to four hops; the shortest paths are drawn as a graph and listed step by step, and selecting a path or a node highlights it. Entity pages and the explorer open it with an entity as the source |
-| Entity page | The photograph of the entity's kind as a banner, its name, identifier and number of relationships, with links to the explorer and the path finder; its relationships summed by type, direction and kind of neighbour, each with a bar for its count; its properties; and its neighbours, filtered by relationship, kind and direction and listed 25 at a time. Selecting a summary row filters the neighbours |
+| Entity page | The photograph of the entity's kind as a banner, its name, identifier and number of relationships, with links to the explorer and the path finder; its relationships summed by type, direction and kind of neighbour, each with a bar for its count; its properties; its neighbours, filtered by relationship, kind and direction and listed 25 at a time; and the passages of the literature that name it, linked to PubMed or the Disease Ontology. Selecting a summary row filters the neighbours |
 | Assistant | A conversation with the graph assistant. While it works, each lookup appears as a sentence, such as `Search for "metformin"` or `Disease linked to Metformin`; the answer is written as it arrives, every cited entity is a chip with its photograph that opens the entity page, and a small graph under the answer draws the cited entities and the relationships between them. Suggested questions start a conversation; each conversation has its own URL and comes back after a reload |
 | Insights | What the structure of the graph shows, one finding per section written as a sentence from the figures: how many relationships entities have, how much of the graph forms one connected network, which kinds of links dominate and the communities found by the Louvain method. Each finding comes with its chart and a table of the same values; a type chosen at the top, kept in the URL, scopes every finding |
 | Body atlas | A stylised human body drawn with three.js, with 16 organs of Hetionet's anatomy placed inside a translucent skin. Hovering an organ names it, and choosing one, on the body or in the list beside it, shows how many diseases localise to it and how many genes it expresses, the first ones ranked by PageRank, with links to its entity page and to the explorer. The organ is kept in the URL |
@@ -249,6 +253,7 @@ The agent is a LangGraph graph built with LangChain's `create_agent`: the model 
 | `get_neighbors` | `GET /api/entities/{label}/{id}/neighbors` | Linked entities, filtered by relationship type, label and direction |
 | `find_paths` | `GET /api/paths` | Shortest paths between two entities |
 | `rank_entities` | `GET /api/rankings` | Most central entities by PageRank |
+| `search_literature` | `POST /api/passages/search` | Passages that explain a mechanism or support a relationship, cited as `[[Passage:PMID:...]]` |
 
 | Setting | Default | Role |
 |---|---|---|
@@ -324,6 +329,29 @@ Verified against the running stack and the Gemini API free tier: `biograph eval-
 
 Limits: the reference set is small and written by hand; it tests the questions it holds, not the space of questions. A query can pass every check and still answer another question than the one asked, which is why the console shows the query and its explanation before the results.
 
+### Literature retrieval
+
+The graph says that metformin binds a gene; it does not say why that matters for a disease. `biograph ingest-literature` adds text the assistant can quote: the Disease Ontology definition of each disease, and the most relevant PubMed reviews about it. The assistant searches them with the `search_literature` tool, alongside its graph tools, and cites each passage it uses; the interface links a citation to PubMed or to the Disease Ontology, and the entity page lists the passages that name the entity.
+
+| Setting | Default | Role |
+|---|---|---|
+| `EMBEDDING_MODEL` | `gemini-embedding-001` | Embeds passages and questions; `nomic-embed-text` with Ollama |
+| `EMBEDDING_DIMENSIONS` | `768` | Size of the vectors, and of the Neo4j vector index |
+| `LITERATURE_REVIEWS_PER_DISEASE` | `3` | PubMed reviews fetched per disease |
+
+Design decisions:
+
+- **Passages beside the graph, not inside it.** Each passage is a `Passage` node with its text, its source, its year and its embedding. The entities it names are listed in a `mentions` property as `Label:id` references rather than drawn as relationships, so the degrees, rankings, communities and neighbour lists of the Hetionet entities stay exactly as they were.
+- **One abstract, one passage.** An abstract is short enough to embed whole, and cutting it would separate a finding from the population and method it applies to. A definition is one passage too.
+- **Hybrid search, fused by rank.** A full-text index finds the passages that share words with the question, and a vector index (cosine, 768 dimensions) those close to it in meaning. Their scores are not comparable, so their rankings are combined by reciprocal rank fusion: a passage ranked r-th by a search scores 1 / (60 + r), and the scores add up. Limited to one entity, the search compares the few passages that name it exactly, without the index.
+- **The API holds no model key.** The assistant service embeds the question and sends the vector with it; the API checks its size and runs the search. The separation of secrets between the two containers stays as it was.
+- **Mentions found by name.** Names of diseases, compounds, anatomy and symptoms are matched ignoring case, the longest first, and gene symbols of three characters or more only as written. Passages found for a disease always mention it.
+- **An ingestion that resumes.** Passages are embedded and written 50 at a time. A rate-limited batch is sent again after a minute, and a run stopped by a spent quota leaves what it stored: the next run embeds only the missing passages. Changing the embedding model means `biograph ingest-literature --rebuild`.
+
+Measured against the graph: 137 diseases gave 128 definitions (the other terms have none) and 388 distinct reviews, 516 passages naming 2.5 entities each on average. Embedding them on the Gemini free tier took about five minutes of work, with two pauses for its rate limit. Through the repository, a search took 0.6 to 1.0 s once Neo4j had its indexes in memory (13 s for the first one after a start, on a machine short of memory), plus about 1 s to embed the question. "Which genes are linked to multiple sclerosis?" returned "The Immune Response in Multiple Sclerosis" first; "How is breast cancer treated?" returned three breast cancer reviews. Unit tests cover the parsing of both sources, the mentions, the fusion, the retries and the tool, offline.
+
+Limits: the corpus is small and organised around diseases. Few passages name a compound (one names metformin), and a question with no matching review still gets its nearest passages: asked how metformin could act on Alzheimer's disease, the search returned the Alzheimer's review and one on diabetes and cognitive impairment, but also reviews on muscle fatigue and cardiomyopathy. The prompt has the assistant state only what a passage says, which does not stop it from citing a weakly related one.
+
 ## Architecture
 
 Neo4j, the import, the graph algorithms, the read API, Keycloak, the web application, the language model setup and the graph assistant with its service and its view in the web application exist today; the other components are planned.
@@ -372,7 +400,7 @@ Two design rules shape the system:
 | 7 | Language model foundation: configurable provider (Gemini, Ollama), versioned prompts, LangSmith tracing | Done |
 | 8 | Talk to the graph: agent with graph tools, streamed answers, cited subgraph | Done |
 | 9 | Read-only Cypher console, Text-to-Cypher with validation and self-correction | Done |
-| 10 | GraphRAG over documents with a Neo4j vector index | Planned |
+| 10 | GraphRAG over documents with a Neo4j vector index | Done |
 | 11 | Explanations of entities and paths, drug repurposing hypotheses | Planned |
 | 12 | Curation assistant: change proposals, human approval, audit | Planned |
 | 13 | Learning mode: guided lessons on graphs and Cypher | Planned |
@@ -481,6 +509,12 @@ uv run biograph ask "Which genes does metformin bind?"
 ```
 
 With the `app` profile running, the assistant service answers at <http://127.0.0.1:8001/docs> and, through nginx, under `/agent/`. To run it from source instead, stop the `agent` container and start `uv run biograph serve-agent`.
+
+Add the literature the assistant can cite. It needs Neo4j with the graph and `GEMINI_API_KEY`, and takes a few minutes on the free tier; run it again to resume after a quota stop:
+
+```powershell
+uv run biograph ingest-literature
+```
 
 Measure Text-to-Cypher on the reference questions. It needs the same setup as `ask`; `--pause` spaces the questions to stay under the free tier's rate limit:
 

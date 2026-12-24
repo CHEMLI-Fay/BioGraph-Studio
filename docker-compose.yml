@@ -18,12 +18,14 @@ services:
       - neo4j-data:/data
       - neo4j-logs:/logs
       - neo4j-plugins:/plugins
+    # A port check: cypher-shell would start a JVM of about 120 MB per check, and on a busy
+    # machine the checks pile up and slow the start they are waiting for.
     healthcheck:
-      test: ["CMD-SHELL", "cypher-shell -u neo4j -p \"$${NEO4J_AUTH#neo4j/}\" 'RETURN 1' || exit 1"]
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/7687' || exit 1"]
       interval: 10s
-      timeout: 10s
-      retries: 12
-      start_period: 30s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
     restart: unless-stopped
 
   # Identity provider. Dev mode keeps its state in an embedded H2 database and
@@ -108,6 +110,7 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_FALLBACK_MODEL: ${LLM_FALLBACK_MODEL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
       LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}

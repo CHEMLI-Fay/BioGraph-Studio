@@ -70,6 +70,14 @@ class Settings(BaseSettings):
     # Text-to-Cypher: queries written per question before giving up, corrections included.
     cypher_max_attempts: int = 3
 
+    # Literature retrieval. Passages and questions must be embedded by the same model at the
+    # same size: changing either means running `biograph ingest-literature --rebuild`. With
+    # Ollama, set EMBEDDING_MODEL=nomic-embed-text, which also gives 768 dimensions.
+    embedding_model: str = "gemini-embedding-001"
+    embedding_dimensions: int = 768
+    # PubMed reviews fetched per disease, besides its Disease Ontology definition.
+    literature_reviews_per_disease: int = 3
+
     @property
     def jwks_url(self) -> str:
         return self.auth_jwks_url or f"{self.auth_issuer}/protocol/openid-connect/certs"

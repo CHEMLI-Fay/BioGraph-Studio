@@ -6,6 +6,8 @@ model when the first one fails, the API's refusals sent back to the model, and o
 results cleared from long conversations.
 """
 
+from collections.abc import Callable
+
 from langchain.agents import create_agent
 from langchain.agents.middleware import (
     AgentMiddleware,
@@ -23,7 +25,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from biograph.agent.graph_api import GraphApi, GraphApiError
 from biograph.agent.tools import create_tools, describe_schema
 from biograph.config import Settings
-from biograph.llm.models import create_chat_model
+from biograph.llm.models import TextEmbedder, create_chat_model
 from biograph.llm.prompts import load_prompt
 
 PROMPT_NAME = "graph_assistant"
@@ -39,6 +41,7 @@ def create_assistant(
     fallback: BaseChatModel | None = None,
     max_model_calls: int = 6,
     checkpointer: BaseCheckpointSaver | None = None,
+    embed_query: Callable[[str], list[float]] | None = None,
 ) -> Runnable:
     """Build the agent. Reads the graph schema from the API once, for the system prompt.
 
@@ -56,7 +59,7 @@ def create_assistant(
         middleware.append(ModelFallbackMiddleware(fallback))
     agent = create_agent(
         model,
-        create_tools(api),
+        create_tools(api, embed_query),
         system_prompt=prompt.system_text(schema=describe_schema(api.schema())),
         middleware=middleware,
         checkpointer=checkpointer,
@@ -74,7 +77,10 @@ def build_assistant(
     if settings.llm_fallback_model:
         fallback = create_chat_model(settings, settings.llm_fallback_model)
     api = GraphApi.from_settings(settings)
-    return create_assistant(api, model, fallback, settings.agent_max_model_calls, checkpointer)
+    embedder = TextEmbedder(settings)
+    return create_assistant(
+        api, model, fallback, settings.agent_max_model_calls, checkpointer, embedder.query
+    )
 
 
 def report_rejection(error: Exception, request: ToolCallRequest) -> str | None:

@@ -178,6 +178,30 @@ class CypherResult(CypherCheck):
     graph: CypherGraph
 
 
+class Passage(BaseModel):
+    """A passage of the literature: a Disease Ontology definition or a PubMed abstract."""
+
+    id: str = Field(description="PMID:<number> for an abstract, the disease id for a definition")
+    source: str = Field(description="PubMed or Disease Ontology")
+    title: str
+    text: str
+    url: str
+    year: int | None = None
+    journal: str | None = None
+    mentions: list[str] = Field(description="Entities the passage names, as Label:id")
+
+
+class PassageQuery(BaseModel):
+    text: str = Field(min_length=3, max_length=500, description="A question or a claim")
+    vector: list[float] | None = Field(
+        None, description="The embedding of the text, made by the assistant service"
+    )
+    entity: str | None = Field(
+        None, max_length=200, pattern=r"^[A-Za-z]+:.+$", description="Only passages naming it"
+    )
+    limit: int = Field(5, ge=1, le=20)
+
+
 class Principal(BaseModel):
     """The caller identified by a verified access token."""
 

@@ -196,6 +196,8 @@ export class AssistantPage {
             ? say('rankType', { type: this.typeName(args['label'], 'noun') })
             : say('rank'),
         };
+      case 'search_literature':
+        return { text: say('literature', { query: args['query'] }) };
       default:
         return { text: say('other') };
     }

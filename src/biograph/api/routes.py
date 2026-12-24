@@ -23,6 +23,8 @@ from biograph.api.models import (
     Label,
     Metric,
     NeighborPage,
+    Passage,
+    PassageQuery,
     Path,
     Principal,
     RankedEntity,
@@ -185,3 +187,29 @@ def run_cypher(body: CypherQuery, cypher: Cypher) -> dict:
 )
 def check_cypher(body: CypherQuery, cypher: Cypher) -> dict:
     return {"warnings": cypher.check(body.query)}
+
+
+@router.get(
+    "/entities/{label}/{entity_id}/passages",
+    response_model=list[Passage],
+    summary="Literature passages that mention an entity",
+)
+def entity_passages(
+    repository: Repository,
+    label: Label,
+    entity_id: str,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> list[dict]:
+    return repository.passages_of(label, entity_id, limit)
+
+
+@router.post(
+    "/passages/search",
+    response_model=list[Passage],
+    summary="Search the literature passages by words and, with a vector, by meaning",
+)
+def search_passages(body: PassageQuery, repository: Repository, request: Request) -> list[dict]:
+    dimensions = request.app.state.embedding_dimensions
+    if body.vector is not None and len(body.vector) != dimensions:
+        raise HTTPException(422, f"The vector must have {dimensions} dimensions")
+    return repository.search_passages(body.text, body.vector, body.entity, body.limit)

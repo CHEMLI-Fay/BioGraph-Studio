@@ -36,6 +36,16 @@ def main(argv: list[str] | None = None) -> int:
     analyze = commands.add_parser("analyze", help="run graph algorithms and store the results")
     analyze.set_defaults(run=run_analyze)
 
+    literature = commands.add_parser(
+        "ingest-literature", help="fetch, embed and store passages of the literature"
+    )
+    literature.add_argument(
+        "--rebuild",
+        action="store_true",
+        help="delete the stored passages first, after a change of embedding model",
+    )
+    literature.set_defaults(run=run_ingest_literature)
+
     for name, help_text, port, factory in (
         ("serve", "run the HTTP API", 8000, "biograph.api.app:create_app"),
         ("serve-agent", "run the assistant service", 8001, "biograph.agent.service:create_app"),
@@ -321,6 +331,43 @@ def run_ingest(driver, args: argparse.Namespace) -> int:
     for mismatch in mismatches:
         logger.error(mismatch)
     return 1 if mismatches else 0
+
+
+def run_ingest_literature(driver, args: argparse.Namespace) -> int:
+    import httpx2
+
+    from biograph.ingest import literature
+    from biograph.llm.models import ModelNotConfigured, TextEmbedder
+
+    settings = get_settings()
+    database = settings.neo4j_database
+    try:
+        embedder = TextEmbedder(settings)
+    except ModelNotConfigured as error:
+        logger.error("%s", error)
+        return 1
+    if args.rebuild:
+        driver.execute_query("DROP INDEX passage_embedding IF EXISTS", database_=database)
+        driver.execute_query("MATCH (p:Passage) DETACH DELETE p", database_=database)
+    literature.apply_schema(driver, database, settings.embedding_dimensions)
+    records, _, _ = driver.execute_query(
+        "MATCH (d:Disease) RETURN d.id AS id, d.name AS name ORDER BY name", database_=database
+    )
+    diseases = [(record["id"], record["name"]) for record in records]
+    finder = literature.MentionFinder(literature.read_entities(driver, database))
+    with httpx2.Client(timeout=60) as client:
+        passages = literature.collect_passages(
+            client, diseases, finder, settings.literature_reviews_per_disease
+        )
+    stored = literature.stored_ids(driver, database)
+    pending = [passage for passage in passages if passage.id not in stored]
+    logger.info("%d passages to embed, %d already stored", len(pending), len(stored))
+    try:
+        literature.store(driver, database, pending, literature.patient(embedder.documents))
+    except Exception as error:  # the provider's quota: what is stored stays
+        logger.error("Embedding stopped (%s). Run the command again to resume.", error)
+        return 1
+    return 0
 
 
 def run_analyze(driver, args: argparse.Namespace) -> int:

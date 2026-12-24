@@ -63,6 +63,12 @@ class GraphApi:
     def rankings(self, label: str | None, limit: int) -> list[dict[str, Any]]:
         return self._get("/api/rankings", label=label, limit=limit)
 
+    def passages(
+        self, text: str, vector: list[float] | None, entity: str | None, limit: int
+    ) -> list[dict[str, Any]]:
+        body = {"text": text, "vector": vector, "entity": entity, "limit": limit}
+        return self._send(self._client.post("/api/passages/search", json=body))
+
     def check_cypher(self, query: str) -> list[str]:
         """Neo4j's warnings about a query it accepts; GraphApiError when it is refused."""
         return self._send(self._client.post("/api/cypher/check", json={"query": query}))["warnings"]

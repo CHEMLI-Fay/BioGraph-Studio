@@ -30,7 +30,8 @@ type Inline =
   | { kind: 'strong' | 'em' | 'del'; children: Inline[] }
   | { kind: 'link'; href: string; children: Inline[] }
   | { kind: 'break' }
-  | { kind: 'entity'; label: string; id: string; name: string; shown: boolean };
+  | { kind: 'entity'; label: string; id: string; name: string; shown: boolean }
+  | { kind: 'source'; href: string; name: string; short: string };
 
 type Block =
   | { kind: 'paragraph' | 'heading'; children: Inline[] }
@@ -73,6 +74,16 @@ export function absorbNames(text: string, entities: ReadonlyMap<string, GraphNod
     last = match.index + match[0].length;
   }
   return result + text.slice(last);
+}
+
+/** How the assistant cites a passage of the literature: [[Passage:PMID:123]]. */
+const PASSAGE = 'Passage:';
+
+/** Where a cited passage can be read: PubMed for an abstract, the Disease Ontology otherwise. */
+export function passageUrl(id: string): string {
+  return id.startsWith('PMID:')
+    ? `https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(id.slice(5))}/`
+    : `https://disease-ontology.org/?id=${encodeURIComponent(id)}`;
 }
 
 function isWebLink(href: string): boolean {
@@ -185,8 +196,13 @@ export class AnswerText {
   }
 
   private toEntity(key: string, shown: string | undefined): Inline[] {
-    const entity = parseNodeId(key);
     const known = this.entities().get(key);
+    if (known && key.startsWith(PASSAGE)) {
+      const id = key.slice(PASSAGE.length);
+      const short = id.startsWith('PMID:') ? `PMID ${id.slice(5)}` : 'DO';
+      return [{ kind: 'source', href: passageUrl(id), name: known.name ?? '', short }];
+    }
+    const entity = parseNodeId(key);
     if (!entity || !known) {
       return [];
     }

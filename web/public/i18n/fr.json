@@ -449,6 +449,8 @@
     "noRelationship": "Cette entité n'a aucune relation.",
     "properties": "Propriétés",
     "noProperty": "Aucune autre propriété.",
+    "literature": "Littérature",
+    "literatureHint": "Définitions de la Disease Ontology et revues PubMed qui citent cette entité.",
     "neighbours": "Voisins",
     "neighboursUnavailable": "Les voisins n'ont pas pu être chargés.",
     "loadingNeighbours": "Chargement des voisins",
@@ -544,6 +546,7 @@
       "paths": "Chemins de {{source}} à {{target}}",
       "rank": "Entités les plus centrales",
       "rankType": "Classement des {{type}} par centralité",
+      "literature": "Lecture de la littérature sur « {{query}} »",
       "other": "Consultation du graphe"
     }
   },

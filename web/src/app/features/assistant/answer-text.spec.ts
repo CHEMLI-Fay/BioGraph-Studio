@@ -9,6 +9,8 @@ import { GraphNode } from './conversations';
 const ENTITIES = new Map<string, GraphNode>([
   ['Compound:DB00331', { label: 'Compound', id: 'DB00331', name: 'Metformin' }],
   ['Disease:DOID:9352', { label: 'Disease', id: 'DOID:9352', name: 'type 2 diabetes mellitus' }],
+  ['Passage:PMID:111', { label: 'Passage', id: 'PMID:111', name: 'Metformin in diabetes' }],
+  ['Passage:DOID:9352', { label: 'Passage', id: 'DOID:9352', name: 'type 2 diabetes mellitus' }],
 ]);
 
 describe('absorbNames', () => {
@@ -61,6 +63,19 @@ describe('AnswerText', () => {
     expect(element.querySelector('li:last-child')?.textContent?.trim()).toBe(
       'a disease no tool returned',
     );
+  });
+
+  it('links the cited passages to where they can be read', () => {
+    const element = render('It lowers glucose [[Passage:PMID:111]] [[Passage:DOID:9352]].');
+    const links = [...element.querySelectorAll('a.source')].map((link) => [
+      link.textContent,
+      link.getAttribute('href'),
+      link.getAttribute('title'),
+    ]);
+    expect(links).toEqual([
+      ['PMID 111', 'https://pubmed.ncbi.nlm.nih.gov/111/', 'Metformin in diabetes'],
+      ['DO', 'https://disease-ontology.org/?id=DOID%3A9352', 'type 2 diabetes mellitus'],
+    ]);
   });
 
   it('adds no space around the chips', () => {
