@@ -525,7 +525,15 @@ Open them in VS Code with the `.venv` interpreter as kernel, or execute one head
 uv run jupyter execute --inplace notebooks/02_graph_algorithms.ipynb
 ```
 
-Run the whole stack (Neo4j, Keycloak, the API and the web application as containers). Profiles keep `docker compose up` alone limited to Neo4j. Building the images first, before the databases start, keeps the build and the running services from competing for memory:
+Run the whole stack (Neo4j, Keycloak, the API, the assistant service and the web application as containers). One command does it, from the repository root:
+
+```powershell
+./scripts/app.ps1
+```
+
+It builds the images if they are missing, starts every service, waits until each one reports itself healthy and prints the addresses. The other commands are `./scripts/app.ps1 rebuild`, which builds the images again from the source as it stands and then starts, `stop`, which stops everything and keeps the graph and the accounts, and `status`, which shows what is running and what the API says about the database. The images are built with the stack stopped, because a build and a running Neo4j compete for the memory of a small machine, and the three services built from this source are started without their dependencies, so the Keycloak container is never recreated.
+
+The same thing by hand, which is what the script runs. Profiles keep `docker compose up` alone limited to Neo4j:
 
 ```powershell
 Remove-Item Env:NEO4J_HEAP -ErrorAction SilentlyContinue
