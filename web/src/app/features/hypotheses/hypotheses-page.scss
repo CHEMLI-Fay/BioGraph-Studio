@@ -18,7 +18,7 @@
 }
 
 .empty {
-  color: var(--text-faint);
+  color: var(--text-3);
 
   &.error {
     color: var(--danger);
@@ -26,7 +26,7 @@
 }
 
 .scope {
-  color: var(--text-muted);
+  color: var(--text-2);
 }
 
 .ranking {
@@ -56,7 +56,7 @@
 
 .rank {
   width: 1.5rem;
-  color: var(--text-faint);
+  color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 
@@ -116,16 +116,16 @@
 }
 
 .through {
-  color: var(--text-muted);
+  color: var(--text-2);
 }
 
 .paths {
-  color: var(--text-faint);
+  color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 
 .caveat {
-  color: var(--text-faint);
+  color: var(--text-3);
   font-size: 0.875rem;
 }
 
