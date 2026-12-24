@@ -150,6 +150,7 @@ An Angular application, served by nginx, gives access to the graph after a Keycl
 | Hypotheses | Repurposing candidates for a disease chosen in a field that suggests diseases only. Each candidate is a row with its rank, its name, its score and a bar for the share of the best score, over the path shapes that support it: the shape's abbreviation, the argument it carries in words, the entities it goes through and its number of paths. The disease is kept in the URL, and a print button renders the ranking and its evidence as a report, without the interface around it |
 | Glossary | A side sheet that defines the words of the graph and of its analysis (entity, kind of link, hop, degree, connected network, Louvain community, PageRank) and the eleven kinds of entities, with a search over terms and definitions. It opens from the rail and the command palette; in the views, a dotted word shows its definition on hover and opens the glossary at that word on a click |
 | Cypher console | A question in words, turned into a query by the assistant service, or a CodeMirror editor with Cypher syntax colours, `Ctrl+Enter` to run, and five examples on the real graph to start from. Results show as a table, with entities as chips that open their page and paths as chains, or as a graph when they hold relationships. A refused query says why in plain words; one Neo4j cannot parse shows Neo4j's explanation, pointing at the column of the query as typed. The query is kept with its tab |
+| Learning mode | Six Cypher lessons on the real graph, in the order they build on each other: find an entity by a property, follow a typed relationship, respect its direction, group and order, chain two hops, read a shortest path. Each lesson opens the editor on a query that runs but does not answer, checks the attempt, reveals its hints one at a time and says what is wrong with the rows that came back. The lesson is kept in the URL and the lessons already passed are kept per person |
 | People | For administrators only: the accounts with their role, whether they can sign in and when they were added, with a filter. The role and the access of another account change in place; a new account, or a new password, comes with a temporary password shown once with a copy button, to pass on. The rail and the palette show the page only to administrators, and the API refuses everyone else |
 | Command palette | `Ctrl+K` searches recent items, views, actions (new tab, theme, language, settings, shortcuts, glossary) and entities by name; `Enter` opens the choice in the current tab, `Ctrl+Enter` in a new one |
 | Settings | The profile and role, with a link to the Keycloak account pages (password, sessions); the language (English or French), the theme (light, dark or the system's) and motion; graph preferences (neighbours per expansion, relationship names on every edge); the data sources and photo credits |
@@ -380,6 +381,17 @@ Measured on the full graph, for Alzheimer's disease (`DOID:10652`): the first ca
 
 Limits: the five shapes are two hops long, which is what makes them readable and also what they can say. The scores are not probabilities and only compare candidates for the same disease. Nothing in the data distinguishes an agonist from an antagonist, so `CbGaD` rewards acting on the right gene, not acting on it in the right direction; the two regulation shapes are the only ones with a direction, and they rest on expression measurements, not on a clinical effect. A ranking high in this list is a reason to read, never evidence of efficacy. The method has not yet been evaluated against the treatments the graph already knows, which is the obvious next check: hide the `TREATS` edges of a disease and measure how far down the ranking they come back.
 
+## Learning mode
+
+The graph is also something to learn on, and the console already runs read-only Cypher safely. The Hypotheses and Insights views show what queries can find; the learning mode has the visitor write them. Six lessons go from reading one node to reading a shortest path, each answered against the 2.25 million relationships of the real graph rather than a toy dataset.
+
+An attempt is checked by running the lesson's reference answer beside it and comparing the rows:
+
+- **Nothing is stored as the expected answer.** The reference query runs at the same moment as the attempt, through the same read-only endpoint, so a lesson stays correct after the data is imported again and the counts it teaches are always the counts of the graph in front of the learner.
+- **Rows, not text.** The attempt is compared as a multiset of rows, values in the order the columns come back: naming a column `gene` where the reference says `name` passes, a different route to the same rows passes, and a missing `DISTINCT` does not, since a repeated row is a different multiset.
+- **A verdict that says what to look at.** Rows that are a subset of the reference answer report what is missing rather than a plain failure, a superset reports a filter left out, an empty result points at names and direction, and a result cut off by the row cap says it could not be compared instead of failing a query that may be right. The comparison is a pure function with its own unit tests.
+- **Hints, not answers.** Two hints per lesson, revealed one at a time, name the piece of Cypher the task needs without writing it. The lessons passed are kept in the browser under the identifier of the person signed in, like the rest of their workspace.
+
 ## Architecture
 
 Neo4j, the import, the graph algorithms, the read API, Keycloak, the web application, the language model setup and the graph assistant with its service and its view in the web application exist today; the other components are planned.
@@ -431,7 +443,7 @@ Two design rules shape the system:
 | 10 | GraphRAG over documents with a Neo4j vector index | Done |
 | 11 | Drug repurposing hypotheses from metapaths, readable as a printable report | Done |
 | 12 | Curation assistant: change proposals, human approval, audit | Planned |
-| 13 | Learning mode: guided lessons on graphs and Cypher | Planned |
+| 13 | Learning mode: Cypher lessons checked against a reference answer | Done |
 | 14 | End-to-end tests, agent evaluation, CI/CD and published images | Planned |
 
 ## Getting started

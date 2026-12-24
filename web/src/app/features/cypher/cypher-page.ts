@@ -11,7 +11,7 @@ import { GraphCard } from '../../shared/graph/graph-card';
 import { EdgeData, GraphElements, toNode } from '../../shared/graph/graph-elements';
 import { CountPipe } from '../../shared/numbers';
 import { CypherCell } from './cypher-cell';
-import { CypherEditor } from './cypher-editor';
+import { CypherEditor } from '../../shared/cypher-editor';
 import { CypherWriter, WrittenQuery } from './cypher-writer';
 import { CypherExample, EXAMPLES } from './examples';
 

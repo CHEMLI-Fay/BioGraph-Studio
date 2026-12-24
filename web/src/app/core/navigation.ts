@@ -12,6 +12,7 @@ export const KIND_ICONS: Record<TabKind, string> = {
   hypotheses: 'lucideFlaskConical',
   atlas: 'lucidePersonStanding',
   cypher: 'lucideTerminal',
+  learn: 'lucideLightbulb',
   people: 'lucideUsers',
 };
 
@@ -40,6 +41,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   { kind: 'assistant', icon: KIND_ICONS.assistant, title: 'nav.assistant', url: '/assistant' },
   { kind: 'cypher', icon: KIND_ICONS.cypher, title: 'nav.cypher', url: '/cypher' },
+  { kind: 'learn', icon: KIND_ICONS.learn, title: 'nav.learn', url: '/learn' },
   { kind: 'people', icon: KIND_ICONS.people, title: 'nav.people', url: '/people', adminOnly: true },
 ];
 

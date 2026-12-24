@@ -1,0 +1,115 @@
+<div class="learn" *transloco="let t">
+  <header class="intro">
+    <h1>{{ t('learn.title') }}</h1>
+    <p class="lede">{{ t('learn.lede') }}</p>
+    <p class="progress">{{ t('learn.progress', { done: progress(), total: lessons.length }) }}</p>
+  </header>
+
+  <div class="layout">
+    <ol class="steps" [attr.aria-label]="t('learn.steps')">
+      @for (lesson of lessons; track lesson.key; let index = $index) {
+        <li>
+          <button
+            type="button"
+            [class.open]="lesson.key === current().key"
+            [attr.aria-current]="lesson.key === current().key"
+            (click)="open(lesson)"
+          >
+            <span class="step">{{ index + 1 }}</span>
+            <span class="step-title">{{ t('learn.lessons.' + lesson.key + '.title') }}</span>
+            @if (passed().includes(lesson.key)) {
+              <ng-icon name="lucideCheck" size="15" class="passed" />
+            }
+          </button>
+        </li>
+      }
+    </ol>
+
+    <section class="lesson">
+      <h2>{{ t('learn.lessons.' + current().key + '.title') }}</h2>
+      <p class="task">{{ t('learn.lessons.' + current().key + '.task') }}</p>
+
+      <app-cypher-editor
+        class="editor"
+        [(value)]="attempt"
+        [label]="t('learn.editor')"
+        (run)="check()"
+      />
+
+      <div class="actions">
+        <button class="btn" type="button" [disabled]="checking()" (click)="check()">
+          {{ t(checking() ? 'learn.checking' : 'learn.check') }}
+        </button>
+        @if (hints() < current().hints) {
+          <button class="btn ghost" type="button" (click)="reveal()">
+            <ng-icon name="lucideLightbulb" />{{ t('learn.hint') }}
+          </button>
+        }
+        <button class="btn ghost" type="button" (click)="restart()">
+          {{ t('learn.restart') }}
+        </button>
+      </div>
+
+      @for (hint of shown(); track hint) {
+        <p class="hint rise">
+          <ng-icon name="lucideLightbulb" size="16" />
+          {{ t('learn.lessons.' + current().key + '.hints.' + hint) }}
+        </p>
+      }
+
+      @if (outcome().failure; as failure) {
+        <p class="verdict bad">{{ t('learn.failed.' + failure) }}</p>
+      } @else if (outcome().grade; as verdict) {
+        <div class="verdict rise" [class.good]="verdict.verdict === 'correct'">
+          <ng-icon
+            [name]="verdict.verdict === 'correct' ? 'lucideCircleCheck' : 'lucideCircleAlert'"
+            size="18"
+          />
+          <div>
+            <p>{{ t('learn.verdict.' + verdict.verdict) }}</p>
+            @if (verdict.verdict !== 'unchecked') {
+              <p class="counts">
+                {{ t('learn.counts', { rows: verdict.rows, expected: verdict.expected }) }}
+              </p>
+            }
+          </div>
+        </div>
+
+        @if (outcome().result; as result) {
+          @if (rows().length) {
+            <table class="rows">
+              <caption>
+                {{
+                  t('learn.returned')
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  @for (column of result.columns; track column) {
+                    <th scope="col">{{ column }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track $index) {
+                  <tr>
+                    @for (cell of row; track $index) {
+                      <td>{{ text(cell) }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        }
+
+        @if (verdict.verdict === 'correct' && next(); as following) {
+          <button class="btn next" type="button" (click)="open(following)">
+            {{ t('learn.next') }}
+            <ng-icon name="lucideArrowRight" size="16" />
+          </button>
+        }
+      }
+    </section>
+  </div>
+</div>

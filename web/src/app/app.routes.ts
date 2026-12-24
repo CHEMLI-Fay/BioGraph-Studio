@@ -40,6 +40,10 @@ export const routes: Routes = [
       import('./features/hypotheses/hypotheses-page').then((m) => m.HypothesesPage),
   },
   {
+    path: 'learn',
+    loadComponent: () => import('./features/learn/learn-page').then((m) => m.LearnPage),
+  },
+  {
     path: 'cypher',
     loadComponent: () => import('./features/cypher/cypher-page').then((m) => m.CypherPage),
   },

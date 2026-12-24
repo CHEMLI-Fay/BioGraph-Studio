@@ -10,7 +10,7 @@ import { CypherResult } from '../../core/models';
 import { GraphCard } from '../../shared/graph/graph-card';
 import { GraphElements } from '../../shared/graph/graph-elements';
 import { describe as describeCell } from './cypher-cell';
-import { CypherEditor } from './cypher-editor';
+import { CypherEditor } from '../../shared/cypher-editor';
 import { CypherPage } from './cypher-page';
 import { CypherWriter } from './cypher-writer';
 
