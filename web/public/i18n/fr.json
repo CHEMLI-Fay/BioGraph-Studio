@@ -19,7 +19,8 @@
     "cypher": "Cypher",
     "people": "Personnes",
     "hypotheses": "Hypothèses",
-    "learn": "Apprendre"
+    "learn": "Apprendre",
+    "curation": "Curation"
   },
   "tabs": {
     "label": "Onglets ouverts",
@@ -35,7 +36,8 @@
     "cypher": "Console Cypher",
     "people": "Personnes",
     "hypotheses": "Hypothèses de repositionnement",
-    "learn": "Mode apprentissage"
+    "learn": "Mode apprentissage",
+    "curation": "Curation"
   },
   "shell": {
     "home": "BioGraph Studio, nouvel onglet",
@@ -845,6 +847,48 @@
           "1": "Affectez le chemin à une variable et renvoyez length(p)."
         }
       }
+    }
+  },
+  "curation": {
+    "title": "Curation",
+    "lede": "Le graphe est en lecture seule pour tout le monde. Un curateur propose d'ajouter ou de retirer une relation, un administrateur l'applique ou la refuse, et chaque proposition reste consignée.",
+    "kind": "Modification",
+    "kinds": {
+      "add": "Ajouter une relation",
+      "remove": "Retirer une relation"
+    },
+    "pattern": "Type de lien",
+    "choosePattern": "Choisissez le type de lien",
+    "reason": "Motif",
+    "reasonPlaceholder": "Ce qui justifie la modification : une publication, une base de données, une erreur constatée",
+    "submit": "Proposer la modification",
+    "sending": "Envoi…",
+    "approvalNeeded": "Rien ne change dans le graphe tant qu'un administrateur n'a pas approuvé.",
+    "approve": "Approuver et appliquer",
+    "reject": "Refuser",
+    "notePlaceholder": "Une note pour le dossier (facultatif)",
+    "loading": "Lecture des propositions…",
+    "unavailable": "Les propositions n'ont pas pu être lues. Réessayez dans un instant.",
+    "none": "Aucune proposition ici pour le moment.",
+    "asked": "Demandé par {{who}} le {{when}}.",
+    "reviewed": "Revu par {{who}} le {{when}}.",
+    "statuses": {
+      "pending": "en attente",
+      "approved": "appliquée",
+      "rejected": "refusée"
+    },
+    "filters": {
+      "pending": "En attente",
+      "approved": "Appliquées",
+      "rejected": "Refusées",
+      "all": "Toutes"
+    },
+    "failed": {
+      "forbidden": "Votre rôle ne permet pas cette action.",
+      "unknownEntity": "L'une des deux entités n'est plus dans le graphe.",
+      "nothingToDo": "Il n'y a rien à faire : la relation est déjà dans l'état proposé.",
+      "unknownPattern": "Le graphe ne relie pas ces deux genres d'entités par un tel lien.",
+      "failed": "La proposition n'a pas pu être envoyée. Réessayez dans un instant."
     }
   }
 }

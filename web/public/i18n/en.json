@@ -19,7 +19,8 @@
     "cypher": "Cypher",
     "people": "People",
     "hypotheses": "Hypotheses",
-    "learn": "Learn"
+    "learn": "Learn",
+    "curation": "Curation"
   },
   "tabs": {
     "label": "Open tabs",
@@ -35,7 +36,8 @@
     "cypher": "Cypher console",
     "people": "People",
     "hypotheses": "Repurposing hypotheses",
-    "learn": "Learning mode"
+    "learn": "Learning mode",
+    "curation": "Curation"
   },
   "shell": {
     "home": "BioGraph Studio, new tab",
@@ -845,6 +847,48 @@
           "1": "Assign the path to a variable and return length(p)."
         }
       }
+    }
+  },
+  "curation": {
+    "title": "Curation",
+    "lede": "The graph is read-only to everyone. A curator proposes a relationship to add or to remove, an administrator applies or refuses it, and every proposal stays on the record.",
+    "kind": "Change",
+    "kinds": {
+      "add": "Add a relationship",
+      "remove": "Remove a relationship"
+    },
+    "pattern": "Kind of link",
+    "choosePattern": "Choose the kind of link",
+    "reason": "Why",
+    "reasonPlaceholder": "What supports this change: a publication, a database, a mistake found in the data",
+    "submit": "Propose the change",
+    "sending": "Sending…",
+    "approvalNeeded": "Nothing changes in the graph until an administrator approves.",
+    "approve": "Approve and apply",
+    "reject": "Refuse",
+    "notePlaceholder": "A note for the record (optional)",
+    "loading": "Reading the proposals…",
+    "unavailable": "The proposals could not be read. Try again in a moment.",
+    "none": "No proposal here yet.",
+    "asked": "Asked by {{who}} on {{when}}.",
+    "reviewed": "Reviewed by {{who}} on {{when}}.",
+    "statuses": {
+      "pending": "pending",
+      "approved": "approved",
+      "rejected": "refused"
+    },
+    "filters": {
+      "pending": "Awaiting review",
+      "approved": "Applied",
+      "rejected": "Refused",
+      "all": "All"
+    },
+    "failed": {
+      "forbidden": "Your role does not allow this.",
+      "unknownEntity": "One of the two entities is no longer in the graph.",
+      "nothingToDo": "There is nothing to do: the relationship is already as proposed.",
+      "unknownPattern": "The graph joins those two kinds of entity by no such link.",
+      "failed": "The proposal could not be sent. Try again in a moment."
     }
   }
 }

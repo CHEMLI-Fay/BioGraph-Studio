@@ -83,6 +83,9 @@ A FastAPI service serves the graph, read-only, to the web application and the ag
 | `POST /api/cypher/check` | Checks a statement without running it and returns Neo4j's warnings, such as an unknown label |
 | `GET /api/entities/{label}/{id}/passages` | Passages of the literature that name an entity, its definition first |
 | `POST /api/passages/search` | Searches the passages by words and, when the caller sends the embedding of the question, by meaning |
+| `GET /api/proposals` | Change proposals, newest first, filterable by status, with their author, reviewer and outcome |
+| `POST /api/proposals` | Proposes a relationship to add or to remove; checks the entities, the pattern and what the graph already holds (curators and administrators) |
+| `POST /api/proposals/{id}/approve`, `POST /api/proposals/{id}/reject` | Applies the change and records the approval, or records the refusal (administrators only) |
 | `GET /api/admin/users` | The accounts of the realm with their role, without service accounts (administrators only) |
 | `POST /api/admin/users` | Creates an account with a role and returns its temporary password (administrators only) |
 | `PUT /api/admin/users/{id}/role`, `PUT /api/admin/users/{id}/enabled` | Changes the role of another account, or whether it can sign in (administrators only) |
@@ -151,6 +154,7 @@ An Angular application, served by nginx, gives access to the graph after a Keycl
 | Glossary | A side sheet that defines the words of the graph and of its analysis (entity, kind of link, hop, degree, connected network, Louvain community, PageRank) and the eleven kinds of entities, with a search over terms and definitions. It opens from the rail and the command palette; in the views, a dotted word shows its definition on hover and opens the glossary at that word on a click |
 | Cypher console | A question in words, turned into a query by the assistant service, or a CodeMirror editor with Cypher syntax colours, `Ctrl+Enter` to run, and five examples on the real graph to start from. Results show as a table, with entities as chips that open their page and paths as chains, or as a graph when they hold relationships. A refused query says why in plain words; one Neo4j cannot parse shows Neo4j's explanation, pointing at the column of the query as typed. The query is kept with its tab |
 | Learning mode | Six Cypher lessons on the real graph, in the order they build on each other: find an entity by a property, follow a typed relationship, respect its direction, group and order, chain two hops, read a shortest path. Each lesson opens the editor on a query that runs but does not answer, checks the attempt, reveals its hints one at a time and says what is wrong with the rows that came back. The lesson is kept in the URL and the lessons already passed are kept per person |
+| Curation | The proposals, filtered by what is awaiting review, applied or refused, each as a sentence: the two entities, the kind of link between them, why it was asked for and by whom. Curators and administrators get a form that offers the patterns the graph already has, with both entity fields narrowed to the kinds that pattern joins; administrators get Approve and Refuse on a pending proposal, with a note for the record. Everyone signed in can read the list, so a change is never invisible |
 | People | For administrators only: the accounts with their role, whether they can sign in and when they were added, with a filter. The role and the access of another account change in place; a new account, or a new password, comes with a temporary password shown once with a copy button, to pass on. The rail and the palette show the page only to administrators, and the API refuses everyone else |
 | Command palette | `Ctrl+K` searches recent items, views, actions (new tab, theme, language, settings, shortcuts, glossary) and entities by name; `Enter` opens the choice in the current tab, `Ctrl+Enter` in a new one |
 | Settings | The profile and role, with a link to the Keycloak account pages (password, sessions); the language (English or French), the theme (light, dark or the system's) and motion; graph preferences (neighbours per expansion, relationship names on every edge); the data sources and photo credits |
@@ -392,6 +396,30 @@ An attempt is checked by running the lesson's reference answer beside it and com
 - **A verdict that says what to look at.** Rows that are a subset of the reference answer report what is missing rather than a plain failure, a superset reports a filter left out, an empty result points at names and direction, and a result cut off by the row cap says it could not be compared instead of failing a query that may be right. The comparison is a pure function with its own unit tests.
 - **Hints, not answers.** Two hints per lesson, revealed one at a time, name the piece of Cypher the task needs without writing it. The lessons passed are kept in the browser under the identifier of the person signed in, like the rest of their workspace.
 
+## Curation
+
+Hetionet has mistakes, and so does any integration of public datasets. The graph is read-only to everyone, curators included: a correction is stored as a `:ChangeProposal` node and changes nothing until an administrator approves it. Approving is the only write the API makes.
+
+| Endpoint | Who | What it does |
+|---|---|---|
+| `POST /api/proposals` | curator, admin | Stores a proposal to add or remove one relationship |
+| `GET /api/proposals` | anyone signed in | The proposals with their author, reviewer and outcome |
+| `POST /api/proposals/{id}/approve` | admin | Applies the change and records the approval |
+| `POST /api/proposals/{id}/reject` | admin | Records the refusal, and changes nothing |
+
+Design decisions:
+
+- **Relationships only.** A curator adds a link the import missed or removes one that is wrong. Properties are out of scope, which keeps the computed ones (PageRank, communities, embeddings) consistent with the run that produced them.
+- **The model is not up for change.** A proposal must name a pattern the graph already has: the triple of source label, relationship type and target label is checked against the metaedge counts, which come from Neo4j's count store without a scan. So a curator cannot invent a kind of link that the schema view, the explorer legend and the metapaths know nothing about. The interface makes the same point by offering the existing patterns and narrowing each entity field to the kinds that pattern joins.
+- **Told at once what is pointless.** Storing a proposal first reads what the graph holds: adding a relationship that is already there, or removing one that is not, is refused when it is written rather than when it is reviewed.
+- **Applied in one statement.** Approving matches the proposal as pending, writes the change and marks the proposal in the same transaction. Two administrators approving at once apply the change once; a second approval returns nothing and is reported as already reviewed. Adding is a `MERGE`, so a relationship that appeared meanwhile is not duplicated.
+- **Curation stays visible in the graph.** A relationship this approval creates carries `source: 'curation'` and the identifier of the proposal, so what came from the import and what came from a person can always be told apart.
+- **The proposals are the audit trail.** Each one keeps the author, the reviewer, both times, the reason and any note, whatever the outcome, and refusals are kept beside approvals. Identifiers and the two kinds of symmetric and directed matching are built from the label and type enumerations, checked again when they are read back from a stored proposal, so nothing but a label of the import reaches Cypher.
+
+Checked against the running graph: a proposal to add `Metformin -[:TREATS]-> Alzheimer's disease` was stored as pending with both names, refused as a removal (nothing to remove), applied on approval with its provenance, refused on a second approval, then undone by a removal proposal that left the graph exactly as found; a refusal wrote nothing; and a proposal of a pattern the model lacks (`Gene -[:TREATS]-> Gene`) was refused. The query builders have unit tests that run without a database.
+
+Limits: the approval applies the write with the API's own database credentials, not with a connection opened as the approving person, since Neo4j Community has no role-based access control; the record of who approved it lives in the proposal and in the server's logs. There is no undo beyond proposing the opposite change, and a proposal does not expire.
+
 ## Architecture
 
 Neo4j, the import, the graph algorithms, the read API, Keycloak, the web application, the language model setup and the graph assistant with its service and its view in the web application exist today; the other components are planned.
@@ -442,7 +470,7 @@ Two design rules shape the system:
 | 9 | Read-only Cypher console, Text-to-Cypher with validation and self-correction | Done |
 | 10 | GraphRAG over documents with a Neo4j vector index | Done |
 | 11 | Drug repurposing hypotheses from metapaths, readable as a printable report | Done |
-| 12 | Curation assistant: change proposals, human approval, audit | Planned |
+| 12 | Curation: change proposals, approval by an administrator, audit trail | Done |
 | 13 | Learning mode: Cypher lessons checked against a reference answer | Done |
 | 14 | End-to-end tests, agent evaluation, CI/CD and published images | Planned |
 

@@ -6,12 +6,15 @@ query never blocks the event loop serving other requests.
 """
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from biograph.api.auth import Role, get_principal, require_role
+from biograph.api.curation import AlreadyReviewed, ChangeNotNeeded, UnknownPattern
 from biograph.api.cypher import CypherRunner
 from biograph.api.models import (
+    ChangeProposal,
     CommunityComposition,
     ComponentSummary,
     CypherCheck,
@@ -27,9 +30,12 @@ from biograph.api.models import (
     PassageQuery,
     Path,
     Principal,
+    ProposalRequest,
+    ProposalStatus,
     RankedEntity,
     RelationshipType,
     RepurposingResult,
+    ReviewRequest,
     Schema,
     SearchHit,
 )
@@ -50,6 +56,9 @@ def get_cypher(request: Request) -> CypherRunner:
 Repository = Annotated[GraphRepository, Depends(get_repository)]
 Cypher = Annotated[CypherRunner, Depends(get_cypher)]
 Limit = Annotated[int, Query(ge=1, le=100, description="Maximum number of results")]
+# Curators propose a change; administrators are the only ones who can apply it.
+Curator = Annotated[Principal, Depends(require_role(Role.CURATOR))]
+Admin = Annotated[Principal, Depends(require_role(Role.ADMIN))]
 
 
 def not_found(label: Label, entity_id: str) -> HTTPException:
@@ -230,3 +239,69 @@ def repurposing(
     if result is None:
         raise not_found(Label("Disease"), disease_id)
     return result
+
+
+# Curation: proposals from curators, applied to the graph only once an administrator approves.
+
+
+@router.get(
+    "/proposals",
+    response_model=list[ChangeProposal],
+    summary="Change proposals, newest first, with who asked for them and what became of them",
+)
+def proposals(
+    repository: Repository,
+    status: ProposalStatus | None = None,
+    limit: Limit = 50,
+) -> list[dict]:
+    return repository.proposals(status, limit)
+
+
+@router.post(
+    "/proposals",
+    response_model=ChangeProposal,
+    status_code=201,
+    summary="Propose a relationship to add or to remove (curators and administrators)",
+)
+def propose(body: ProposalRequest, curator: Curator, repository: Repository) -> dict:
+    try:
+        proposal = repository.propose(
+            body.kind, body.type, body.source, body.target, body.reason, curator.username
+        )
+    except UnknownPattern as error:
+        raise HTTPException(422, str(error)) from error
+    except ChangeNotNeeded as error:
+        raise HTTPException(409, str(error)) from error
+    if proposal is None:
+        raise HTTPException(404, "One of the entities does not exist")
+    return proposal
+
+
+@router.post(
+    "/proposals/{proposal_id}/approve",
+    response_model=ChangeProposal,
+    summary="Apply a proposal to the graph and record the approval (administrators only)",
+)
+def approve(proposal_id: UUID, body: ReviewRequest, admin: Admin, repository: Repository) -> dict:
+    return _review(repository, str(proposal_id), True, admin.username, body.note)
+
+
+@router.post(
+    "/proposals/{proposal_id}/reject",
+    response_model=ChangeProposal,
+    summary="Refuse a proposal and record the refusal (administrators only)",
+)
+def reject(proposal_id: UUID, body: ReviewRequest, admin: Admin, repository: Repository) -> dict:
+    return _review(repository, str(proposal_id), False, admin.username, body.note)
+
+
+def _review(
+    repository: GraphRepository, proposal_id: str, approve: bool, reviewer: str, note: str
+) -> dict:
+    try:
+        proposal = repository.review(proposal_id, approve, reviewer, note)
+    except (AlreadyReviewed, ChangeNotNeeded) as error:
+        raise HTTPException(409, str(error)) from error
+    if proposal is None:
+        raise HTTPException(404, f"No change proposal with id {proposal_id!r}")
+    return proposal

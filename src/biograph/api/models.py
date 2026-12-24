@@ -17,6 +17,20 @@ RelationshipType = StrEnum(
 )
 
 
+class ProposalKind(StrEnum):
+    """What a change proposal asks for: a relationship the import missed, or one
+    that is wrong. Properties are out of scope."""
+
+    ADD = "add"
+    REMOVE = "remove"
+
+
+class ProposalStatus(StrEnum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
 class Direction(StrEnum):
     OUTGOING = "out"
     INCOMING = "in"
@@ -226,6 +240,42 @@ class RepurposingResult(BaseModel):
         description="Compounds already treating or palliating the disease, left out of the ranking"
     )
     candidates: list[RepurposingCandidate]
+
+
+class EntityKey(BaseModel):
+    """One end of a proposed change, named by its label and identifier."""
+
+    label: Label
+    id: str = Field(min_length=1, max_length=120)
+
+
+class ProposalRequest(BaseModel):
+    kind: ProposalKind
+    type: RelationshipType
+    source: EntityKey
+    target: EntityKey
+    reason: str = Field(min_length=3, max_length=500, description="Why the graph should change")
+
+
+class ReviewRequest(BaseModel):
+    note: str = Field("", max_length=500, description="What the reviewer wants on the record")
+
+
+class ChangeProposal(BaseModel):
+    """A change asked for by a curator, and what became of it."""
+
+    id: str
+    kind: ProposalKind
+    type: str
+    source: EntityRef
+    target: EntityRef
+    reason: str
+    status: ProposalStatus
+    created_by: str
+    created_at: datetime
+    reviewed_by: str | None = None
+    reviewed_at: datetime | None = None
+    review_note: str | None = None
 
 
 class Principal(BaseModel):
