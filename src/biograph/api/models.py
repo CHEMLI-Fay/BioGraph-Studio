@@ -202,6 +202,32 @@ class PassageQuery(BaseModel):
     limit: int = Field(5, ge=1, le=20)
 
 
+class MetapathEvidence(BaseModel):
+    """What one path shape contributes to a candidate's score."""
+
+    metapath: str = Field(description="Metapath abbreviation, as used in Hetionet")
+    description: str = Field(description="The argument the shape carries, in words")
+    paths: int = Field(description="Paths of this shape between the compound and the disease")
+    score: float = Field(
+        description="Degree-weighted path count, divided by the best of this metapath"
+    )
+    examples: list[str] = Field(description="Intermediate entities, the most specific first")
+
+
+class RepurposingCandidate(BaseModel):
+    compound: EntityRef
+    score: float = Field(description="Sum of the normalized metapath scores")
+    evidence: list[MetapathEvidence]
+
+
+class RepurposingResult(BaseModel):
+    disease: EntityRef
+    known_treatments: int = Field(
+        description="Compounds already treating or palliating the disease, left out of the ranking"
+    )
+    candidates: list[RepurposingCandidate]
+
+
 class Principal(BaseModel):
     """The caller identified by a verified access token."""
 

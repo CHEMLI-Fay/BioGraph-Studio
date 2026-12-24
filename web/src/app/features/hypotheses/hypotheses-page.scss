@@ -1,0 +1,152 @@
+.hypotheses {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 62rem;
+  padding: 1.5rem;
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  app-entity-picker {
+    flex: 1 1 22rem;
+    max-width: 28rem;
+  }
+}
+
+.empty {
+  color: var(--text-faint);
+
+  &.error {
+    color: var(--danger);
+  }
+}
+
+.scope {
+  color: var(--text-muted);
+}
+
+.ranking {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.candidate {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.rank {
+  width: 1.5rem;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  flex: 1;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.score {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+  }
+}
+
+.evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+}
+
+.metapath {
+  padding: 0.0625rem 0.375rem;
+  border-radius: 0.375rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.through {
+  color: var(--text-muted);
+}
+
+.paths {
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.caveat {
+  color: var(--text-faint);
+  font-size: 0.875rem;
+}
+
+/* The page doubles as the printed report: only the ranking and its evidence are kept. */
+@media print {
+  .hypotheses {
+    max-width: none;
+    padding: 0;
+  }
+
+  .pick,
+  .print-hidden {
+    display: none;
+  }
+
+  .candidate {
+    border-color: #999;
+    break-inside: avoid;
+  }
+
+  .bar {
+    display: none;
+  }
+}

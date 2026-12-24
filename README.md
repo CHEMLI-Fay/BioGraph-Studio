@@ -78,6 +78,7 @@ A FastAPI service serves the graph, read-only, to the web application and the ag
 | `GET /api/analytics/degrees` | Degree distribution: median, mean, maximum, isolated nodes and bins that double in width, optionally for one label |
 | `GET /api/analytics/components` | Weakly connected components and the share of nodes, optionally of one label, in the largest one |
 | `GET /api/analytics/communities` | Louvain communities of more than one node, largest first, with their composition by label |
+| `GET /api/repurposing/{disease_id}` | Compounds connected to a disease by paths that carry a pharmacological argument, ranked, with the evidence behind each one |
 | `POST /api/cypher` | Runs one read-only Cypher statement and returns its columns, its first rows and the graph of the entities they hold; refuses anything that could write |
 | `POST /api/cypher/check` | Checks a statement without running it and returns Neo4j's warnings, such as an unknown label |
 | `GET /api/entities/{label}/{id}/passages` | Passages of the literature that name an entity, its definition first |
@@ -146,6 +147,7 @@ An Angular application, served by nginx, gives access to the graph after a Keycl
 | Assistant | A conversation with the graph assistant. While it works, each lookup appears as a sentence, such as `Search for "metformin"` or `Disease linked to Metformin`; the answer is written as it arrives, every cited entity is a chip with its photograph that opens the entity page, and a small graph under the answer draws the cited entities and the relationships between them. Suggested questions start a conversation; each conversation has its own URL and comes back after a reload |
 | Insights | What the structure of the graph shows, one finding per section written as a sentence from the figures: how many relationships entities have, how much of the graph forms one connected network, which kinds of links dominate and the communities found by the Louvain method. Each finding comes with its chart and a table of the same values; a type chosen at the top, kept in the URL, scopes every finding |
 | Body atlas | A stylised human body drawn with three.js, with 16 organs of Hetionet's anatomy placed inside a translucent skin. Hovering an organ names it, and choosing one, on the body or in the list beside it, shows how many diseases localise to it and how many genes it expresses, the first ones ranked by PageRank, with links to its entity page and to the explorer. The organ is kept in the URL |
+| Hypotheses | Repurposing candidates for a disease chosen in a field that suggests diseases only. Each candidate is a row with its rank, its name, its score and a bar for the share of the best score, over the path shapes that support it: the shape's abbreviation, the argument it carries in words, the entities it goes through and its number of paths. The disease is kept in the URL, and a print button renders the ranking and its evidence as a report, without the interface around it |
 | Glossary | A side sheet that defines the words of the graph and of its analysis (entity, kind of link, hop, degree, connected network, Louvain community, PageRank) and the eleven kinds of entities, with a search over terms and definitions. It opens from the rail and the command palette; in the views, a dotted word shows its definition on hover and opens the glossary at that word on a click |
 | Cypher console | A question in words, turned into a query by the assistant service, or a CodeMirror editor with Cypher syntax colours, `Ctrl+Enter` to run, and five examples on the real graph to start from. Results show as a table, with entities as chips that open their page and paths as chains, or as a graph when they hold relationships. A refused query says why in plain words; one Neo4j cannot parse shows Neo4j's explanation, pointing at the column of the query as typed. The query is kept with its tab |
 | People | For administrators only: the accounts with their role, whether they can sign in and when they were added, with a filter. The role and the access of another account change in place; a new account, or a new password, comes with a temporary password shown once with a copy button, to pass on. The rail and the palette show the page only to administrators, and the API refuses everyone else |
@@ -352,6 +354,32 @@ Measured against the graph: 137 diseases gave 128 definitions (the other terms h
 
 Limits: the corpus is small and organised around diseases. Few passages name a compound (one names metformin), and a question with no matching review still gets its nearest passages: asked how metformin could act on Alzheimer's disease, the search returned the Alzheimer's review and one on diabetes and cognitive impairment, but also reviews on muscle fatigue and cardiomyopathy. The prompt has the assistant state only what a passage says, which does not stop it from citing a weakly related one.
 
+## Drug repurposing
+
+A knowledge graph is useful for this question: which compound, already known and already studied, is connected to a disease by a chain that carries a pharmacological argument? `GET /api/repurposing/{disease_id}` answers it from the shape of the paths alone, and the Hypotheses view turns the answer into a report a curator can read. No language model takes part: the ranking has to be reproducible and explainable line by line.
+
+Five path shapes are searched, each one a metapath named as in Hetionet, where `CbGaD` reads Compound-binds-Gene-associates-Disease:
+
+| Metapath | Path | Argument it carries |
+|---|---|---|
+| `CbGaD` | Compound binds a gene, the gene is associated with the disease | The compound acts on a gene the disease involves |
+| `CrCtD` | Compound resembles a compound, that one treats the disease | A structural analogue of a known treatment |
+| `CtDrD` | Compound treats a disease, that disease resembles this one | Already effective on a similar disease |
+| `CdGuD` | Compound lowers a gene, the disease raises it | The compound pushes a gene the opposite way |
+| `CuGdD` | Compound raises a gene, the disease lowers it | The same argument, in the other direction |
+
+Design decisions:
+
+- **Path shapes rather than a trained model.** Each candidate comes with the shapes that support it, the entities each shape goes through and its number of paths, so a reader can follow the argument back into the graph and judge it. A link-prediction model would score better and explain nothing; the point here is a hypothesis a curator can check.
+- **A hub counts for less.** An intermediate entity contributes `1 / sqrt(degree)`: a gene wired to half the graph says little about either end, while a gene with few neighbours makes the link specific. The weights are summed per compound, so several independent paths of one shape count more than one.
+- **One query per shape, normalized before they are added.** The shapes have very different path counts, and a raw sum would let the densest one decide the whole ranking. Each shape is divided by its own best candidate, then the normalized scores are summed, which puts a compound supported by several shapes above one supported by a single shape, however dense. The merge is a pure function, unit tested without a database.
+- **Known treatments left out.** A compound already connected to the disease by `TREATS` or `PALLIATES` is not a hypothesis; the count of those is reported beside the ranking. The check runs once per compound rather than once per path.
+- **Queries built from constants only.** Labels and relationship types cannot be Cypher parameters, so the query text is interpolated from the metapath table and never from a request; the disease identifier and the limits stay parameters. Patterns are written without an arrow where the labels at both ends already pin the orientation, and from the disease outwards so the planner starts at the index on its identifier instead of scanning every compound.
+
+Measured on the full graph, for Alzheimer's disease (`DOID:10652`): the first candidates were nicotine, through the genes `CHAT`, `CHRNA4` and `CHRNA7`; nortriptyline; codeine, as a structural analogue of galantamine, a known treatment; riluzole, which treats amyotrophic lateral sclerosis, a disease that resembles Alzheimer's; and vorinostat. Each shape took 10 to 55 s on this machine, up to 76 s on a cold cache, which is why the view loads the five of them once per disease and keeps the result with its tab.
+
+Limits: the five shapes are two hops long, which is what makes them readable and also what they can say. The scores are not probabilities and only compare candidates for the same disease. Nothing in the data distinguishes an agonist from an antagonist, so `CbGaD` rewards acting on the right gene, not acting on it in the right direction; the two regulation shapes are the only ones with a direction, and they rest on expression measurements, not on a clinical effect. A ranking high in this list is a reason to read, never evidence of efficacy. The method has not yet been evaluated against the treatments the graph already knows, which is the obvious next check: hide the `TREATS` edges of a disease and measure how far down the ranking they come back.
+
 ## Architecture
 
 Neo4j, the import, the graph algorithms, the read API, Keycloak, the web application, the language model setup and the graph assistant with its service and its view in the web application exist today; the other components are planned.
@@ -401,7 +429,7 @@ Two design rules shape the system:
 | 8 | Talk to the graph: agent with graph tools, streamed answers, cited subgraph | Done |
 | 9 | Read-only Cypher console, Text-to-Cypher with validation and self-correction | Done |
 | 10 | GraphRAG over documents with a Neo4j vector index | Done |
-| 11 | Explanations of entities and paths, drug repurposing hypotheses | Planned |
+| 11 | Drug repurposing hypotheses from metapaths, readable as a printable report | Done |
 | 12 | Curation assistant: change proposals, human approval, audit | Planned |
 | 13 | Learning mode: guided lessons on graphs and Cypher | Planned |
 | 14 | End-to-end tests, agent evaluation, CI/CD and published images | Planned |

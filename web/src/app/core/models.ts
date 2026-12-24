@@ -215,3 +215,24 @@ export interface Passage {
   journal: string | null;
   mentions: string[];
 }
+
+/** One path shape supporting a repurposing candidate. */
+export interface MetapathEvidence {
+  metapath: string;
+  description: string;
+  paths: number;
+  score: number;
+  examples: string[];
+}
+
+export interface RepurposingCandidate {
+  compound: EntityRef;
+  score: number;
+  evidence: MetapathEvidence[];
+}
+
+export interface RepurposingResult {
+  disease: EntityRef;
+  known_treatments: number;
+  candidates: RepurposingCandidate[];
+}

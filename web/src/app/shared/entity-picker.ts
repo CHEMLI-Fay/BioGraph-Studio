@@ -96,11 +96,13 @@ import { LabelBadge } from './label-badge';
 })
 export class EntityPicker {
   readonly label = input.required<string>();
+  /** Suggest only entities of this label; every label when unset. */
+  readonly onlyLabel = input<string | undefined>(undefined);
   readonly value = model<EntityRef | null>(null);
 
   protected readonly minQuery = MIN_QUERY;
   protected readonly text = linkedSignal(() => this.value()?.name ?? '');
-  protected readonly search = entitySearch(this.text);
+  protected readonly search = entitySearch(this.text, 8, this.onlyLabel);
 
   /** Shows a chosen suggestion by name. */
   protected readonly display = (entity: EntityRef | string | null): string =>

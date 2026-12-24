@@ -17,7 +17,8 @@
     "insights": "Analyses",
     "assistant": "Assistant",
     "cypher": "Cypher",
-    "people": "Personnes"
+    "people": "Personnes",
+    "hypotheses": "Hypothèses"
   },
   "tabs": {
     "label": "Onglets ouverts",
@@ -31,7 +32,8 @@
     "insights": "Analyses",
     "atlas": "Atlas du corps",
     "cypher": "Console Cypher",
-    "people": "Personnes"
+    "people": "Personnes",
+    "hypotheses": "Hypothèses de repositionnement"
   },
   "shell": {
     "home": "BioGraph Studio, nouvel onglet",
@@ -751,5 +753,19 @@
       "name": "Communauté {{rank}}",
       "size": "{{count}} entités"
     }
+  },
+  "hypotheses": {
+    "title": "Hypothèses de repositionnement",
+    "lede": "Molécules que le graphe relie à une maladie par des chemins porteurs d'un argument pharmacologique. Le classement aide à la lecture, il ne constitue pas une recommandation clinique.",
+    "disease": "Maladie",
+    "empty": "Choisissez une maladie pour voir les molécules que le graphe met en avant.",
+    "loading": "Lecture des chemins...",
+    "failed": "Les hypothèses n'ont pas pu être calculées. Réessayez dans un instant.",
+    "none": "Aucune molécule n'atteint cette maladie par l'une des formes de chemin connues.",
+    "scope": "{{disease}} : {{known}} molécules la traitent ou la soulagent déjà et sont exclues du classement.",
+    "score": "Score",
+    "paths": "{{count}} chemins",
+    "print": "Imprimer le rapport",
+    "caveat": "Chaque forme est notée par un compte de chemins pondéré par les degrés, normalisé, puis additionné : un nœud très connecté pèse moins qu'un voisin spécifique, et plusieurs formes pèsent plus qu'une seule. Rien ici ne démontre une efficacité."
   }
 }

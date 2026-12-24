@@ -20,6 +20,7 @@ import {
   PathQuery,
   Principal,
   RankedEntity,
+  RepurposingResult,
   Schema,
   SearchHit,
   TemporaryPassword,
@@ -67,6 +68,14 @@ export class GraphApi {
   passages(label: string, id: string): Observable<Passage[]> {
     return this.http.get<Passage[]>(
       `${API_PREFIX}/entities/${label}/${encodeURIComponent(id)}/passages`,
+    );
+  }
+
+  /** Compounds a disease could be treated with, ranked by the paths that support them. */
+  repurposing(diseaseId: string, limit = 10): Observable<RepurposingResult> {
+    return this.http.get<RepurposingResult>(
+      `${API_PREFIX}/repurposing/${encodeURIComponent(diseaseId)}`,
+      { params: toParams({ limit }) },
     );
   }
 

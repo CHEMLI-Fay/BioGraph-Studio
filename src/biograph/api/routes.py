@@ -29,6 +29,7 @@ from biograph.api.models import (
     Principal,
     RankedEntity,
     RelationshipType,
+    RepurposingResult,
     Schema,
     SearchHit,
 )
@@ -213,3 +214,19 @@ def search_passages(body: PassageQuery, repository: Repository, request: Request
     if body.vector is not None and len(body.vector) != dimensions:
         raise HTTPException(422, f"The vector must have {dimensions} dimensions")
     return repository.search_passages(body.text, body.vector, body.entity, body.limit)
+
+
+@router.get(
+    "/repurposing/{disease_id}",
+    response_model=RepurposingResult,
+    summary="Compounds a disease could be treated with, ranked by the paths that support them",
+)
+def repurposing(
+    repository: Repository,
+    disease_id: str,
+    limit: Annotated[int, Query(ge=1, le=50)] = 10,
+) -> dict:
+    result = repository.repurposing(disease_id, limit)
+    if result is None:
+        raise not_found(Label("Disease"), disease_id)
+    return result

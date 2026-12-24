@@ -17,7 +17,8 @@
     "insights": "Insights",
     "assistant": "Assistant",
     "cypher": "Cypher",
-    "people": "People"
+    "people": "People",
+    "hypotheses": "Hypotheses"
   },
   "tabs": {
     "label": "Open tabs",
@@ -31,7 +32,8 @@
     "insights": "Insights",
     "atlas": "Body atlas",
     "cypher": "Cypher console",
-    "people": "People"
+    "people": "People",
+    "hypotheses": "Repurposing hypotheses"
   },
   "shell": {
     "home": "BioGraph Studio, new tab",
@@ -751,5 +753,19 @@
       "name": "Community {{rank}}",
       "size": "{{count}} entities"
     }
+  },
+  "hypotheses": {
+    "title": "Repurposing hypotheses",
+    "lede": "Compounds the graph connects to a disease by paths that carry a pharmacological argument. The ranking is a reading aid for a curator, not a clinical recommendation.",
+    "disease": "Disease",
+    "empty": "Choose a disease to see the compounds the graph puts forward.",
+    "loading": "Reading the paths...",
+    "failed": "The hypotheses could not be computed. Try again in a moment.",
+    "none": "No compound reaches this disease through one of the known path shapes.",
+    "scope": "{{disease}}: {{known}} compounds already treat or palliate it and are left out of the ranking.",
+    "score": "Score",
+    "paths": "{{count}} paths",
+    "print": "Print the report",
+    "caveat": "Each shape is scored by a degree-weighted path count, normalized, then summed: a hub carries less than a specific neighbour, and several shapes outweigh one. Nothing here is evidence of efficacy."
   }
 }

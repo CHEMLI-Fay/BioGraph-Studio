@@ -1,4 +1,5 @@
-"""Read queries behind the API. The only module that writes Cypher for HTTP requests.
+"""Read queries behind the API, and the only place they run. The repurposing metapath
+queries are built in `repurposing`, which keeps the scoring testable without a database.
 
 Labels, relationship types and path lengths cannot be Cypher parameters, so they
 are interpolated into query text. Every such value reaching this module has
@@ -12,6 +13,14 @@ from neo4j import Driver, Query, RoutingControl
 from neo4j.exceptions import ClientError
 
 from biograph.api.models import Direction, Label, Metric, RelationshipType
+from biograph.api.repurposing import (
+    CANDIDATES_PER_METAPATH,
+    EXAMPLES_PER_METAPATH,
+    KNOWN_TREATMENT_TYPES,
+    METAPATHS,
+    metapath_query,
+    rank_candidates,
+)
 from biograph.ingest.hetionet import LABELS, SYMMETRIC_TYPES
 
 KNOWN_LABELS = sorted(LABELS.values())
@@ -437,6 +446,36 @@ class GraphRepository:
             known=KNOWN_LABELS,
         )
         return community_composition(rows)
+
+    def repurposing(self, disease_id: str, limit: int) -> dict[str, Any] | None:
+        """Repurposing candidates for a disease, with the evidence behind each one.
+
+        One query per metapath, merged in Python: each shape has its own score
+        distribution, and keeping them apart is what makes the ranking explainable.
+        """
+        rows = self._read(
+            f"MATCH (d:Disease {{id: $disease}}) "
+            f"RETURN {ENTITY_REF.format(var='d')} AS disease, "
+            f"COUNT {{ (d)-[:{KNOWN_TREATMENT_TYPES}]-(:Compound) }} AS known_treatments",
+            disease=disease_id,
+            known=KNOWN_LABELS,
+        )
+        if not rows:
+            return None
+        results = {
+            metapath.key: self._read(
+                metapath_query(metapath),
+                disease=disease_id,
+                examples=EXAMPLES_PER_METAPATH,
+                candidates=CANDIDATES_PER_METAPATH,
+            )
+            for metapath in METAPATHS
+        }
+        return {
+            "disease": rows[0]["disease"],
+            "known_treatments": rows[0]["known_treatments"],
+            "candidates": rank_candidates(results, limit),
+        }
 
     def _read(self, query: str, **parameters: Any) -> list[dict[str, Any]]:
         try:

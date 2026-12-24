@@ -18,6 +18,7 @@ export type TabKind =
   | 'entity'
   | 'assistant'
   | 'insights'
+  | 'hypotheses'
   | 'atlas'
   | 'cypher'
   | 'people';
@@ -60,6 +61,7 @@ export function kindOf(url: string): TabKind {
   if (path.startsWith('/entities/')) return 'entity';
   if (path.startsWith('/assistant')) return 'assistant';
   if (path.startsWith('/insights')) return 'insights';
+  if (path.startsWith('/hypotheses')) return 'hypotheses';
   if (path.startsWith('/atlas')) return 'atlas';
   if (path.startsWith('/cypher')) return 'cypher';
   if (path.startsWith('/people')) return 'people';
