@@ -4,6 +4,8 @@ Three barriers, from the cheapest:
 
 1. The text is screened for what reaches outside the graph or administers the server:
    LOAD CSV, procedures (APOC can fetch URLs and read files), USE and admin commands.
+   Unicode escapes are refused before that, since Neo4j decodes them while parsing: the
+   screening has to read the same query the parser will.
 2. Neo4j plans the query with EXPLAIN, which reports syntax errors and unknown labels,
    relationship types or properties, and must classify the query as read-only.
 3. The query runs in a read transaction, which the server itself forbids to write, under
@@ -26,6 +28,12 @@ from neo4j.graph import Node, Path, Relationship
 from biograph.api.repository import KNOWN_LABELS, QueryTimeout
 from biograph.ingest.hetionet import SYMMETRIC_TYPES
 
+# Neo4j decodes \uXXXX escapes as it parses, so the text as typed is not the query the parser
+# reads: LO\u0041D CSV reads as LOAD CSV, and an escaped quote moves the boundaries of the
+# literals blanked below. Reproducing Neo4j's decoder would have to match it exactly to be
+# worth anything, so the escape itself is refused instead; a person can type the character.
+ESCAPE = re.compile(r"\\u", re.I)
+
 # Comments and strings are blanked before screening, so a word inside them never counts;
 # quoted identifiers lose their backticks, so `apoc`.load still reads as apoc.load.
 LITERALS = re.compile(r"//[^\n]*|/\*.*?\*/|'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`[^`]*`", re.S)
@@ -46,6 +54,7 @@ SCREENS: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 MESSAGES = {
+    "escape": "Unicode escapes such as \\u0041 are not allowed here; type the character itself",
     "load": "LOAD CSV reads outside the graph and is not allowed here",
     "procedure": "Procedures are not allowed here, except db.labels, db.relationshipTypes "
     "and db.propertyKeys",
@@ -63,6 +72,10 @@ class CypherRefused(ValueError):
 
 
 def screen(query: str) -> None:
+    # First, since an escape anywhere, literals included, changes what the parser reads.
+    if ESCAPE.search(query):
+        raise CypherRefused("escape")
+
     def blank(match: re.Match[str]) -> str:
         literal = match.group(0)
         return literal[1:-1] if literal.startswith("`") else " "

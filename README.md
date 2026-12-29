@@ -1,26 +1,25 @@
 # BioGraph Studio
 
-BioGraph Studio is a biomedical knowledge graph platform built on Neo4j. It connects compounds, genes, diseases, side effects, pathways and anatomy in a single property graph. Users explore it through an Angular web application, and an AI agent can read the graph and propose changes that a human curator must approve before they are applied.
+BioGraph Studio is a biomedical knowledge graph platform built on Neo4j. It connects compounds, genes, diseases, side effects, pathways and anatomy in a single property graph. Users explore it through an Angular web application, and an AI agent answers questions about it by reading the graph with tools, citing every entity it names.
 
-The project is under active development. This README describes the target design and is updated as each phase is completed and validated. Sections marked *planned* are not implemented yet.
+The project is under active development. This README describes what is built and measured; the roadmap at the end says what is left.
 
 ## Goals
 
-- Model a large, densely connected domain in Neo4j, using the full range of graph modeling patterns: multiple labels, typed and weighted relationships, relationship properties, hierarchies, self-relationships, reified relationships for evidence and provenance, and change history.
-- Apply graph theory on real data: traversals, shortest paths, centrality, community detection, similarity and link prediction (Neo4j Graph Data Science).
-- Build a complete application: a REST API, an advanced Angular user interface, authentication with roles and service accounts, object storage for images, and a containerized deployment.
-- Put language models to work on the graph: a LangGraph agent that answers questions with graph tools and shows the subgraph it used, Text-to-Cypher with validation, GraphRAG over documents, explanations of entities and paths, drug repurposing hypotheses, and a curation assistant whose every write needs human approval. The model provider is configurable (the Gemini API by default, or a local model served by Ollama), and runs are traced and evaluated in LangSmith.
+- Model a large, densely connected domain in Neo4j: multiple labels, typed and symmetric relationships, properties that carry the evidence of a relationship, self-relationships, and provenance on every node and relationship.
+- Apply graph theory on real data: traversals, shortest paths, centrality, community detection and similarity (Neo4j Graph Data Science).
+- Build a complete application: a REST API, an advanced Angular user interface, authentication with roles and service accounts, and a containerized deployment.
+- Put language models to work on the graph: a LangGraph agent that answers questions with graph tools and shows the subgraph it used, Text-to-Cypher with validation, retrieval over the literature, readings of the figures a view displays, and drug repurposing hypotheses ranked without a model. The model provider is configurable (the Gemini API by default, or a local model served by Ollama), and runs are traced in LangSmith.
 
 ## Data
 
 | Source | Content | License |
 |---|---|---|
 | [Hetionet v1.0](https://github.com/hetio/hetionet) | 11 node types and 24 relationship types integrated from 29 public resources | CC0 1.0 |
-| [ChEMBL](https://www.ebi.ac.uk/chembl/) | Chemical structures, bioactivity measurements and mechanisms of action | CC BY-SA 3.0 |
 | [Disease Ontology](https://disease-ontology.org/) | Definitions of the diseases, matched to Hetionet by their DOID | CC0 1.0 |
 | [PubMed](https://pubmed.ncbi.nlm.nih.gov/) | Abstracts of review articles about each disease, fetched through the NCBI E-utilities | Abstracts belong to their publishers; see the [NCBI terms](https://www.ncbi.nlm.nih.gov/home/about/policies/) |
 
-Molecule images are rendered locally from ChEMBL structures with RDKit (*planned*). Raw datasets are not versioned: `biograph ingest` downloads Hetionet, verifies its SHA-256 checksum and rebuilds the graph from scratch, and `biograph ingest-literature` fetches the definitions and abstracts on the machine that runs it.
+Raw datasets are not versioned: `biograph ingest` downloads Hetionet, verifies its SHA-256 checksum and rebuilds the graph from scratch, and `biograph ingest-literature` fetches the definitions and abstracts on the machine that runs it.
 
 ## Graph model
 
@@ -97,6 +96,7 @@ Design decisions:
 - **Honest direction.** For symmetric relationships (`INTERACTS`, `RESEMBLES`, `COVARIES`) the API reports the direction as `both`, since their stored arrow is arbitrary. A path step reports the direction as read from the source: `out` when the relationship points along the path, `in` when it points back.
 - **Aggregates in two stages.** Analytics queries group in Cypher (one row per degree value, or per community and label), and pure functions turn the rows into bins, medians and compositions. The functions are unit tested without a database; components and communities come from `biograph analyze`.
 - **Read-only Cypher, three barriers.** Neo4j Community has no role-based access control, so a read-only database user is not available. The console's queries pass three checks instead: the text is screened for `LOAD CSV`, procedures (APOC can fetch URLs and read files) and administration commands, with comments and strings blanked first; Neo4j plans the query with `EXPLAIN` and must classify it as read-only; and it runs in a read transaction, which the server refuses to let write, under the same time limit, fetching at most `API_CYPHER_MAX_ROWS` rows (200). A test confirms that a write slipped past the first two checks is still refused by the transaction.
+- **Screened as the parser reads it.** Neo4j decodes `\uXXXX` escapes while parsing, so the text as typed is not the query that runs: `LO\u0041D CSV` reads as `LOAD CSV`, and an escaped quote moves the boundaries of the strings the screening blanks. Both bypassed the screening and ran against the development database, the second fetching a URL through `apoc.load.json`. Reproducing Neo4j's decoder would have to match it exactly to be worth anything, so the escape itself is refused, anywhere in the query, and the message says to type the character instead.
 - **Search input.** Free text becomes a Lucene query where each word must match as a prefix (`breast canc` finds "breast cancer"); Lucene operators typed by a user are escaped instead of raising a parse error.
 
 - **Counts without scans.** The schema endpoint reads label and relationship counts from Neo4j's count store (`db.stats.retrieve('GRAPH COUNTS')`). The store only keeps counts with one end labelled, so each `(source, type, target)` count is derived from the side that has a single label (every `PARTICIPATES` starts from a gene); a type with several labels on both ends would fall back to scanning that type alone. Scanning all 2.25 million relationships took 5 to 6 s and exceeded the timeout on a cold cache.
@@ -166,7 +166,7 @@ Design decisions:
 - **One origin.** nginx serves the application and forwards `/api` to the API container and `/agent` to the assistant service; in development the Angular dev server does the same through `proxy.conf.json`. The browser never makes a cross-origin call to the API, so no CORS configuration is needed.
 - **Strict content security policy.** nginx allows scripts from the application's own origin only, with no inline script; the build's critical CSS inlining is turned off because it injects one. The icons (Lucide), the Inter font and the photographs are bundled rather than loaded from a CDN.
 - **Bounded explorer.** Each expansion loads one page of neighbours ordered by PageRank, and the view stops growing at 400 nodes. New nodes are placed around the node they came from before the force-directed layout runs, so the picture stays stable.
-- **Readable encoding.** Each label has a fixed colour and a distinct shape, so labels stay distinguishable for colour-blind readers and in greyscale. Relationship names appear when hovering over an edge and on the edges of a selected path.
+- **Readable encoding.** Each label has a fixed colour and its own pictogram, drawn as a coloured disc, so labels stay distinguishable for colour-blind readers and in greyscale. Relationship names appear when hovering over an edge and on the edges of a selected path.
 - **Paths read from left to right.** On a shortest path, a node's position is its distance from the source, so every node of the union of paths belongs to one column. The path finder places nodes in one column per hop instead of running a force-directed layout: the picture reads from source to target and is the same on every visit.
 - **Searches in the URL.** A path search is part of the address (`/paths?from=Compound:DB00331&to=Disease:DOID:1612&hops=3`), so it can be bookmarked, shared and replayed with the back button. The names in the fields come from the paths found; an entity is looked up only when no path brings its name.
 - **Two themes from one definition.** Every colour of the Material theme and of the labels is a CSS `light-dark()` pair, so switching theme only changes `color-scheme` on the page. The label hues are stepped separately for the light and the dark surface, each set checked for lightness, contrast and colour-blind separation. The graph canvas cannot read CSS variables, so both graph views read the computed colours back and restyle the graph when the theme changes.
@@ -445,7 +445,7 @@ Two design rules shape the system:
 | Language models | LangChain, LangGraph, LangSmith, Gemini API or Ollama |
 | Frontend | Angular, Angular CDK and Material, Cytoscape.js, three.js, CodeMirror, Transloco, Lucide icons, keycloak-angular |
 | Identity | Keycloak (OpenID Connect, roles, client credentials) |
-| Delivery | Docker, Docker Compose, GitHub Actions, GitHub Container Registry |
+| Delivery | Docker, Docker Compose |
 
 ## Roadmap
 
@@ -457,7 +457,7 @@ Two design rules shape the system:
 | 3 | Read API with integration tests | Done |
 | 4 | Authentication, roles and service account | Done |
 | 5 | Angular application: search, entity pages, graph explorer | Done |
-| 6 | Studio workspace (tabs, start page, explorer, path finder, settings), French translation, graph insights, glossary, body atlas, user administration, molecule images | In progress |
+| 6 | Studio workspace (tabs, start page, explorer, path finder, settings), French translation, graph insights, glossary, body atlas, user administration | Done |
 | 7 | Language model foundation: configurable provider (Gemini, Ollama), versioned prompts, LangSmith tracing | Done |
 | 8 | Talk to the graph: agent with graph tools, streamed answers, cited subgraph | Done |
 | 9 | Read-only Cypher console, Text-to-Cypher with validation and self-correction | Done |

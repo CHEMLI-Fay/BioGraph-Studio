@@ -29,6 +29,25 @@ def test_refuses_what_reaches_outside_the_graph(query, reason):
 @pytest.mark.parametrize(
     "query",
     [
+        # Both of these ran against a real Neo4j before the escape was refused: the second
+        # returned the body of an internal URL through apoc.load.json.
+        r"LO\u0041D CSV FROM 'http://example.org/a.csv' AS row RETURN row",
+        r"C\u0041LL \u0061poc.load.json('http://example.org') YIELD value RETURN value",
+        # Refused inside a literal too: an escaped quote would move the boundaries the
+        # screening blanks, so the text it reads would not be the query Neo4j parses.
+        r"MATCH (n) WHERE n.name = '\u0041' RETURN n",
+        r"MATCH (n) WHERE n.name = 'a\u0027 RETURN n",
+    ],
+)
+def test_refuses_unicode_escapes_which_neo4j_decodes(query):
+    with pytest.raises(CypherRefused) as refused:
+        screen(query)
+    assert refused.value.reason == "escape"
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
         "MATCH (c:Compound)-[:TREATS]->(d:Disease) RETURN c.name, d.name LIMIT 5",
         "CALL db.labels() YIELD label RETURN label",
         "MATCH (n) CALL (n) { RETURN count(*) AS c } RETURN n, c LIMIT 1",
