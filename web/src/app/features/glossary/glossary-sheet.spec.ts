@@ -34,7 +34,8 @@ describe('GlossarySheet', () => {
     expect(fixture.nativeElement.querySelectorAll('h2')).toHaveLength(4);
     expect(terms()).toContain('PageRank');
     expect(terms()).toContain('Biological process');
-    expect(terms()).toHaveLength(13 + 11);
+    expect(terms()).toContain('Structural embedding');
+    expect(terms()).toHaveLength(15 + 11);
   });
 
   it('filters on terms and definitions, whatever the case', async () => {

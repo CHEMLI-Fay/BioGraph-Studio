@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
-from biograph.analytics import gds
+from biograph.analytics import embeddings, evaluation, gds
 from biograph.config import PROJECT_ROOT, get_settings
 from biograph.db import configure_logging, connect
 from biograph.ingest import hetionet, loader
@@ -34,7 +34,41 @@ def main(argv: list[str] | None = None) -> int:
     ingest.set_defaults(run=run_ingest)
 
     analyze = commands.add_parser("analyze", help="run graph algorithms and store the results")
+    analyze.add_argument(
+        "--silhouette",
+        action="store_true",
+        help="measure how well the families separate; compares every pair inside a family",
+    )
     analyze.set_defaults(run=run_analyze)
+
+    repurposing = commands.add_parser(
+        "eval-repurposing",
+        help="hide each known treatment in turn and measure where the ranking brings it back",
+    )
+    repurposing.add_argument(
+        "--sample",
+        type=int,
+        help="measure this many hidden treatments instead of every one (default: all 741)",
+    )
+    repurposing.add_argument(
+        "--seed", type=int, default=0, help="which treatments --sample draws (default: 0)"
+    )
+    repurposing.set_defaults(run=run_eval_repurposing)
+
+    similarity = commands.add_parser(
+        "eval-similarity",
+        help="measure how far the nearest entity of a type stands out from the middle of it",
+    )
+    similarity.add_argument(
+        "--probes", type=int, default=40, help="entities measured per type (default: 40)"
+    )
+    similarity.add_argument(
+        "--field",
+        type=int,
+        default=300,
+        help="entities each probe is compared with to find the middle (default: 300)",
+    )
+    similarity.set_defaults(run=run_eval_similarity)
 
     literature = commands.add_parser(
         "ingest-literature", help="fetch, embed and store passages of the literature"
@@ -374,15 +408,122 @@ def run_ingest_literature(driver, args: argparse.Namespace) -> int:
 
 
 def run_analyze(driver, args: argparse.Namespace) -> int:
+    """Run the graph algorithms and store what they found on the nodes.
+
+    The vector indexes are dropped first and rebuilt last: writing 47,000 vectors into
+    eleven live indexes would make the write maintain each one row by row.
+    """
     database = get_settings().neo4j_database
+    embeddings.drop_indexes(driver, database)
     with gds.projection(driver, PROJECTION_NAME, database) as graph:
         logger.info(
-            "Estimated heap: PageRank %s, components %s, Louvain %s",
+            "Estimated heap: PageRank %s, components %s, Louvain %s, FastRP %s",
             gds.estimate(driver, "gds.pageRank.write", graph, database, writeProperty="pagerank"),
             gds.estimate(driver, "gds.wcc.write", graph, database, writeProperty="component"),
             gds.estimate(driver, "gds.louvain.write", graph, database, writeProperty="community"),
+            gds.estimate(
+                driver,
+                "gds.fastRP.mutate",
+                graph,
+                database,
+                mutateProperty=embeddings.EMBEDDING_PROPERTY,
+                embeddingDimension=embeddings.DIMENSIONS,
+                iterationWeights=list(embeddings.ITERATION_WEIGHTS),
+                normalizationStrength=embeddings.NORMALIZATION_STRENGTH,
+            ),
         )
         gds.write_pagerank(driver, graph, database, "pagerank")
         gds.write_components(driver, graph, database, "component")
         gds.write_communities(driver, graph, database, "community")
+        gds.mutate_embeddings(
+            driver,
+            graph,
+            database,
+            embeddings.EMBEDDING_PROPERTY,
+            embeddings.DIMENSIONS,
+            embeddings.ITERATION_WEIGHTS,
+            embeddings.NORMALIZATION_STRENGTH,
+            embeddings.RANDOM_SEED,
+            embeddings.CONCURRENCY,
+        )
+        gds.write_families(
+            driver,
+            graph,
+            database,
+            embeddings.EMBEDDING_PROPERTY,
+            embeddings.FAMILY_PROPERTY,
+            embeddings.FAMILIES,
+            embeddings.RANDOM_SEED,
+            embeddings.CONCURRENCY,
+            silhouette=args.silhouette,
+        )
+        gds.persist(driver, graph, database, [embeddings.EMBEDDING_PROPERTY])
+    embeddings.drop_zero_vectors(driver, database)
+    embeddings.create_indexes(driver, database)
+    return 0
+
+
+def run_eval_repurposing(driver, args: argparse.Namespace) -> int:
+    """Report where the repurposing ranking brings back treatments it was not shown."""
+    report = evaluation.evaluate_repurposing(
+        driver, get_settings().neo4j_database, args.sample, args.seed
+    )
+    if not report["holdouts"]:
+        logger.error("No disease has several known treatments: nothing to hide")
+        return 1
+    logger.info(
+        "%d treatments hidden, one at a time, over %d diseases; "
+        "the ranking proposed a median of %d candidates each time",
+        report["holdouts"],
+        report["diseases"],
+        report["candidates"],
+    )
+    for name in ("ranked", "baseline"):
+        figures = report[name]
+        hits = "  ".join(
+            f"top {at}: {count} ({count / report['holdouts']:.0%})"
+            for at, count in figures["hits"].items()
+        )
+        logger.info(
+            "%-9s found %d of %d (%.0f%%)  %s  median place %s  reciprocal rank %.3f",
+            "metapaths" if name == "ranked" else "by uses",
+            figures["found"],
+            report["holdouts"],
+            100 * figures["found"] / report["holdouts"],
+            hits,
+            figures["median_place"],
+            figures["reciprocal_rank"],
+        )
+    return 0
+
+
+def run_eval_similarity(driver, args: argparse.Namespace) -> int:
+    """Report, per type, whether the nearest entity is nearer than anything else."""
+    logger.info("Comparing %d entities per type against a field of %d", args.probes, args.field)
+    report = evaluation.evaluate_similarity(
+        driver,
+        get_settings().neo4j_database,
+        sorted(hetionet.LABELS.values()),
+        args.probes,
+        args.field,
+    )
+    measured = [row for row in report if row.get("spread") is not None]
+    if not measured:
+        logger.error("No entity carries a vector: run `biograph analyze` first")
+        return 1
+    flat = [row for row in measured if row["spread"] < embeddings.MEANINGFUL_SPREAD]
+    logger.info(
+        "The ten nearest entities are told apart on %d of the %d bands measured",
+        len(measured) - len(flat),
+        len(measured),
+    )
+    for row in flat:
+        logger.info(
+            "  the page is ordered by nothing for the %s of %s: "
+            "its ten nearest sit within %.3f of each other, around %.3f",
+            row["band"],
+            row["label"],
+            row["spread"],
+            row["nearest"],
+        )
     return 0

@@ -10,13 +10,19 @@ the schema and the loader. Test graph:
     GENEB -REGULATES-> GENEC                 (directed)
     GENED                                     (isolated)
 
-Component and community properties stand in for the output of `biograph analyze`:
-communities {Alphamycin, Betamycin} and {GENEA, GENEB, GENEC, test disease}, and GENED alone.
+Component, community, family and vector properties stand in for the output of
+`biograph analyze`: communities {Alphamycin, Betamycin} and {GENEA, GENEB, GENEC, test
+disease}, and GENED alone; families cutting across them, {Alphamycin, GENEA, test
+disease} and {Betamycin, GENEB, GENEC}, GENED alone again. The vectors are three
+numbers rather than the 128 of a real run, so what is nearest to what can be read off
+them: GENEB nearly points the same way as GENEA, GENEC stands square to both, and the
+entity without relationships carries no vector at all.
 """
 
 import pytest
 from fastapi.testclient import TestClient
 
+from biograph.analytics import embeddings
 from biograph.api.app import create_app
 from biograph.api.cypher import CypherRefused
 from biograph.config import Settings
@@ -41,14 +47,34 @@ def edge(source: str, target: str, **properties) -> dict:
     return {"source": source, "target": target, "properties": properties}
 
 
+def vector(*numbers: float) -> dict:
+    """The structural embedding, under the name the repository reads it by."""
+    return {embeddings.EMBEDDING_PROPERTY: [float(number) for number in numbers]}
+
+
+# Short enough to read, and the index is created for this many dimensions.
+VECTOR_DIMENSIONS = 3
+
 NODES = [
-    ("Compound", node("DB01", "Alphamycin", 1.0, component=0, community=10)),
-    ("Compound", node("DB02", "Betamycin", 1.5, component=0, community=10)),
-    ("Gene", node("1", "GENEA", 3.0, component=0, community=20)),
-    ("Gene", node("2", "GENEB", 2.0, component=0, community=20)),
-    ("Gene", node("3", "GENEC", 0.5, component=0, community=20)),
-    ("Gene", node("4", "GENED", component=1, community=30)),
-    ("Disease", node("DOID:1", "test disease", 0.8, component=0, community=20)),
+    (
+        "Compound",
+        node("DB01", "Alphamycin", 1.0, component=0, community=10, family=100, **vector(1, 1, 0)),
+    ),
+    (
+        "Compound",
+        node("DB02", "Betamycin", 1.5, component=0, community=10, family=200, **vector(0, 1, 1)),
+    ),
+    ("Gene", node("1", "GENEA", 3.0, component=0, community=20, family=100, **vector(1, 0, 0))),
+    ("Gene", node("2", "GENEB", 2.0, component=0, community=20, family=200, **vector(0.9, 0.1, 0))),
+    ("Gene", node("3", "GENEC", 0.5, component=0, community=20, family=200, **vector(0, 1, 0))),
+    # No vector: an entity without relationships has no neighbourhood to compare.
+    ("Gene", node("4", "GENED", component=1, community=30, family=300)),
+    (
+        "Disease",
+        node(
+            "DOID:1", "test disease", 0.8, component=0, community=20, family=100, **vector(1, 0, 1)
+        ),
+    ),
 ]
 
 EDGES = [
@@ -92,6 +118,8 @@ def client(verifier, auth_headers):
             loader.load(driver, NODES, loader.node_query, "neo4j", batch_size=100)
             loader.load(driver, EDGES, loader.edge_query, "neo4j", batch_size=100)
             loader.add_derived_labels(driver, "neo4j")
+            # Created after the vectors are written, as `biograph analyze` does.
+            embeddings.create_indexes(driver, "neo4j", VECTOR_DIMENSIONS)
             # The full-text index is populated asynchronously after writes.
             driver.execute_query("CALL db.awaitIndexes(60)")
         app = create_app(settings, verifier)
@@ -279,6 +307,43 @@ def test_communities_list_their_labels_largest_first(client):
         (4, [{"label": "Gene", "count": 3}, {"label": "Disease", "count": 1}]),
         (2, [{"label": "Compound", "count": 2}]),
     ]
+
+
+def test_families_group_entities_across_the_communities(client):
+    """Families are read from their own property, not from the communities."""
+    result = client.get("/api/analytics/families").json()
+    assert result["singletons"] == 1
+    assert [(f["size"], names(f["members"])) for f in result["families"]] == [
+        (3, ["GENEA", "Alphamycin", "test disease"]),
+        (3, ["GENEB", "Betamycin", "GENEC"]),
+    ]
+
+
+def test_similar_entities_are_the_nearest_of_the_same_type(client):
+    items = client.get("/api/entities/Gene/1/similar").json()["items"]
+    # GENEB nearly points the same way as GENEA; GENEC stands square to it; GENED, with
+    # no vector, is not in the index at all, and GENEA is never its own neighbour. The
+    # scores are Neo4j's normalised cosine, so square to it reads 0.5 rather than 0.
+    assert [(item["entity"]["name"], round(item["score"], 3)) for item in items] == [
+        ("GENEB", 0.997),
+        ("GENEC", 0.5),
+    ]
+    # The nearest one happens to be a neighbour here; the next one is not connected at
+    # all, which is the case the field exists to show.
+    assert [item["connections"] for item in items] == [["INTERACTS"], []]
+    assert items[0]["importance"] == 2.0
+
+
+def test_an_entity_without_a_vector_is_not_comparable(client):
+    assert client.get("/api/entities/Gene/4/similar").json() == {"comparable": False, "items": []}
+    assert client.get("/api/entities/Gene/9/similar").status_code == 404
+
+
+def test_the_structural_embedding_never_reaches_a_response(client):
+    """128 numbers describing a neighbourhood have nothing to say in a list of facts."""
+    entity = client.get("/api/entities/Gene/1").json()
+    assert embeddings.EMBEDDING_PROPERTY not in entity["properties"]
+    assert entity["properties"]["community"] == 20
 
 
 def cypher(client, query: str, path: str = "/api/cypher"):

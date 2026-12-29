@@ -16,7 +16,10 @@ export interface GlossaryData {
 /** Terms under glossary.terms, in reading order. Entity types come from their own texts. */
 const GROUPS = [
   { key: 'graph', terms: ['entity', 'relationship', 'kindOfLink', 'directed', 'path', 'hop'] },
-  { key: 'analysis', terms: ['degree', 'component', 'community', 'louvain', 'pagerank'] },
+  {
+    key: 'analysis',
+    terms: ['degree', 'component', 'community', 'louvain', 'pagerank', 'embedding', 'family'],
+  },
   { key: 'sources', terms: ['hetionet', 'geneOntology'] },
 ];
 

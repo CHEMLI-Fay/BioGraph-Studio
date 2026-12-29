@@ -7,17 +7,22 @@ import { NgIcon } from '@ng-icons/core';
 
 import { GraphApi } from '../../core/graph-api';
 import { labelStyle } from '../../core/labels';
-import { Direction, RelationshipSummary } from '../../core/models';
+import { Direction, EntityRef, RelationshipSummary } from '../../core/models';
 import { Workspace } from '../../core/workspace';
 import { BriefingFacts } from '../../shared/ai/insight';
 import { InsightCard } from '../../shared/ai/insight-card';
 import { EntityAvatar } from '../../shared/entity-avatar';
-import { DIRECTION_ARROWS, formatProperties, formatValue, isLink } from '../../shared/format';
+import {
+  DIRECTION_ARROWS,
+  NOT_A_FACT,
+  formatProperties,
+  formatValue,
+  isLink,
+} from '../../shared/format';
 import { nodeId } from '../../shared/graph/graph-elements';
 import { CountPipe } from '../../shared/numbers';
+import { SimilarEntities } from '../../shared/similar-entities';
 
-/** Properties already shown in the page header. */
-const HEADER_PROPERTIES = new Set(['id', 'name']);
 const PAGE_SIZE = 25;
 
 /**
@@ -34,6 +39,7 @@ const PAGE_SIZE = 25;
     KeyValuePipe,
     NgIcon,
     RouterLink,
+    SimilarEntities,
     TranslocoDirective,
   ],
   templateUrl: './entity-page.html',
@@ -72,7 +78,7 @@ export class EntityPage {
   protected readonly properties = computed(() =>
     Object.fromEntries(
       Object.entries(this.entity.value()?.properties ?? {}).filter(
-        ([name]) => !HEADER_PROPERTIES.has(name),
+        ([name]) => !NOT_A_FACT.has(name),
       ),
     ),
   );
@@ -140,6 +146,11 @@ export class EntityPage {
         this.workspace.describe(this.tabId, { title: item.name, label: item.label });
       }
     });
+  }
+
+  /** Opens another entity's record in this tab, which keeps the back button meaningful. */
+  protected openEntity(entity: EntityRef): void {
+    this.workspace.open(`/entities/${entity.label}/${encodeURIComponent(entity.id)}`);
   }
 
   protected isSelected(row: RelationshipSummary): boolean {

@@ -16,7 +16,7 @@ import { forkJoin, map } from 'rxjs';
 
 import { GraphApi } from '../../core/graph-api';
 import { LABELS, LABEL_FAMILIES } from '../../core/labels';
-import { DegreeBin, MetaedgeCount } from '../../core/models';
+import { Community, DegreeBin, MetaedgeCount } from '../../core/models';
 import { InsightReader, OverviewFacts } from '../../shared/ai/insight';
 import { InsightCard } from '../../shared/ai/insight-card';
 import { BarItem, BarList } from '../../shared/charts/bar-list';
@@ -95,6 +95,7 @@ export class InsightsPage {
 
   private readonly schemaResource = rxResource({ stream: () => this.api.schema() });
   private readonly communitiesResource = rxResource({ stream: () => this.api.communities() });
+  private readonly familiesResource = rxResource({ stream: () => this.api.families() });
   /**
    * The figures that depend on the type, loaded together and kept with the type they
    * describe: while the next ones load, the sentences still match the charts.
@@ -107,15 +108,21 @@ export class InsightsPage {
         components: this.api.components(params || undefined),
       }).pipe(map((figures) => ({ scope: params, ...figures }))),
   });
-  private readonly resources = [this.schemaResource, this.communitiesResource, this.scopedResource];
+  private readonly resources = [
+    this.schemaResource,
+    this.communitiesResource,
+    this.familiesResource,
+    this.scopedResource,
+  ];
 
   private readonly schema = latest(this.schemaResource);
   private readonly communities = latest(this.communitiesResource);
+  private readonly family = latest(this.familiesResource);
   private readonly scoped = latest(this.scopedResource);
 
   protected readonly failed = computed(() => this.resources.some((resource) => resource.error()));
   protected readonly ready = computed(
-    () => !!(this.schema() && this.communities() && this.scoped()),
+    () => !!(this.schema() && this.communities() && this.family() && this.scoped()),
   );
   protected readonly refreshing = computed(() => this.scopedResource.isLoading());
 
@@ -290,6 +297,72 @@ export class InsightsPage {
     return new Map(written.map((name) => [name.rank, name]));
   });
 
+  /**
+   * One stacked bar per group, segmented by the families of types it gathers, with the
+   * same figures as a table. Shared by the two ways the analysis groups entities: both
+   * return a list of groups of the same shape, and only the name of a row, the column
+   * heading and the sentences around them differ.
+   */
+  private stack(
+    groups: Community[],
+    column: string,
+    name: (group: Community, index: number) => { name: string; summary?: string },
+  ) {
+    const label = this.scope();
+    const families = LABEL_FAMILIES.map((family) => ({
+      labels: family.labels,
+      title: this.text(family.title),
+      color: !label || family.labels.includes(label) ? family.color : MUTED,
+    }));
+    const rows = groups.map((group, index) => ({
+      ...name(group, index),
+      members: group.members,
+      size: group.size,
+      holds: group.labels.some((item) => item.label === label),
+      counts: families.map((family) =>
+        group.labels
+          .filter((item) => family.labels.includes(item.label))
+          .reduce((sum, item) => sum + item.count, 0),
+      ),
+    }));
+    return {
+      holding: rows.filter((row) => row.holds).length,
+      total: rows.length,
+      legend: families.map<LegendEntry>(({ title, color }) => ({ key: title, title, color })),
+      rows: rows.map<StackRow>((row) => ({
+        key: row.name,
+        label: row.name,
+        detail: formatCount(row.size),
+        segments: families.map(({ title, color }, index) => ({
+          key: title,
+          value: row.counts[index],
+          color,
+        })),
+        tooltip: [
+          `${row.name}: ${this.text('insights.groups.size', { count: formatCount(row.size) })}`,
+          ...(row.summary ? [row.summary] : []),
+          ...(row.members.length ? [row.members.map((member) => member.name).join(', ')] : []),
+          ...families
+            .map(({ title }, index) => ({ title, count: row.counts[index] }))
+            .filter(({ count }) => count > 0)
+            .sort((a, b) => b.count - a.count)
+            .map(
+              ({ title, count }) =>
+                `${formatShare(count, row.size)} ${title} (${formatCount(count)})`,
+            ),
+        ].join('\n'),
+      })),
+      table: {
+        columns: [
+          { title: this.text(`insights.columns.${column}`) },
+          { title: this.text('insights.columns.entities'), numeric: true },
+          ...families.map(({ title }) => ({ title, numeric: true })),
+        ],
+        rows: rows.map((row) => [row.name, row.size, ...row.counts]),
+      } satisfies ChartTable,
+    };
+  }
+
   /** Louvain communities, written by the graph analysis: hidden until it has run. */
   protected readonly groups = computed(() => {
     const data = this.communities();
@@ -297,71 +370,58 @@ export class InsightsPage {
       return null;
     }
     const label = this.scope();
-    const families = LABEL_FAMILIES.map((family) => ({
-      labels: family.labels,
-      title: this.text(family.title),
-      color: !label || family.labels.includes(label) ? family.color : MUTED,
-    }));
     // Louvain ids carry no meaning: communities are numbered by their rank in size, until
     // the model has read what each one gathers and given it a name.
     const names = this.names();
-    const communities = data.communities.map((community, index) => ({
+    const view = this.stack(data.communities, 'community', (_community, index) => ({
       name: names.get(index + 1)?.name ?? this.text('insights.groups.name', { rank: index + 1 }),
       summary: names.get(index + 1)?.summary ?? '',
-      members: community.members,
-      size: community.size,
-      holds: community.labels.some((item) => item.label === label),
-      counts: families.map((family) =>
-        community.labels
-          .filter((item) => family.labels.includes(item.label))
-          .reduce((sum, item) => sum + item.count, 0),
-      ),
     }));
     return {
+      ...view,
       headline: label
         ? this.text('insights.groups.headlineScoped', {
             noun: this.text(`types.${label}.noun`),
-            count: formatCount(communities.filter((community) => community.holds).length),
-            total: formatCount(communities.length),
+            count: formatCount(view.holding),
+            total: formatCount(view.total),
           })
-        : this.text('insights.groups.headline', { count: formatCount(communities.length) }),
+        : this.text('insights.groups.headline', { count: formatCount(view.total) }),
       note: data.singletons
         ? this.text('insights.groups.noteSingletons', { count: formatCount(data.singletons) })
         : this.text('insights.groups.note'),
-      legend: families.map<LegendEntry>(({ title, color }) => ({ key: title, title, color })),
-      rows: communities.map<StackRow>((community) => ({
-        key: community.name,
-        label: community.name,
-        detail: formatCount(community.size),
-        segments: families.map(({ title, color }, index) => ({
-          key: title,
-          value: community.counts[index],
-          color,
-        })),
-        tooltip: [
-          `${community.name}: ${this.text('insights.groups.size', { count: formatCount(community.size) })}`,
-          ...(community.summary ? [community.summary] : []),
-          ...(community.members.length
-            ? [community.members.map((member) => member.name).join(', ')]
-            : []),
-          ...families
-            .map(({ title }, index) => ({ title, count: community.counts[index] }))
-            .filter(({ count }) => count > 0)
-            .sort((a, b) => b.count - a.count)
-            .map(
-              ({ title, count }) =>
-                `${formatShare(count, community.size)} ${title} (${formatCount(count)})`,
-            ),
-        ].join('\n'),
-      })),
-      table: {
-        columns: [
-          { title: this.text('insights.columns.community') },
-          { title: this.text('insights.columns.entities'), numeric: true },
-          ...families.map(({ title }) => ({ title, numeric: true })),
-        ],
-        rows: communities.map((community) => [community.name, community.size, ...community.counts]),
-      } satisfies ChartTable,
+    };
+  });
+
+  /**
+   * K-means families over the structural embeddings, written by the same analysis.
+   *
+   * The question is not the one the communities answer. A community gathers entities
+   * connected to each other; a family gathers entities wired to the same kinds of thing,
+   * which puts two genes in one family even when nothing connects them. Each family is
+   * named after its most central entity rather than numbered, because an integer from
+   * K-means says as little as an integer from Louvain.
+   */
+  protected readonly families = computed(() => {
+    const data = this.family();
+    if (!data?.families.length) {
+      return null;
+    }
+    const label = this.scope();
+    const view = this.stack(data.families, 'family', (family, index) =>
+      family.members.length
+        ? { name: this.text('insights.families.name', { member: family.members[0].name }) }
+        : { name: this.text('insights.families.unnamed', { rank: index + 1 }) },
+    );
+    return {
+      ...view,
+      headline: label
+        ? this.text('insights.families.headlineScoped', {
+            noun: this.text(`types.${label}.noun`),
+            count: formatCount(view.holding),
+            total: formatCount(view.total),
+          })
+        : this.text('insights.families.headline', { count: formatCount(view.total) }),
+      note: this.text('insights.families.note'),
     };
   });
 

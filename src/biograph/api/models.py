@@ -145,6 +145,41 @@ class CommunityComposition(BaseModel):
     singletons: int = Field(description="Communities of a single node")
 
 
+class FamilyComposition(BaseModel):
+    """The same shape as the communities, from a different question.
+
+    A community gathers entities connected to each other. A family gathers entities whose
+    neighbourhoods look alike, which puts two genes wired to the same kinds of thing in
+    one family even when nothing connects them.
+    """
+
+    families: list[Community] = Field(
+        description="K-means families over the structural embeddings, largest first"
+    )
+    singletons: int = Field(description="Families of a single node")
+
+
+class SimilarEntity(BaseModel):
+    entity: EntityRef
+    score: float = Field(
+        description="Similarity of the two structural embeddings on Neo4j's normalised "
+        "cosine scale, (1 + cosine) / 2: 1 is the same neighbourhood, 0.5 is unrelated"
+    )
+    importance: float = Field(description="PageRank of the entity, 0 before the analysis has run")
+    connections: list[str] = Field(
+        description="Relationship types linking the two entities directly. Empty is the "
+        "usual case and the interesting one: alike in how they are wired, unconnected"
+    )
+
+
+class SimilarEntities(BaseModel):
+    comparable: bool = Field(
+        description="False when the entity carries no vector: it has no relationship to "
+        "compare, or `biograph analyze` has not run"
+    )
+    items: list[SimilarEntity] = Field(description="Nearest entities of the same type, first")
+
+
 class Health(BaseModel):
     status: str
     neo4j: str

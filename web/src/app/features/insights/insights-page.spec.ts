@@ -7,7 +7,12 @@ import { of, throwError } from 'rxjs';
 
 import { provideTestTranslations } from '../../../testing';
 import { GraphApi } from '../../core/graph-api';
-import { CommunityComposition, ComponentSummary, DegreeDistribution } from '../../core/models';
+import {
+  CommunityComposition,
+  ComponentSummary,
+  DegreeDistribution,
+  FamilyComposition,
+} from '../../core/models';
 import { InsightsPage } from './insights-page';
 
 // A ten-node graph: six genes, three compounds and one disease; one gene and one compound
@@ -86,6 +91,29 @@ const COMMUNITIES: CommunityComposition = {
   singletons: 2,
 };
 
+// Families cut across the communities: the disease sits with the compounds here, which a
+// community of entities connected to each other would not do.
+const FAMILIES: FamilyComposition = {
+  families: [
+    {
+      id: 3,
+      size: 5,
+      labels: [{ label: 'Gene', count: 5 }],
+      members: [{ label: 'Gene', id: '7157', name: 'TP53' }],
+    },
+    {
+      id: 1,
+      size: 3,
+      labels: [
+        { label: 'Compound', count: 2 },
+        { label: 'Disease', count: 1 },
+      ],
+      members: [{ label: 'Compound', id: 'DB00331', name: 'Metformin' }],
+    },
+  ],
+  singletons: 2,
+};
+
 /** The finding of each section, by its eyebrow. */
 function findings(page: HTMLElement): Record<string, string> {
   return Object.fromEntries(
@@ -101,12 +129,13 @@ describe('InsightsPage', () => {
   const degrees = vi.fn((label?: string) => of(DEGREES[label ?? 'all']));
   const components = vi.fn((label?: string) => of(COMPONENTS[label ?? 'all']));
   const communities = vi.fn(() => of(COMMUNITIES));
+  const families = vi.fn(() => of(FAMILIES));
 
   async function open(url: string) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'insights', component: InsightsPage }], withComponentInputBinding()),
-        { provide: GraphApi, useValue: { schema, degrees, components, communities } },
+        { provide: GraphApi, useValue: { schema, degrees, components, communities, families } },
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTestTranslations(),
@@ -127,7 +156,7 @@ describe('InsightsPage', () => {
   }
 
   beforeEach(() => {
-    for (const mock of [schema, degrees, components, communities]) {
+    for (const mock of [schema, degrees, components, communities, families]) {
       mock.mockClear();
     }
   });
@@ -148,14 +177,20 @@ describe('InsightsPage', () => {
       Communities:
         'The Louvain method splits the graph into 2 communities of entities more linked to ' +
         'each other than to the rest.',
+      Families: '2 families gather the entities wired to the same kinds of thing.',
     });
     expect(page.querySelectorAll('app-column-chart li')).toHaveLength(5);
     expect(page.querySelectorAll('app-bar-list li')).toHaveLength(3);
-    // The connected network, then the communities.
+    // The connected network, then the communities, then the families.
     const stacks = page.querySelectorAll('app-stacked-bars');
     expect(stacks[0].querySelectorAll('.row')).toHaveLength(1);
     expect(stacks[1].querySelectorAll('.row')).toHaveLength(2);
+    expect(stacks[2].querySelectorAll('.row')).toHaveLength(2);
     expect(page.textContent).toContain('2 other entities each form a community on their own.');
+    // Named after their most central entity, where a Louvain community is numbered.
+    expect(
+      [...stacks[2].querySelectorAll('.row .label')].map((row) => row.textContent!.trim()),
+    ).toEqual(['Around TP53', 'Around Metformin']);
   });
 
   it('scopes every finding to the chosen type and keeps it in the URL', async () => {
@@ -166,9 +201,10 @@ describe('InsightsPage', () => {
     expect(router.url).toBe('/insights?label=Gene');
     expect(degrees).toHaveBeenLastCalledWith('Gene');
     expect(components).toHaveBeenLastCalledWith('Gene');
-    // The schema and the communities cover the whole graph: they are not fetched again.
+    // The schema and the two groupings cover the whole graph: not fetched again.
     expect(schema).toHaveBeenCalledTimes(1);
     expect(communities).toHaveBeenCalledTimes(1);
+    expect(families).toHaveBeenCalledTimes(1);
     expect(findings(page)).toEqual({
       Connections:
         'Half of the genes have 2 relationships or fewer, while the most connected one has 9.',
@@ -176,6 +212,7 @@ describe('InsightsPage', () => {
       'Kinds of links':
         'One kind of link, BINDS (Compound → Gene), makes up 62% of the 13 relationships of genes.',
       Communities: 'The genes appear in 1 of the 2 communities found by the Louvain method.',
+      Families: 'The genes appear in 1 of the 2 families.',
     });
     expect(page.textContent).toContain('2 of the 3 kinds of links in the graph involve genes.');
     expect(page.querySelectorAll('app-bar-list li')).toHaveLength(2);
@@ -207,6 +244,7 @@ describe('InsightsPage', () => {
   it('leaves out the findings of a graph analysis that has not run', async () => {
     components.mockReturnValueOnce(of({ components: 0, largest: 0, nodes: 0, in_largest: 0 }));
     communities.mockReturnValueOnce(of({ communities: [], singletons: 0 }));
+    families.mockReturnValueOnce(of({ families: [], singletons: 0 }));
     const { page } = await open('/insights');
 
     expect(Object.keys(findings(page))).toEqual(['Connections', 'Kinds of links']);
@@ -222,7 +260,7 @@ describe('InsightsPage', () => {
     page.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
     await harness.fixture.whenStable();
     expect(page.querySelector('[role="alert"]')).toBeNull();
-    expect(page.querySelectorAll('section.insight')).toHaveLength(4);
+    expect(page.querySelectorAll('section.insight')).toHaveLength(5);
   });
 
   it('names the communities on request and shows the names in place of their numbers', async () => {

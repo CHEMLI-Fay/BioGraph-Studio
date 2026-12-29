@@ -10,6 +10,7 @@ import {
   CreatedUser,
   DegreeDistribution,
   Entity,
+  FamilyComposition,
   ManagedUser,
   NeighborPage,
   NeighborQuery,
@@ -22,6 +23,7 @@ import {
   RepurposingResult,
   Schema,
   SearchHit,
+  SimilarEntities,
   TemporaryPassword,
 } from './models';
 
@@ -116,8 +118,22 @@ export class GraphApi {
     });
   }
 
+  /** Entities connected to each other, grouped by the Louvain method. */
   communities(): Observable<CommunityComposition> {
     return this.http.get<CommunityComposition>(`${API_PREFIX}/analytics/communities`);
+  }
+
+  /** Entities wired to the same kinds of thing, grouped by K-means over their vectors. */
+  families(): Observable<FamilyComposition> {
+    return this.http.get<FamilyComposition>(`${API_PREFIX}/analytics/families`);
+  }
+
+  /** Entities of the same type whose neighbourhood resembles this one's. */
+  similar(label: string, id: string, limit = 10): Observable<SimilarEntities> {
+    return this.http.get<SimilarEntities>(
+      `${API_PREFIX}/entities/${label}/${encodeURIComponent(id)}/similar`,
+      { params: toParams({ limit }) },
+    );
   }
 
   // User administration: the API answers only to administrators.

@@ -8,7 +8,7 @@ import { NgIcon } from '@ng-icons/core';
 import { GraphApi } from '../../core/graph-api';
 import { labelStyle } from '../../core/labels';
 import { Direction } from '../../core/models';
-import { DIRECTION_ARROWS, formatValue, isLink } from '../../shared/format';
+import { DIRECTION_ARROWS, NOT_A_FACT, formatValue, isLink } from '../../shared/format';
 import { NodeData } from '../../shared/graph/graph-elements';
 import { CountPipe } from '../../shared/numbers';
 import { Term } from '../glossary/term';
@@ -19,9 +19,6 @@ export interface ExpandFilter {
   label?: string;
   direction?: Direction;
 }
-
-/** Shown elsewhere in the panel, or analysis results rather than facts about the entity. */
-const HIDDEN_PROPERTIES = new Set(['id', 'name', 'component', 'community', 'pagerank']);
 
 /**
  * Details of the selected node, floating beside the graph: its photograph, identity,
@@ -71,7 +68,7 @@ export class Inspector {
 
   protected readonly facts = computed(() =>
     Object.entries(this.entity.value()?.properties ?? {})
-      .filter(([key]) => !HIDDEN_PROPERTIES.has(key))
+      .filter(([key]) => !NOT_A_FACT.has(key))
       .map(([key, value]) => ({ key, value: formatValue(value), link: isLink(value) })),
   );
 

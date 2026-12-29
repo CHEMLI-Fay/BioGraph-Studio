@@ -135,6 +135,40 @@ export interface CommunityComposition {
   singletons: number;
 }
 
+/**
+ * The same shape as the communities, answering a different question. A community
+ * gathers entities connected to each other; a family gathers entities whose
+ * neighbourhoods look alike, connected or not.
+ */
+export interface FamilyComposition {
+  /** K-means families over the structural embeddings, largest first. */
+  families: Community[];
+  singletons: number;
+}
+
+export interface SimilarEntity {
+  entity: EntityRef;
+  /**
+   * Neo4j's normalised cosine between the two structural embeddings, (1 + cosine) / 2:
+   * 1 is the same neighbourhood, 0.5 is unrelated.
+   */
+  score: number;
+  /** PageRank of the entity, 0 before the analysis has run. */
+  importance: number;
+  /**
+   * Relationship types linking the two entities directly. Empty is the usual case and
+   * the interesting one: alike in how they are wired, and yet unconnected.
+   */
+  connections: string[];
+}
+
+export interface SimilarEntities {
+  /** False when the entity carries no vector: it has no relationship to compare. */
+  comparable: boolean;
+  /** Nearest entities of the same type, first. */
+  items: SimilarEntity[];
+}
+
 export interface Principal {
   subject: string;
   username: string;

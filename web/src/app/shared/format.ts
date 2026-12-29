@@ -34,3 +34,11 @@ export function isLink(value: unknown): value is string {
 
 /** Arrows read from the current entity: out goes to the neighbour, in comes from it. */
 export const DIRECTION_ARROWS: Record<Direction, string> = { out: '→', in: '←', both: '↔' };
+
+/**
+ * Properties left out of the list of facts about an entity: the two already written in
+ * its heading, and the four the graph analysis computed. A community number, a component
+ * number, a family number and a PageRank score are results of a method, not facts the
+ * sources recorded, and each one is shown in its own place with what it means.
+ */
+export const NOT_A_FACT = new Set(['id', 'name', 'component', 'community', 'family', 'pagerank']);

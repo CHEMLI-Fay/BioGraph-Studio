@@ -12,6 +12,7 @@ from typing import Any
 from neo4j import Driver, Query, RoutingControl
 from neo4j.exceptions import ClientError
 
+from biograph.analytics import embeddings
 from biograph.api.models import Direction, Label, Metric, RelationshipType
 from biograph.api.repurposing import (
     CANDIDATES_PER_METAPATH,
@@ -34,6 +35,11 @@ ENTITY_REF = "{{label: " + PRIMARY_LABEL + ", id: {var}.id, name: {var}.name}}"
 
 # Members returned per community: enough to recognise what it gathers, few enough to read.
 COMMUNITY_MEMBERS = 6
+
+# Properties an entity carries that no reader can use. The structural embedding is 128
+# numbers describing a neighbourhood: it has nothing to say in a list of facts, and
+# leaving it in would put a kilobyte of it in every response that names an entity.
+UNREADABLE_PROPERTIES = frozenset({embeddings.EMBEDDING_PROPERTY})
 
 # Direction as a reader should see it: symmetric types have no meaningful arrow.
 DIRECTION = (
@@ -182,29 +188,33 @@ def component_summary(rows: list[dict[str, Any]], label: str | None) -> dict[str
     }
 
 
-def community_composition(
+def group_composition(
     rows: list[dict[str, Any]], members: dict[int, list[dict[str, Any]]] | None = None
 ) -> dict[str, Any]:
-    """Communities of more than one node, largest first, from (community, label, count) rows."""
+    """Groups of more than one node, largest first, from (group, label, count) rows.
+
+    Shared by the two ways the analysis groups entities: Louvain communities, which
+    gather nodes connected to each other, and K-means families, which gather nodes
+    whose neighbourhoods look alike. Both are written as an integer per node, so both
+    are summarised the same way.
+    """
     labels: dict[int, list[dict[str, Any]]] = {}
     for row in rows:
-        labels.setdefault(row["community"], []).append(
-            {"label": row["label"], "count": row["count"]}
-        )
-    communities = [
+        labels.setdefault(row["group"], []).append({"label": row["label"], "count": row["count"]})
+    groups = [
         {
-            "id": community,
+            "id": group,
             "size": sum(item["count"] for item in items),
             "labels": sorted(items, key=lambda item: (-item["count"], item["label"])),
-            "members": (members or {}).get(community, []),
+            "members": (members or {}).get(group, []),
         }
-        for community, items in labels.items()
+        for group, items in labels.items()
     ]
-    groups = sorted(
-        (community for community in communities if community["size"] > 1),
-        key=lambda community: (-community["size"], community["id"]),
+    several = sorted(
+        (group for group in groups if group["size"] > 1),
+        key=lambda group: (-group["size"], group["id"]),
     )
-    return {"communities": groups, "singletons": len(communities) - len(groups)}
+    return {"groups": several, "singletons": len(groups) - len(several)}
 
 
 class GraphRepository:
@@ -336,7 +346,12 @@ class GraphRepository:
         )
         if not rows:
             return None
-        return {**rows[0], "label": str(label)}
+        properties = {
+            name: value
+            for name, value in rows[0]["properties"].items()
+            if name not in UNREADABLE_PROPERTIES
+        }
+        return {**rows[0], "properties": properties, "label": str(label)}
 
     def neighbors(
         self,
@@ -445,26 +460,83 @@ class GraphRepository:
         return component_summary(rows, str(label) if label else None)
 
     def communities(self) -> dict[str, Any]:
-        """Louvain communities, the labels they gather and their most central members.
+        """Louvain communities: entities connected to each other, and their most central."""
+        grouped = self._grouping("community")
+        return {"communities": grouped["groups"], "singletons": grouped["singletons"]}
 
-        Both queries read properties `biograph analyze` wrote on the nodes; a community
-        without PageRank scores simply comes back without members.
+    def families(self) -> dict[str, Any]:
+        """K-means families: entities whose neighbourhoods look alike, connected or not."""
+        grouped = self._grouping(embeddings.FAMILY_PROPERTY)
+        return {"families": grouped["groups"], "singletons": grouped["singletons"]}
+
+    def _grouping(self, group_property: str) -> dict[str, Any]:
+        """Entities grouped by an integer `biograph analyze` wrote, with each group's most
+        central members. A group whose nodes carry no PageRank comes back without members.
+
+        The property name is interpolated into the query text, as every label and
+        relationship type in this module is; the two callers pass a constant.
         """
         rows = self._read(
-            f"MATCH (n) WHERE n.community IS NOT NULL "
-            f"RETURN n.community AS community, {PRIMARY_LABEL.format(var='n')} AS label, "
+            f"MATCH (n) WHERE n.{group_property} IS NOT NULL "
+            f"RETURN n.{group_property} AS group, {PRIMARY_LABEL.format(var='n')} AS label, "
             f"count(*) AS count",
             known=KNOWN_LABELS,
         )
         central = self._read(
-            f"MATCH (n) WHERE n.community IS NOT NULL AND n.pagerank IS NOT NULL "
-            f"WITH n.community AS community, n ORDER BY n.pagerank DESC, n.id "
-            f"WITH community, collect({ENTITY_REF.format(var='n')})[0..$members] AS members "
-            f"RETURN community, members",
+            f"MATCH (n) WHERE n.{group_property} IS NOT NULL AND n.pagerank IS NOT NULL "
+            f"WITH n.{group_property} AS group, n ORDER BY n.pagerank DESC, n.id "
+            f"WITH group, collect({ENTITY_REF.format(var='n')})[0..$members] AS members "
+            f"RETURN group, members",
             members=COMMUNITY_MEMBERS,
             known=KNOWN_LABELS,
         )
-        return community_composition(rows, {row["community"]: row["members"] for row in central})
+        return group_composition(rows, {row["group"]: row["members"] for row in central})
+
+    def similar(self, label: Label, entity_id: str, limit: int) -> dict[str, Any] | None:
+        """Entities of the same type whose neighbourhood resembles this one's.
+
+        Two requests rather than one. The vector index refuses a null vector, so whether
+        this entity carries one has to be known before the search is asked for, and the
+        answer is worth returning: an entity without relationships has no neighbourhood
+        to compare, which is a different thing from having no match.
+
+        The search is for one neighbour more than asked, because the nearest vector to an
+        entity is always its own.
+        """
+        found = self._read(
+            f"MATCH (n:{label} {{id: $id}}) "
+            f"RETURN n.{embeddings.EMBEDDING_PROPERTY} IS NOT NULL AS comparable",
+            id=entity_id,
+        )
+        if not found:
+            return None
+        if not found[0]["comparable"]:
+            return {"comparable": False, "items": []}
+        items = self._read(
+            f"MATCH (n:{label} {{id: $id}}) "
+            f"CALL db.index.vector.queryNodes($index, $candidates, "
+            f"     n.{embeddings.EMBEDDING_PROPERTY}) YIELD node AS m "
+            f"WITH n, m WHERE m <> n "
+            f"RETURN {ENTITY_REF.format(var='m')} AS entity, "
+            # Recomputed from the vectors rather than yielded by the index, which hands
+            # back its own ordering score. Both are Neo4j's normalised cosine, (1 + cos)
+            # / 2, so a reader sees 1 for identical and 0.5 for unrelated.
+            f"       vector.similarity.cosine(n.{embeddings.EMBEDDING_PROPERTY}, "
+            f"           m.{embeddings.EMBEDDING_PROPERTY}) AS score, "
+            f"       coalesce(m.pagerank, 0.0) AS importance, "
+            # What connects the two directly, if anything. A structural embedding finds
+            # entities wired to the same things, which are often not wired to each other:
+            # saying which is the case is what makes the result readable.
+            f"       COLLECT {{ MATCH (n)-[r]-(m) RETURN DISTINCT type(r) AS type "
+            f"                  ORDER BY type }} AS connections "
+            f"ORDER BY score DESC, entity.name LIMIT $limit",
+            id=entity_id,
+            index=embeddings.index_name(str(label)),
+            candidates=limit + 1,
+            limit=limit,
+            known=KNOWN_LABELS,
+        )
+        return {"comparable": True, "items": items}
 
     def repurposing(self, disease_id: str, limit: int) -> dict[str, Any] | None:
         """Repurposing candidates for a disease, with the evidence behind each one.

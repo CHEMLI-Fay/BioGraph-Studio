@@ -52,7 +52,7 @@
     }
 
     <div class="columns">
-      <section class="card rise" style="--i: 2" aria-labelledby="connections-title">
+      <section class="card rise relationships" style="--i: 2" aria-labelledby="connections-title">
         <h2 id="connections-title">{{ t('entity.connections') }}</h2>
         <p class="hint">{{ t('entity.connectionsHint') }}</p>
         <ul class="summary">
@@ -104,9 +104,16 @@
           }
         </dl>
       </section>
+
+      <app-similar-entities
+        class="rise"
+        style="--i: 4"
+        [entity]="{ label: item.label, id: item.id }"
+        (picked)="openEntity($event)"
+      />
     </div>
 
-    <section class="neighbors rise" style="--i: 4" aria-labelledby="neighbors-title">
+    <section class="neighbors rise" style="--i: 5" aria-labelledby="neighbors-title">
       <div class="neighbors-head">
         <h2 id="neighbors-title">{{ t('entity.neighbours') }}</h2>
         <div class="filters" role="group" [attr.aria-label]="t('entity.filters.label')">

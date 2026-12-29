@@ -20,6 +20,7 @@ from biograph.api.models import (
     DegreeDistribution,
     Direction,
     Entity,
+    FamilyComposition,
     Label,
     Metric,
     NeighborPage,
@@ -32,6 +33,7 @@ from biograph.api.models import (
     RepurposingResult,
     Schema,
     SearchHit,
+    SimilarEntities,
 )
 from biograph.api.repository import GraphRepository
 
@@ -168,6 +170,38 @@ def components(repository: Repository, label: Label | None = None) -> dict:
 )
 def communities(repository: Repository) -> dict:
     return repository.communities()
+
+
+@router.get(
+    "/analytics/families",
+    response_model=FamilyComposition,
+    summary="K-means families over the structural embeddings",
+    description="Entities whose neighbourhoods look alike, grouped. Where a community "
+    "gathers entities connected to each other, a family gathers entities wired to the "
+    "same kinds of thing, connected or not.",
+)
+def families(repository: Repository) -> dict:
+    return repository.families()
+
+
+@router.get(
+    "/entities/{label}/{entity_id}/similar",
+    response_model=SimilarEntities,
+    summary="Entities of the same type whose neighbourhood resembles this one's",
+    description="Nearest neighbours of the entity's structural embedding, searched in "
+    "the vector index of its own type. Empty with comparable false when the entity has "
+    "no relationship to compare.",
+)
+def similar(
+    repository: Repository,
+    label: Label,
+    entity_id: str,
+    limit: Annotated[int, Query(ge=1, le=25)] = 10,
+) -> dict:
+    result = repository.similar(label, entity_id, limit)
+    if result is None:
+        raise not_found(label, entity_id)
+    return result
 
 
 @router.post(

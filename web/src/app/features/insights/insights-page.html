@@ -132,6 +132,21 @@
           </app-chart-card>
         </section>
       }
+
+      @if (families(); as view) {
+        <section class="insight rise" style="--i: 6">
+          <div class="text">
+            <p class="eyebrow">
+              <app-term key="family">{{ t('insights.families.eyebrow') }}</app-term>
+            </p>
+            <h2>{{ view.headline }}</h2>
+            <p class="note">{{ view.note }}</p>
+          </div>
+          <app-chart-card [caption]="t('insights.families.caption')" [table]="view.table">
+            <app-stacked-bars [legend]="view.legend" [rows]="view.rows" />
+          </app-chart-card>
+        </section>
+      }
     </div>
   }
 </div>

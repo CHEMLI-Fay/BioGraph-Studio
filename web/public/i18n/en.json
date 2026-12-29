@@ -502,6 +502,14 @@
       "geneOntology": {
         "term": "Gene Ontology",
         "definition": "A shared vocabulary that describes what gene products do: the biological processes they take part in, where in the cell they act and their molecular functions."
+      },
+      "embedding": {
+        "term": "Structural embedding",
+        "definition": "A short list of numbers given to every entity, built by averaging the numbers of its neighbours, so that two entities wired to the same kinds of thing end up pointing the same way. It is what lets the application answer “which genes behave like this one” without comparing every pair."
+      },
+      "family": {
+        "term": "Family",
+        "definition": "A group of entities whose neighbourhoods look alike, found by the K-means method over the structural embeddings. Unlike a community, a family does not ask its members to be connected to each other."
       }
     }
   },
@@ -824,7 +832,8 @@
       "source": "Source",
       "type": "Relationship",
       "target": "Target",
-      "community": "Community"
+      "community": "Community",
+      "family": "Family"
     },
     "degree": {
       "eyebrow": "Connections",
@@ -870,6 +879,15 @@
       "namesFailed": "The communities could not be named. Try again in a moment.",
       "namedBy": "Names written by the model from each community's composition and its most central entities.",
       "again": "Name them again"
+    },
+    "families": {
+      "eyebrow": "Families",
+      "headline": "{{count}} families gather the entities wired to the same kinds of thing.",
+      "headlineScoped": "The {{noun}} appear in {{count}} of the {{total}} families.",
+      "note": "Each bar shows the types that make up one family. Where a community gathers entities connected to each other, a family gathers entities whose neighbourhoods look alike, connected or not. Each one is named after its most central entity.",
+      "name": "Around {{member}}",
+      "unnamed": "Family {{rank}}",
+      "caption": "Types in each family"
     }
   },
   "hypotheses": {
@@ -900,5 +918,17 @@
     "again": "Again",
     "written": "Written by the model from the figures on this page, which it cannot add to. Check them before quoting.",
     "failed": "The reading could not be written. Try again in a moment."
+  },
+  "similar": {
+    "title": "Entities like this one",
+    "hint": "Wired to the same kinds of thing. Usually not connected to it.",
+    "loading": "Comparing neighbourhoods",
+    "unavailable": "The comparison could not be loaded.",
+    "notComparable": "This entity has no relationship, so it has no neighbourhood to compare.",
+    "none": "Nothing of this type resembles it.",
+    "score": "Similarity {{score}}, where 1 is the same neighbourhood and 0.5 unrelated",
+    "connectedBy": "Connected by {{types}}",
+    "unconnected": "Not connected to it",
+    "crowded": "This entity is wired to so much of the graph that these ten are barely told apart. Read them as alike, not as ranked."
   }
 }

@@ -100,6 +100,18 @@ h1 {
   gap: 20px;
 }
 
+// Three cards in two columns: the long list of relationship types takes the left column
+// over both rows, and the two shorter cards stack against it on the right. Placing the
+// similar entities on the second row of the left column instead would leave the whole
+// right half of that row empty.
+.relationships {
+  grid-row: span 2;
+}
+
+app-similar-entities {
+  grid-column: 2;
+}
+
 .card {
   display: grid;
   gap: 8px;
@@ -337,6 +349,15 @@ h1 {
 
   .columns {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  // One column: the cards follow each other instead of asking for a second one.
+  .relationships {
+    grid-row: auto;
+  }
+
+  app-similar-entities {
+    grid-column: 1;
   }
 
   .rows li {

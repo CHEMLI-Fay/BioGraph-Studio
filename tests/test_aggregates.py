@@ -1,9 +1,9 @@
 """Pure functions that turn query rows into API responses."""
 
 from biograph.api.repository import (
-    community_composition,
     component_summary,
     degree_distribution,
+    group_composition,
     metaedge_counts,
 )
 
@@ -100,18 +100,18 @@ def test_components_are_scoped_to_a_label_against_the_global_largest():
     }
 
 
-def test_communities_of_one_node_are_only_counted():
+def test_groups_of_one_node_are_only_counted():
     rows = [
-        {"community": 7, "label": "Gene", "count": 2},
-        {"community": 7, "label": "Compound", "count": 3},
-        {"community": 4, "label": "Disease", "count": 9},
-        {"community": 8, "label": "Gene", "count": 1},
-        {"community": 9, "label": "Anatomy", "count": 1},
+        {"group": 7, "label": "Gene", "count": 2},
+        {"group": 7, "label": "Compound", "count": 3},
+        {"group": 4, "label": "Disease", "count": 9},
+        {"group": 8, "label": "Gene", "count": 1},
+        {"group": 9, "label": "Anatomy", "count": 1},
     ]
     members = {7: [{"label": "Compound", "id": "DB1", "name": "Metformin"}]}
-    assert community_composition(rows, members) == {
-        "communities": [
-            # A community without central members of its own comes back with none.
+    assert group_composition(rows, members) == {
+        "groups": [
+            # A group without central members of its own comes back with none.
             {"id": 4, "size": 9, "labels": [{"label": "Disease", "count": 9}], "members": []},
             {
                 "id": 7,

@@ -8,7 +8,7 @@ manager and dropped in a `finally` block.
 """
 
 import logging
-from collections.abc import Collection, Iterator
+from collections.abc import Collection, Iterator, Sequence
 from contextlib import contextmanager
 from typing import Any
 
@@ -170,6 +170,123 @@ def write_communities(
     return record
 
 
+def mutate_embeddings(
+    driver: Driver,
+    graph: str,
+    database: str,
+    mutate_property: str,
+    dimensions: int,
+    weights: Sequence[float],
+    normalization: float,
+    random_seed: int,
+    concurrency: int,
+) -> dict[str, Any]:
+    """Give every node a vector summarising its neighbourhood, with FastRP.
+
+    The vector stays in the projection rather than being written straight to the
+    database, because the clustering below reads it from there: one projection, two
+    algorithms, and the vectors reach the database once at the end.
+
+    The weights and the normalisation are not the library defaults; `embeddings`
+    explains what each one does and what it was measured against.
+    """
+    record = _call(
+        driver,
+        "CALL gds.fastRP.mutate($graph, {mutateProperty: $property, "
+        "embeddingDimension: $dimensions, iterationWeights: $weights, "
+        "normalizationStrength: $normalization, randomSeed: $seed, concurrency: $concurrency}) "
+        "YIELD nodePropertiesWritten, computeMillis",
+        database,
+        graph=graph,
+        property=mutate_property,
+        dimensions=dimensions,
+        weights=list(weights),
+        normalization=normalization,
+        seed=random_seed,
+        concurrency=concurrency,
+    )
+    logger.info(
+        "FastRP -> %s: %d vectors of %d dimensions, %.1fs",
+        mutate_property,
+        record["nodePropertiesWritten"],
+        dimensions,
+        record["computeMillis"] / 1000,
+    )
+    return record
+
+
+def write_families(
+    driver: Driver,
+    graph: str,
+    database: str,
+    node_property: str,
+    write_property: str,
+    k: int,
+    random_seed: int,
+    concurrency: int,
+    silhouette: bool = False,
+) -> dict[str, Any]:
+    """Group nodes by the vectors they were given, with K-means.
+
+    This answers a different question from Louvain. Louvain gathers nodes that are
+    connected to each other; K-means gathers nodes whose neighbourhoods look alike,
+    which puts two genes wired to the same kinds of thing in one family even when
+    nothing connects them.
+
+    The silhouette says how well the grouping separates, between -1 and 1, but GDS
+    computes it by comparing every node with every other node of its cluster, so it is
+    left off by default and asked for only when the measurement is the point.
+    """
+    record = _call(
+        driver,
+        "CALL gds.kmeans.write($graph, {nodeProperty: $node_property, "
+        "writeProperty: $property, k: $k, randomSeed: $seed, concurrency: $concurrency, "
+        "computeSilhouette: $silhouette}) "
+        "YIELD nodePropertiesWritten, communityDistribution, averageDistanceToCentroid, "
+        "averageSilhouette, computeMillis",
+        database,
+        graph=graph,
+        node_property=node_property,
+        property=write_property,
+        k=k,
+        seed=random_seed,
+        concurrency=concurrency,
+        silhouette=silhouette,
+    )
+    logger.info(
+        "K-means -> %s: %d nodes in %d families, largest %d, smallest %d, "
+        "mean distance to centre %.3f%s, %.1fs",
+        write_property,
+        record["nodePropertiesWritten"],
+        k,
+        record["communityDistribution"]["max"],
+        record["communityDistribution"]["min"],
+        record["averageDistanceToCentroid"],
+        f", silhouette {record['averageSilhouette']:.3f}" if silhouette else "",
+        record["computeMillis"] / 1000,
+    )
+    return record
+
+
+def persist(driver: Driver, graph: str, database: str, properties: list[str]) -> dict[str, Any]:
+    """Copy properties held in the projection onto the stored nodes."""
+    record = _call(
+        driver,
+        "CALL gds.graph.nodeProperties.write($graph, $properties) "
+        "YIELD propertiesWritten, writeMillis",
+        database,
+        graph=graph,
+        properties=properties,
+    )
+    logger.info(
+        "Wrote %s onto %d nodes, %.1fs",
+        ", ".join(properties),
+        record["propertiesWritten"],
+        record["writeMillis"] / 1000,
+    )
+    return record
+
+
 def estimate(driver: Driver, procedure: str, graph: str, database: str, **config: Any) -> str:
     """Report the heap an algorithm would need, without running it."""
     if procedure not in ESTIMABLE:
@@ -188,6 +305,8 @@ def estimate(driver: Driver, procedure: str, graph: str, database: str, **config
 ESTIMABLE = frozenset(
     {
         "gds.betweenness.write",
+        "gds.fastRP.mutate",
+        "gds.kmeans.write",
         "gds.louvain.write",
         "gds.nodeSimilarity.write",
         "gds.pageRank.write",

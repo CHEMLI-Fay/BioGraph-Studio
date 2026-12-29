@@ -502,6 +502,14 @@
       "geneOntology": {
         "term": "Gene Ontology",
         "definition": "Un vocabulaire partagé qui décrit ce que font les produits des gènes : les processus biologiques auxquels ils participent, l'endroit de la cellule où ils agissent et leurs fonctions moléculaires."
+      },
+      "embedding": {
+        "term": "Plongement structurel",
+        "definition": "Une courte suite de nombres attribuée à chaque entité, construite en moyennant celles de ses voisins, de sorte que deux entités câblées aux mêmes sortes de choses finissent par pointer dans la même direction. C'est ce qui permet de répondre à « quels gènes se comportent comme celui-ci » sans comparer toutes les paires."
+      },
+      "family": {
+        "term": "Famille",
+        "definition": "Un groupe d'entités au voisinage semblable, trouvé par la méthode des K-moyennes sur les plongements structurels. À la différence d'une communauté, une famille n'exige pas que ses membres soient reliés entre eux."
       }
     }
   },
@@ -824,7 +832,8 @@
       "source": "Source",
       "type": "Relation",
       "target": "Cible",
-      "community": "Communauté"
+      "community": "Communauté",
+      "family": "Famille"
     },
     "degree": {
       "eyebrow": "Connexions",
@@ -870,6 +879,15 @@
       "namesFailed": "Les communautés n'ont pas pu être nommées. Réessayez dans un instant.",
       "namedBy": "Noms écrits par le modèle à partir de la composition de chaque communauté et de ses entités les plus centrales.",
       "again": "Nommer à nouveau"
+    },
+    "families": {
+      "eyebrow": "Familles",
+      "headline": "{{count}} familles regroupent les entités câblées aux mêmes sortes de choses.",
+      "headlineScoped": "Les {{noun}} apparaissent dans {{count}} des {{total}} familles.",
+      "note": "Chaque barre montre les types qui composent une famille. Là où une communauté regroupe des entités reliées entre elles, une famille regroupe des entités au voisinage semblable, reliées ou non. Chacune porte le nom de son entité la plus centrale.",
+      "name": "Autour de {{member}}",
+      "unnamed": "Famille {{rank}}",
+      "caption": "Types dans chaque famille"
     }
   },
   "hypotheses": {
@@ -900,5 +918,17 @@
     "again": "Relancer",
     "written": "Écrit par le modèle à partir des chiffres de cette page, auxquels il ne peut rien ajouter. Vérifiez-les avant de les citer.",
     "failed": "La lecture n'a pas pu être écrite. Réessayez dans un instant."
+  },
+  "similar": {
+    "title": "Entités semblables",
+    "hint": "Câblées aux mêmes sortes de choses. En général sans lien direct avec elle.",
+    "loading": "Comparaison des voisinages",
+    "unavailable": "La comparaison n'a pas pu être chargée.",
+    "notComparable": "Cette entité n'a aucune relation : elle n'a pas de voisinage à comparer.",
+    "none": "Rien de ce type ne lui ressemble.",
+    "score": "Similarité {{score}}, où 1 est le même voisinage et 0,5 aucun rapport",
+    "connectedBy": "Reliée par {{types}}",
+    "unconnected": "Sans lien direct",
+    "crowded": "Cette entité est câblée à une telle part du graphe que ces dix-là se distinguent à peine. À lire comme semblables, pas comme classées."
   }
 }
