@@ -54,6 +54,8 @@ class Neighbor(BaseModel):
     direction: Direction
     relationship_properties: dict[str, Any]
     entity: EntityRef
+    # The PageRank the page is ordered by, so a view can rank what it drew without asking again.
+    importance: float
 
 
 class NeighborPage(BaseModel):

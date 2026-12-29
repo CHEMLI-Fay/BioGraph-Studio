@@ -41,6 +41,22 @@ export const RAIL_ITEMS: NavItem[] = [
 ];
 
 /**
+ * The three ways the Explore space looks at the graph, offered together above it: the
+ * network around an entity, the chains between two of them, and the body they sit in. They
+ * are views of one subject, so they belong to one space rather than to three rail entries.
+ */
+export const EXPLORE_MODES: NavItem[] = [
+  { kind: 'explore', icon: KIND_ICONS.explore, title: 'nav.modes.network', url: START_URL },
+  { kind: 'paths', icon: KIND_ICONS.paths, title: 'nav.modes.chains', url: '/paths' },
+  { kind: 'atlas', icon: KIND_ICONS.atlas, title: 'nav.modes.body', url: '/atlas' },
+];
+
+/** True for the views the Explore space gathers; an entity's record is one of them. */
+export function inExploreSpace(kind: TabKind | undefined): boolean {
+  return kind === 'explore' || kind === 'paths' || kind === 'atlas' || kind === 'entity';
+}
+
+/**
  * Every destination, for the command palette: the four spaces plus the views that do not
  * hold a rail entry of their own, so the keyboard still reaches them directly.
  */

@@ -97,10 +97,28 @@
     </button>
   </nav>
 
-  <!-- A tour drives the workspace from above it, so it covers nothing a view draws. -->
-  @if (tours.tour(); as tour) {
-    <app-tour-band class="tour-band" [tour]="tour" />
-  }
+  <!-- Above the workspace, so they cover nothing a view draws: the ways of looking at the
+       space, then the tour running through it. -->
+  <div class="bands">
+    @if (inExplore()) {
+      <nav class="modes" [attr.aria-label]="t('nav.modes.label')">
+        @for (mode of modes; track mode.kind) {
+          <button
+            class="mode"
+            type="button"
+            [class.active]="modeKind() === mode.kind"
+            [attr.aria-current]="modeKind() === mode.kind ? 'page' : null"
+            (click)="go(mode)"
+          >
+            <ng-icon [name]="mode.icon" size="15" />{{ t(mode.title) }}
+          </button>
+        }
+      </nav>
+    }
+    @if (tours.tour(); as tour) {
+      <app-tour-band class="tour-band" [tour]="tour" />
+    }
+  </div>
 
   <main class="workspace">
     <router-outlet />

@@ -28,6 +28,7 @@ function neighborPage(label: string, total: number, names: string[]): NeighborPa
       direction: label === 'Disease' ? 'in' : 'out',
       relationship_properties: {},
       entity: { label, id: `${label}:${index}`, name },
+      importance: names.length - index,
     })),
   };
 }

@@ -11,6 +11,8 @@ export interface NodeData {
   icon: string;
   /** Photograph of the label, drawn inside the node an exploration starts from. */
   image: string;
+  /** PageRank, where the view knows it. A node without one is never filtered out. */
+  importance?: number;
 }
 
 export interface EdgeData {
@@ -46,8 +48,8 @@ export function parseNodeId(value: string | null | undefined): EntityKey | null 
   return label in LABEL_STYLES ? { label, id: value.slice(separator + 1) } : null;
 }
 
-export function toNode(entity: EntityRef): NodeData {
-  return {
+export function toNode(entity: EntityRef, importance?: number): NodeData {
+  const data: NodeData = {
     id: nodeId(entity),
     label: entity.label,
     entityId: entity.id,
@@ -55,6 +57,7 @@ export function toNode(entity: EntityRef): NodeData {
     icon: nodeIcon(entity.label),
     image: labelStyle(entity.label).image,
   };
+  return importance === undefined ? data : { ...data, importance };
 }
 
 /**
@@ -79,7 +82,10 @@ function edge(from: string, type: string, to: string, direction: Direction): Edg
 export function neighborElements(center: EntityRef, neighbors: Neighbor[]): GraphElements {
   const centerId = nodeId(center);
   return {
-    nodes: [toNode(center), ...neighbors.map((neighbor) => toNode(neighbor.entity))],
+    nodes: [
+      toNode(center),
+      ...neighbors.map((neighbor) => toNode(neighbor.entity, neighbor.importance)),
+    ],
     edges: neighbors.map((neighbor) =>
       edge(centerId, neighbor.relationship_type, nodeId(neighbor.entity), neighbor.direction),
     ),

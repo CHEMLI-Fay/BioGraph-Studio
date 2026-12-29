@@ -188,6 +188,16 @@ def test_neighbors_expose_relationship_properties(client):
     assert page["items"][0]["relationship_properties"] == {"actions": ["inhibitor"]}
 
 
+def test_neighbors_carry_the_importance_they_are_ordered_by(client):
+    """A view that drew a page can rank what it drew without asking for each entity again."""
+    page = client.get("/api/entities/Gene/2/neighbors").json()
+    assert [(i["entity"]["name"], i["importance"]) for i in page["items"]] == [
+        ("GENEA", 3.0),
+        ("Betamycin", 1.5),
+        ("GENEC", 0.5),
+    ]
+
+
 def test_paths_return_every_shortest_path(client):
     params = {
         "source_label": "Compound",

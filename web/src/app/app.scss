@@ -196,11 +196,70 @@
   flex: 1;
 }
 
-.tour-band {
+// The bands above the workspace. Empty, the row takes no height at all.
+.bands {
   grid-column: 2;
   grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tour-band {
   min-width: 0;
   margin: 0 8px 8px 0;
+}
+
+// The ways of looking at the Explore space, as wide as its three names and no wider.
+.modes {
+  display: flex;
+  gap: 2px;
+  align-self: start;
+  padding: 3px;
+  margin: 0 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  animation: drop-band var(--duration) var(--ease-out) both;
+}
+
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+
+  &.active {
+    background: var(--surface-active);
+    color: var(--text);
+  }
+}
+
+@keyframes drop-band {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 // Workspace: the active tab, on a raised sheet framed by the chrome.

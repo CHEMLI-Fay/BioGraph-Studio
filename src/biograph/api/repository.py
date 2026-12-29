@@ -364,6 +364,7 @@ class GraphRepository:
             f"  RETURN {{relationship_type: type(r), "
             f"          direction: {DIRECTION.format(rel='r', node='n')}, "
             f"          relationship_properties: properties(r), "
+            f"          importance: coalesce(m.pagerank, 0.0), "
             f"          entity: {ENTITY_REF.format(var='m')}}} "
             f"}} AS items",
             id=entity_id,

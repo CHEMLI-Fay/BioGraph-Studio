@@ -6,7 +6,7 @@ import { RouterOutlet } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
 
-import { NavItem, railFor } from './core/navigation';
+import { EXPLORE_MODES, NavItem, inExploreSpace, railFor } from './core/navigation';
 import { Preferences } from './core/preferences';
 import { Session } from './core/session';
 import { Workspace } from './core/workspace';
@@ -61,8 +61,17 @@ export class App {
 
   protected readonly nav = computed(() => railFor(this.session.role()));
 
-  /** The rail highlights the view of the active tab; an entity page belongs to exploring. */
+  /** The rail highlights the space of the active tab, and Explore gathers four views. */
   protected readonly activeKind = computed(() => {
+    const kind = this.workspace.active()?.kind;
+    return inExploreSpace(kind) ? 'explore' : kind;
+  });
+
+  protected readonly modes = EXPLORE_MODES;
+  /** The modes show above the Explore space only, where they are the ways of looking. */
+  protected readonly inExplore = computed(() => inExploreSpace(this.workspace.active()?.kind));
+  /** Which way of looking is on screen; an entity's record belongs to the network. */
+  protected readonly modeKind = computed(() => {
     const kind = this.workspace.active()?.kind;
     return kind === 'entity' ? 'explore' : kind;
   });

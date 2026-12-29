@@ -16,7 +16,13 @@
     "atlas": "Atlas",
     "insights": "Comprendre",
     "people": "Personnes",
-    "hypotheses": "Pistes"
+    "hypotheses": "Pistes",
+    "modes": {
+      "label": "Façons de regarder",
+      "network": "Réseau",
+      "chains": "Chaînes",
+      "body": "Corps"
+    }
   },
   "tabs": {
     "label": "Onglets ouverts",
@@ -504,10 +510,25 @@
     "pathsFrom": "Trouver des chemins depuis cette entité",
     "restart": "Repartir de cette entité",
     "unavailable": "Cette entité n'a pas pu être chargée",
-    "legend": {
-      "title": "Types",
-      "show": "Afficher ce type",
-      "hide": "Masquer ce type"
+    "filters": {
+      "title": "Filtres",
+      "reset": "Tout afficher",
+      "fold": "Replier les filtres",
+      "unfold": "Déplier les filtres",
+      "shown": "{{nodes}} entités sur {{total}}, {{edges}} liens",
+      "types": "Types d'entité",
+      "links": "Types de lien",
+      "importance": "Importance",
+      "keep": "Garde les {{percent}} % les plus importantes",
+      "next": "Prochain déploiement",
+      "direction": "Sens de parcours des liens",
+      "directions": {
+        "both": "Les deux",
+        "out": "Sortants",
+        "in": "Entrants"
+      },
+      "perExpansion": "Voisins à la fois",
+      "neighbours": "{{count}} voisins à la fois"
     },
     "toolbar": "Outils du canevas",
     "zoomOut": "Dézoomer",
@@ -523,11 +544,22 @@
       "grouped": "Groupée",
       "groupedHint": "Les nœuds triés par type"
     },
-    "perExpansion": "Par déploiement",
+    "scene": {
+      "mode": "Mode de dessin du graphe",
+      "flat": "Plan",
+      "flatHint": "Le graphe sur un canevas, disposé et filtré",
+      "space": "Espace",
+      "spaceHint": "Le graphe dans l'espace, par couches selon la distance à l'entité de départ",
+      "canvas": "Le graphe dans l'espace. Faites glisser pour le tourner, cliquez sur une entité pour la sélectionner.",
+      "opening": "Ouverture de la scène",
+      "hint": "Glisser pour tourner · double-cliquer pour déployer",
+      "leftOut": "{{shown}} entités dessinées, {{left}} laissées de côté",
+      "unavailable": "Ce navigateur n'a pas pu dessiner le graphe dans l'espace."
+    },
     "expandWith": "Déployer avec",
     "anyLabel": "Tous les types",
     "loading": "Chargement des voisins",
-    "hint": "Double-cliquez sur un nœud pour le déployer · clic droit pour plus",
+    "hint": "Double-clic pour déployer · clic droit pour plus",
     "menu": {
       "expand": "Déployer",
       "expandBy": "Déployer avec un type",

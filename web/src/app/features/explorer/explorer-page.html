@@ -4,9 +4,32 @@
     class="graph-canvas canvas"
     role="application"
     tabindex="0"
+    [class.away]="inSpace()"
     [attr.aria-label]="t('explorer.canvas')"
     (contextmenu)="$event.preventDefault()"
   ></div>
+
+  <!-- The scene, and the library that draws it, are fetched the first time space is asked for. -->
+  @if (inSpace()) {
+    @defer {
+      <app-graph-scene
+        class="scene"
+        [graph]="scene()"
+        [selected]="selected()?.id ?? null"
+        [dark]="dark()"
+        [still]="reducedMotion()"
+        (picked)="selectById($event)"
+        (opened)="expand($event)"
+        (unavailable)="sceneUnavailable()"
+      />
+    } @loading (minimum 200ms) {
+      <div class="scene loading-scene">
+        <span class="chip status-chip">
+          <ng-icon name="lucideLoaderCircle" class="spin" />{{ t('explorer.scene.opening') }}
+        </span>
+      </div>
+    }
+  }
 
   <header class="focus panel">
     @if (root(); as start) {
@@ -70,111 +93,242 @@
 
   @if (legend().length) {
     <section
-      class="legend panel"
+      class="filters panel"
       cdkDrag
       cdkDragBoundary=".explorer"
+      [class.folded]="filtersFolded()"
       [cdkDragFreeDragPosition]="legendPosition()"
       (cdkDragEnded)="legendMoved($event)"
-      [attr.aria-label]="t('explorer.legend.title')"
+      [attr.aria-label]="t('explorer.filters.title')"
     >
       <header class="widget-head" cdkDragHandle>
         <ng-icon name="lucideGripVertical" size="14" class="grip" />
-        <h2>{{ t('explorer.legend.title') }}</h2>
-        <span class="faint">{{ counts().nodes | count }} · {{ counts().edges | count }}</span>
-      </header>
-      <ul>
-        @for (entry of legend(); track entry.label) {
-          <li>
-            <button
-              type="button"
-              [class.off]="hidden().has(entry.label)"
-              [attr.aria-pressed]="!hidden().has(entry.label)"
-              [matTooltip]="
-                hidden().has(entry.label) ? t('explorer.legend.show') : t('explorer.legend.hide')
-              "
-              matTooltipPosition="right"
-              (click)="toggleLabel(entry.label)"
-            >
-              <span class="swatch" [style.background]="labelStyles[entry.label].color"></span>
-              <span class="legend-name">{{ typeTitle(entry.label) }}</span>
-              <span class="legend-count">{{ entry.count | count }}</span>
-              <ng-icon
-                [name]="hidden().has(entry.label) ? 'lucideEyeOff' : 'lucideEye'"
-                size="13"
-                class="eye"
-              />
-            </button>
-          </li>
+        <h2>{{ t('explorer.filters.title') }}</h2>
+        @if (filtered()) {
+          <button class="link-btn" type="button" (click)="resetFilters()">
+            {{ t('explorer.filters.reset') }}
+          </button>
         }
-      </ul>
+        <button
+          class="icon-btn sm"
+          type="button"
+          [attr.aria-expanded]="!filtersFolded()"
+          [attr.aria-label]="
+            t(filtersFolded() ? 'explorer.filters.unfold' : 'explorer.filters.fold')
+          "
+          (click)="toggleFilters()"
+        >
+          <ng-icon [name]="filtersFolded() ? 'lucideChevronDown' : 'lucideChevronUp'" size="14" />
+        </button>
+      </header>
+
+      <p class="shown" aria-live="polite">
+        {{
+          t('explorer.filters.shown', {
+            nodes: visible().nodes,
+            total: counts().nodes,
+            edges: visible().edges,
+          })
+        }}
+      </p>
+
+      @if (!filtersFolded()) {
+        <div class="filters-body">
+          <section class="group">
+            <h3>{{ t('explorer.filters.types') }}</h3>
+            <ul>
+              @for (entry of legend(); track entry.label) {
+                <li>
+                  <button
+                    type="button"
+                    [class.off]="hiddenLabels().has(entry.label)"
+                    [attr.aria-pressed]="!hiddenLabels().has(entry.label)"
+                    (click)="toggleLabel(entry.label)"
+                  >
+                    <span class="swatch" [style.background]="labelStyles[entry.label].color"></span>
+                    <span class="row-name">{{ typeTitle(entry.label) }}</span>
+                    <span class="row-count">{{ entry.count | count }}</span>
+                    <ng-icon
+                      [name]="hiddenLabels().has(entry.label) ? 'lucideEyeOff' : 'lucideEye'"
+                      size="13"
+                      class="eye"
+                    />
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+
+          @if (linkLegend().length) {
+            <section class="group">
+              <h3>{{ t('explorer.filters.links') }}</h3>
+              <ul>
+                @for (entry of linkLegend(); track entry.type) {
+                  <li>
+                    <button
+                      type="button"
+                      [class.off]="hiddenTypes().has(entry.type)"
+                      [attr.aria-pressed]="!hiddenTypes().has(entry.type)"
+                      (click)="toggleType(entry.type)"
+                    >
+                      <span class="row-name link-name">{{ entry.type }}</span>
+                      <span class="row-count">{{ entry.count | count }}</span>
+                      <ng-icon
+                        [name]="hiddenTypes().has(entry.type) ? 'lucideEyeOff' : 'lucideEye'"
+                        size="13"
+                        class="eye"
+                      />
+                    </button>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+
+        <!-- Below the lists, and never scrolled away: what is kept, and what comes next. -->
+        <div class="filters-foot">
+          <section class="group">
+            <h3>
+              <app-term key="pagerank">{{ t('explorer.filters.importance') }}</app-term>
+            </h3>
+            <input
+              class="slider"
+              type="range"
+              min="10"
+              max="100"
+              step="10"
+              [value]="keep()"
+              [attr.aria-label]="t('explorer.filters.importance')"
+              [attr.aria-valuetext]="t('explorer.filters.keep', { percent: keep() })"
+              (input)="setKeep($any($event.target).value)"
+            />
+            <p class="faint hint-line">{{ t('explorer.filters.keep', { percent: keep() }) }}</p>
+          </section>
+
+          <section class="group">
+            <h3>{{ t('explorer.filters.next') }}</h3>
+            <div
+              class="segmented wide"
+              role="radiogroup"
+              [attr.aria-label]="t('explorer.filters.direction')"
+            >
+              @for (way of directions; track way) {
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.aria-checked]="direction() === way"
+                  (click)="setDirection(way)"
+                >
+                  {{ t('explorer.filters.directions.' + way) }}
+                </button>
+              }
+            </div>
+            <button
+              class="btn sm field-like"
+              type="button"
+              [matMenuTriggerFor]="filterMenu"
+              [attr.aria-label]="t('explorer.expandWith')"
+            >
+              <ng-icon name="lucideSlidersHorizontal" size="14" />
+              <span class="field-text">{{
+                expandLabel() ? typeTitle(expandLabel()) : t('explorer.anyLabel')
+              }}</span>
+              <ng-icon name="lucideChevronDown" size="12" />
+            </button>
+            <div
+              class="segmented wide"
+              role="radiogroup"
+              [attr.aria-label]="t('explorer.filters.perExpansion')"
+            >
+              @for (size of sizes; track size) {
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.aria-checked]="expansion() === size"
+                  [attr.aria-label]="t('explorer.filters.neighbours', { count: size })"
+                  (click)="setExpansion(size)"
+                >
+                  {{ size }}
+                </button>
+              }
+            </div>
+            <p class="faint hint-line">{{ t('explorer.filters.perExpansion') }}</p>
+          </section>
+        </div>
+      }
     </section>
   }
 
   <div class="toolbar panel" role="toolbar" [attr.aria-label]="t('explorer.toolbar')">
-    <button
-      class="icon-btn"
-      type="button"
-      [matTooltip]="t('explorer.zoomOut')"
-      [attr.aria-label]="t('explorer.zoomOut')"
-      (click)="zoomBy(0.8)"
-    >
-      <ng-icon name="lucideMinus" />
-    </button>
-    <button class="zoom" type="button" [matTooltip]="t('explorer.zoomReset')" (click)="resetZoom()">
-      {{ zoomPercent() }}%
-    </button>
-    <button
-      class="icon-btn"
-      type="button"
-      [matTooltip]="t('explorer.zoomIn')"
-      [attr.aria-label]="t('explorer.zoomIn')"
-      (click)="zoomBy(1.25)"
-    >
-      <ng-icon name="lucidePlus" />
-    </button>
-    <span class="divider"></span>
-    <button
-      class="icon-btn"
-      type="button"
-      [matTooltip]="t('explorer.fit')"
-      [attr.aria-label]="t('explorer.fit')"
-      (click)="fit()"
-    >
-      <ng-icon name="lucideScan" />
-    </button>
-    <button
-      class="btn ghost sm"
-      type="button"
-      [matMenuTriggerFor]="layoutMenu"
-      [attr.aria-label]="t('explorer.layout.label')"
-    >
-      <ng-icon name="lucideNetwork" />{{ t('explorer.layout.' + layoutName()) }}
-      <ng-icon name="lucideChevronDown" size="12" />
-    </button>
-    <span class="divider"></span>
-    <span class="toolbar-label faint">{{ t('explorer.perExpansion') }}</span>
-    <div class="segmented" role="radiogroup" [attr.aria-label]="t('explorer.perExpansion')">
-      @for (size of sizes; track size) {
-        <button
-          type="button"
-          role="radio"
-          [attr.aria-checked]="expansion() === size"
-          (click)="setExpansion(size)"
-        >
-          {{ size }}
-        </button>
-      }
+    @if (!inSpace()) {
+      <button
+        class="icon-btn"
+        type="button"
+        [matTooltip]="t('explorer.zoomOut')"
+        [attr.aria-label]="t('explorer.zoomOut')"
+        (click)="zoomBy(0.8)"
+      >
+        <ng-icon name="lucideMinus" />
+      </button>
+      <button
+        class="zoom"
+        type="button"
+        [matTooltip]="t('explorer.zoomReset')"
+        (click)="resetZoom()"
+      >
+        {{ zoomPercent() }}%
+      </button>
+      <button
+        class="icon-btn"
+        type="button"
+        [matTooltip]="t('explorer.zoomIn')"
+        [attr.aria-label]="t('explorer.zoomIn')"
+        (click)="zoomBy(1.25)"
+      >
+        <ng-icon name="lucidePlus" />
+      </button>
+      <span class="divider"></span>
+      <button
+        class="icon-btn"
+        type="button"
+        [matTooltip]="t('explorer.fit')"
+        [attr.aria-label]="t('explorer.fit')"
+        (click)="fit()"
+      >
+        <ng-icon name="lucideScan" />
+      </button>
+      <button
+        class="btn ghost sm"
+        type="button"
+        [matMenuTriggerFor]="layoutMenu"
+        [attr.aria-label]="t('explorer.layout.label')"
+      >
+        <ng-icon name="lucideNetwork" />{{ t('explorer.layout.' + layoutName()) }}
+        <ng-icon name="lucideChevronDown" size="12" />
+      </button>
+      <span class="divider"></span>
+    }
+    <div class="segmented" role="radiogroup" [attr.aria-label]="t('explorer.scene.mode')">
+      <button
+        type="button"
+        role="radio"
+        [attr.aria-checked]="!inSpace()"
+        [matTooltip]="t('explorer.scene.flatHint')"
+        (click)="setInSpace(false)"
+      >
+        {{ t('explorer.scene.flat') }}
+      </button>
+      <button
+        type="button"
+        role="radio"
+        [attr.aria-checked]="inSpace()"
+        [matTooltip]="t('explorer.scene.spaceHint')"
+        (click)="setInSpace(true)"
+      >
+        {{ t('explorer.scene.space') }}
+      </button>
     </div>
-    <button
-      class="btn ghost sm"
-      type="button"
-      [class.filtered]="expandLabel()"
-      [matMenuTriggerFor]="filterMenu"
-      [attr.aria-label]="t('explorer.expandWith')"
-    >
-      <ng-icon name="lucideSlidersHorizontal" />
-      {{ expandLabel() ? typeTitle(expandLabel()) : t('explorer.anyLabel') }}
-    </button>
   </div>
 
   <div class="status" aria-live="polite">
@@ -196,7 +350,14 @@
     }
   </div>
 
-  <p class="hint faint">{{ t('explorer.hint') }}</p>
+  <p class="hint faint">
+    {{ t(inSpace() ? 'explorer.scene.hint' : 'explorer.hint') }}
+    @if (inSpace() && sceneLeftOut()) {
+      <span class="left-out">{{
+        t('explorer.scene.leftOut', { shown: scene().nodes.length, left: sceneLeftOut() })
+      }}</span>
+    }
+  </p>
 
   <span
     class="menu-anchor"
@@ -282,7 +443,7 @@
     <div class="menu-heading">
       <span class="eyebrow">{{ t('explorer.expandWith') }}</span>
     </div>
-    <button mat-menu-item (click)="expandLabel.set('')">
+    <button mat-menu-item (click)="setExpandLabel('')">
       <span class="menu-row"
         ><span class="check">
           @if (!expandLabel()) {
@@ -292,7 +453,7 @@
       >
     </button>
     @for (label of labels; track label) {
-      <button mat-menu-item (click)="expandLabel.set(label)">
+      <button mat-menu-item (click)="setExpandLabel(label)">
         <span class="menu-row">
           <span class="check">
             @if (label === expandLabel()) {

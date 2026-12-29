@@ -23,7 +23,7 @@ import { Observable, Subscription, forkJoin } from 'rxjs';
 
 import { GraphApi } from '../../core/graph-api';
 import { LABELS, LABEL_STYLES } from '../../core/labels';
-import { EntityRef, NeighborQuery } from '../../core/models';
+import { Direction, EntityRef, NeighborQuery } from '../../core/models';
 import { ExpansionSize, Preferences } from '../../core/preferences';
 import { Workspace } from '../../core/workspace';
 import { EntityAvatar } from '../../shared/entity-avatar';
@@ -39,10 +39,15 @@ import {
 } from '../../shared/graph/graph-elements';
 import { canvasColors, graphStylesheet } from '../../shared/graph/graph-style';
 import { CountPipe } from '../../shared/numbers';
+import { Term } from '../glossary/term';
+import { GraphScene } from './graph-scene';
 import { ExpandFilter, Inspector } from './inspector';
+import { SceneGraph, SceneSource, sceneFrom } from './scene-graph';
 
 /** Beyond this, layout and rendering slow down noticeably in the browser. */
 const MAX_NODES = 400;
+/** Entities the scene draws at most: beyond this, depth stops reading as depth. */
+const MAX_IN_SPACE = 150;
 const SAVE_DELAY_MS = 400;
 const NOTICE_MS = 2800;
 /** Spacing of the dot grid at zoom 1, in pixels. */
@@ -55,14 +60,34 @@ interface Progress {
   total: number;
 }
 
+/** The set with `value` added, or without it when it was already there. */
+function toggled(values: ReadonlySet<string>, value: string): ReadonlySet<string> {
+  const next = new Set(values);
+  if (!next.delete(value)) {
+    next.add(value);
+  }
+  return next;
+}
+
+/** An entity of a saved canvas: its reference, plus the importance the filters rank it by. */
+interface SavedNode extends EntityRef {
+  importance?: number;
+}
+
 /** What a tab keeps of an exploration to restore it exactly, saved with the workspace. */
 interface ExplorerState {
   root: string;
-  nodes: EntityRef[];
+  nodes: SavedNode[];
   edges: EdgeData[];
   positions: Record<string, Position>;
   loaded: [string, Progress][];
   hidden: string[];
+  hiddenTypes?: string[];
+  keep?: number;
+  direction?: Direction;
+  expandLabel?: string;
+  filtersFolded?: boolean;
+  inSpace?: boolean;
   layout: LayoutName;
   viewport: { zoom: number; pan: Position };
   selected: string | null;
@@ -72,8 +97,10 @@ interface ExplorerState {
 /**
  * The graph as a workspace: a canvas filling the tab, with floating widgets around it.
  * Double-click expands a node, right-click opens its actions, the inspector shows the
- * selection, the legend filters labels, and the toolbar zooms and lays out. The whole view
- * is saved with its tab, so it comes back as it was left.
+ * selection, and the toolbar zooms, lays out and switches to space. The filters panel stays
+ * open beside the canvas: it says what is drawn, hides a kind of entity, a kind of link or
+ * the entities below the importance kept, and sets what the next expansion asks for. The
+ * whole view is saved with its tab, so it comes back as it was left.
  */
 @Component({
   selector: 'app-explorer-page',
@@ -82,11 +109,13 @@ interface ExplorerState {
     CdkDragHandle,
     CountPipe,
     EntityAvatar,
+    GraphScene,
     Inspector,
     MatDividerModule,
     MatMenuModule,
     MatTooltip,
     NgIcon,
+    Term,
     TranslocoDirective,
   ],
   templateUrl: './explorer-page.html',
@@ -124,12 +153,42 @@ export class ExplorerPage {
   });
   protected readonly selected = signal<NodeData | null>(null);
   protected readonly selectedInView = signal(0);
+  /** Kinds of entity on the canvas and how many of each, for the filters. */
   protected readonly legend = signal<{ label: string; count: number }[]>([]);
+  /** Kinds of link on the canvas and how many of each, for the filters. */
+  protected readonly linkLegend = signal<{ type: string; count: number }[]>([]);
   protected readonly counts = signal({ nodes: 0, edges: 0 });
-  protected readonly hidden = signal<ReadonlySet<string>>(new Set());
+  /** What the filters leave on screen, which is what the panel reports. */
+  protected readonly visible = signal({ nodes: 0, edges: 0 });
+  protected readonly hiddenLabels = signal<ReadonlySet<string>>(new Set());
+  protected readonly hiddenTypes = signal<ReadonlySet<string>>(new Set());
+  /** Share of the entities to keep, most important first; 100 keeps every one. */
+  protected readonly keep = signal(100);
+  /** Which way the next expansion follows relationships. */
+  protected readonly direction = signal<Direction>('both');
+  protected readonly directions: Direction[] = ['both', 'out', 'in'];
+  protected readonly filtersFolded = signal(false);
+  /** True while the graph is shown in space instead of on the canvas. */
+  protected readonly inSpace = signal(false);
+  /** The entities and relationships the scene draws, rebuilt whenever the canvas changes. */
+  protected readonly scene = signal<SceneGraph>({ nodes: [], edges: [] });
+  /** Entities the scene left out because the canvas holds more than it draws. */
+  protected readonly sceneLeftOut = signal(0);
+  protected readonly dark = computed(() => this.preferences.mode() === 'dark');
+  protected readonly reducedMotion = this.preferences.reducedMotion;
   protected readonly layoutName = signal<LayoutName>('organic');
-  /** Label the toolbar limits expansions to, or empty for every label. */
+  /** Label expansions are limited to, or empty for every label. */
   protected readonly expandLabel = signal('');
+
+  /** True once anything is filtered, so the panel can offer to undo it in one click. */
+  protected readonly filtered = computed(
+    () =>
+      this.hiddenLabels().size > 0 ||
+      this.hiddenTypes().size > 0 ||
+      this.keep() < 100 ||
+      this.direction() !== 'both' ||
+      this.expandLabel() !== '',
+  );
   protected readonly zoom = signal(1);
   protected readonly zoomPercent = computed(() => Math.round(this.zoom() * 100));
   protected readonly full = signal(false);
@@ -195,8 +254,9 @@ export class ExplorerPage {
     });
   }
 
+  /** The name of a type, translated: the filters and the menus list entities by type. */
   protected typeTitle(label: string): string {
-    return LABEL_STYLES[label]?.title ?? label;
+    return label in LABEL_STYLES ? this.transloco.translate(`types.${label}.title`) : label;
   }
 
   // ---- Commands from the toolbar, the inspector, the menu and the keyboard ----
@@ -309,15 +369,76 @@ export class ExplorerPage {
   }
 
   protected toggleLabel(label: string): void {
-    this.hidden.update((hidden) => {
-      const next = new Set(hidden);
-      if (!next.delete(label)) {
-        next.add(label);
-      }
-      return next;
-    });
-    this.applyHidden();
+    this.hiddenLabels.update((hidden) => toggled(hidden, label));
+    this.applyFilters();
     this.scheduleSave();
+  }
+
+  protected toggleType(type: string): void {
+    this.hiddenTypes.update((hidden) => toggled(hidden, type));
+    this.applyFilters();
+    this.scheduleSave();
+  }
+
+  protected setKeep(value: string): void {
+    this.keep.set(Number(value));
+    this.applyFilters();
+    this.scheduleSave();
+  }
+
+  protected setDirection(direction: Direction): void {
+    this.direction.set(direction);
+    this.scheduleSave();
+  }
+
+  protected setExpandLabel(label: string): void {
+    this.expandLabel.set(label);
+    this.scheduleSave();
+  }
+
+  /** Puts every filter back, so a crowded canvas is one click from whole again. */
+  protected resetFilters(): void {
+    this.hiddenLabels.set(new Set());
+    this.hiddenTypes.set(new Set());
+    this.keep.set(100);
+    this.direction.set('both');
+    this.expandLabel.set('');
+    this.applyFilters();
+    this.scheduleSave();
+  }
+
+  protected toggleFilters(): void {
+    this.filtersFolded.update((folded) => !folded);
+    this.scheduleSave();
+  }
+
+  /** Switches between the canvas and the scene; the graph shown is the same either way. */
+  protected setInSpace(inSpace: boolean): void {
+    this.inSpace.set(inSpace);
+    if (inSpace) {
+      this.refreshScene();
+    } else {
+      // The canvas was not measured while it was away; it fits the tab again on return.
+      requestAnimationFrame(() => {
+        this.cy?.resize();
+        this.fit();
+      });
+    }
+    this.scheduleSave();
+  }
+
+  /** WebGL refused to start: the canvas takes over, and says why. */
+  protected sceneUnavailable(): void {
+    this.inSpace.set(false);
+    this.show('explorer.scene.unavailable');
+    this.scheduleSave();
+  }
+
+  protected selectById(id: string): void {
+    const node = this.cy?.getElementById(id);
+    if (node?.nonempty()) {
+      this.select(node as NodeSingular);
+    }
   }
 
   protected exploreFrom(node: NodeData): void {
@@ -388,7 +509,9 @@ export class ExplorerPage {
     this.loaded.clear();
     this.selected.set(null);
     this.root.set(null);
-    this.hidden.set(new Set());
+    this.hiddenLabels.set(new Set());
+    this.hiddenTypes.set(new Set());
+    this.keep.set(100);
     this.full.set(false);
     this.expandLabel.set(only && only in LABEL_STYLES ? only : '');
     const filter = this.toolbarFilter();
@@ -421,12 +544,18 @@ export class ExplorerPage {
     this.root.set(root);
     this.workspace.describe(this.tabId, { title: root.name, label: root.label });
     state.loaded.forEach(([key, progress]) => this.loaded.set(key, progress));
-    this.hidden.set(new Set(state.hidden));
+    this.hiddenLabels.set(new Set(state.hidden));
+    this.hiddenTypes.set(new Set(state.hiddenTypes ?? []));
+    this.keep.set(state.keep ?? 100);
+    this.direction.set(state.direction ?? 'both');
+    this.expandLabel.set(state.expandLabel ?? '');
+    this.filtersFolded.set(state.filtersFolded ?? false);
+    this.inSpace.set(state.inSpace ?? false);
     this.layoutName.set(state.layout);
     this.legendPosition.set(state.legend ?? { x: 0, y: 0 });
     cy.add([
       ...state.nodes.map((ref) => {
-        const data = toNode(ref);
+        const data = toNode(ref, ref.importance);
         return {
           group: 'nodes' as const,
           data,
@@ -436,9 +565,8 @@ export class ExplorerPage {
       ...state.edges.map((data) => ({ group: 'edges' as const, data })),
     ]);
     cy.getElementById(state.root).addClass('root');
-    this.applyHidden();
+    this.applyFilters();
     cy.viewport({ zoom: state.viewport.zoom, pan: state.viewport.pan });
-    this.refreshStats();
     const selected = state.selected ? cy.getElementById(state.selected) : null;
     if (selected?.nonempty()) {
       this.select(selected);
@@ -503,8 +631,7 @@ export class ExplorerPage {
         { duration: 420, complete: () => added.removeStyle('opacity') },
       );
     }
-    this.applyHidden();
-    this.refreshStats();
+    this.applyFilters();
     this.runLayout();
     return nodes.length;
   }
@@ -592,21 +719,53 @@ export class ExplorerPage {
     this.scheduleSave();
   }
 
-  private applyHidden(): void {
+  /**
+   * Hides what the filters exclude: a kind of entity, a kind of link, or an entity below the
+   * importance kept. The entity the exploration started from always stays, so the canvas is
+   * never empty and the filters can always be undone from what is on screen.
+   */
+  private applyFilters(): void {
     const cy = this.cy;
     if (!cy) {
       return;
     }
-    const hidden = this.hidden();
+    const labels = this.hiddenLabels();
+    const types = this.hiddenTypes();
+    const floor = this.importanceFloor();
     cy.batch(() => {
       cy.nodes().forEach((node) => {
-        node.toggleClass('hidden', hidden.has(node.data('label')) && !node.hasClass('root'));
+        const data = node.data() as NodeData;
+        // An entity whose importance the view never learned is never hidden by the slider.
+        const weak = floor !== null && (data.importance ?? Infinity) < floor;
+        node.toggleClass('hidden', !node.hasClass('root') && (labels.has(data.label) || weak));
+      });
+      cy.edges().forEach((edge) => {
+        edge.toggleClass('hidden', types.has(edge.data('type') as string));
       });
     });
     const selected = this.selected();
-    if (selected && hidden.has(selected.label) && selected.id !== this.rootId()) {
+    if (selected && cy.getElementById(selected.id).hasClass('hidden')) {
       this.clearSelection();
     }
+    this.refreshStats();
+  }
+
+  /** The importance an entity needs to stay on the canvas, or null while all are kept. */
+  private importanceFloor(): number | null {
+    const cy = this.cy;
+    const keep = this.keep();
+    if (!cy || keep >= 100) {
+      return null;
+    }
+    const scores = cy
+      .nodes()
+      .map((node) => (node.data() as NodeData).importance)
+      .filter((value): value is number => value !== undefined)
+      .sort((a, b) => b - a);
+    if (!scores.length) {
+      return null;
+    }
+    return scores[Math.max(1, Math.round((keep / 100) * scores.length)) - 1];
   }
 
   private refreshStats(): void {
@@ -622,12 +781,58 @@ export class ExplorerPage {
     this.legend.set(
       [...perLabel].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count),
     );
+    const perType = new Map<string, number>();
+    cy.edges().forEach((edge) => {
+      const type = edge.data('type') as string;
+      perType.set(type, (perType.get(type) ?? 0) + 1);
+    });
+    this.linkLegend.set(
+      [...perType]
+        .map(([type, count]) => ({ type, count }))
+        .sort((a, b) => b.count - a.count || a.type.localeCompare(b.type)),
+    );
     this.counts.set({ nodes: cy.nodes().length, edges: cy.edges().length });
+    // An edge is drawn only when both of its entities are: the filters report what is seen.
+    const shown = cy.nodes().not('.hidden');
+    this.visible.set({
+      nodes: shown.length,
+      edges: shown.edgesWith(shown).not('.hidden').length,
+    });
     this.full.set(cy.nodes().length >= MAX_NODES);
     const selected = this.selected();
     if (selected) {
       this.selectedInView.set(cy.getElementById(selected.id).connectedEdges().length);
     }
+    if (this.inSpace()) {
+      this.refreshScene();
+    }
+  }
+
+  /** The scene draws what the canvas shows: the same entities, through the same filters. */
+  private refreshScene(): void {
+    const cy = this.cy;
+    const root = this.rootId();
+    if (!cy || !root) {
+      return;
+    }
+    const shown = cy.nodes().not('.hidden');
+    const source: SceneSource = {
+      root,
+      nodes: shown.map((node) => {
+        const data = node.data() as NodeData;
+        return { id: data.id, label: data.label, name: data.name, importance: data.importance };
+      }),
+      edges: shown
+        .edgesWith(shown)
+        .not('.hidden')
+        .map((edge) => {
+          const data = edge.data() as EdgeData;
+          return [data.source, data.target] as [string, string];
+        }),
+    };
+    const { graph, leftOut } = sceneFrom(source, MAX_IN_SPACE);
+    this.scene.set(graph);
+    this.sceneLeftOut.set(leftOut);
   }
 
   private bindEvents(cy: Core): void {
@@ -691,8 +896,12 @@ export class ExplorerPage {
     );
   }
 
+  /** What the filters panel asks the next expansion for. */
   private toolbarFilter(): ExpandFilter {
-    return this.expandLabel() ? { label: this.expandLabel() } : {};
+    return {
+      label: this.expandLabel() || undefined,
+      direction: this.direction() === 'both' ? undefined : this.direction(),
+    };
   }
 
   private query(filter: ExpandFilter, offset: number): NeighborQuery {
@@ -745,12 +954,23 @@ export class ExplorerPage {
       root,
       nodes: cy.nodes().map((node) => {
         const data = node.data() as NodeData;
-        return { label: data.label, id: data.entityId, name: data.name };
+        return {
+          label: data.label,
+          id: data.entityId,
+          name: data.name,
+          importance: data.importance,
+        };
       }),
       edges: cy.edges().map((edge) => edge.data() as EdgeData),
       positions,
       loaded: [...this.loaded],
-      hidden: [...this.hidden()],
+      hidden: [...this.hiddenLabels()],
+      hiddenTypes: [...this.hiddenTypes()],
+      keep: this.keep(),
+      direction: this.direction(),
+      expandLabel: this.expandLabel(),
+      filtersFolded: this.filtersFolded(),
+      inSpace: this.inSpace(),
       layout: this.layoutName(),
       viewport: { zoom: cy.zoom(), pan: cy.pan() },
       selected: this.selected()?.id ?? null,

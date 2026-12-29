@@ -27,6 +27,8 @@ export interface Neighbor {
   direction: Direction;
   relationship_properties: Record<string, unknown>;
   entity: EntityRef;
+  /** PageRank of the neighbour, which the page is ordered by. */
+  importance: number;
 }
 
 export interface NeighborPage {

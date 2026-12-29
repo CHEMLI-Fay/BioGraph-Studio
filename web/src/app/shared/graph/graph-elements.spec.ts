@@ -13,8 +13,13 @@ const other = { label: 'Gene', id: '2', name: 'GENEB' };
 const compound = { label: 'Compound', id: '1', name: 'Alphamycin' };
 const disease = { label: 'Disease', id: 'DOID:1', name: 'Disease one' };
 
-function neighbor(entity = other, type = 'INTERACTS', direction: Neighbor['direction'] = 'both') {
-  return { relationship_type: type, direction, relationship_properties: {}, entity };
+function neighbor(
+  entity = other,
+  type = 'INTERACTS',
+  direction: Neighbor['direction'] = 'both',
+  importance = 1,
+): Neighbor {
+  return { relationship_type: type, direction, relationship_properties: {}, entity, importance };
 }
 
 describe('node ids', () => {
@@ -48,6 +53,15 @@ describe('neighborElements', () => {
     const fromB = neighborElements(other, [neighbor(gene)]).edges[0];
     expect(fromA.id).toEqual(fromB.id);
     expect(fromA.directed).toBe(false);
+  });
+
+  it('carries the importance of each neighbour, so the filters can rank what is drawn', () => {
+    const { nodes } = neighborElements(gene, [neighbor(other, 'INTERACTS', 'both', 4.5)]);
+    // The entity explored from is not the one the page ranked, so it keeps no score.
+    expect(nodes.map((node) => [node.id, node.importance])).toEqual([
+      ['Gene:1', undefined],
+      ['Gene:2', 4.5],
+    ]);
   });
 });
 

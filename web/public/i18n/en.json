@@ -16,7 +16,13 @@
     "atlas": "Atlas",
     "insights": "Understand",
     "people": "People",
-    "hypotheses": "Leads"
+    "hypotheses": "Leads",
+    "modes": {
+      "label": "Ways of looking",
+      "network": "Network",
+      "chains": "Chains",
+      "body": "Body"
+    }
   },
   "tabs": {
     "label": "Open tabs",
@@ -504,10 +510,25 @@
     "pathsFrom": "Find paths from this entity",
     "restart": "Start over from this entity",
     "unavailable": "This entity could not be loaded",
-    "legend": {
-      "title": "Types",
-      "show": "Show this type",
-      "hide": "Hide this type"
+    "filters": {
+      "title": "Filters",
+      "reset": "Reset",
+      "fold": "Fold the filters",
+      "unfold": "Unfold the filters",
+      "shown": "{{nodes}} of {{total}} entities, {{edges}} links",
+      "types": "Entity types",
+      "links": "Link types",
+      "importance": "Importance",
+      "keep": "Keeps the top {{percent}}%",
+      "next": "Next expansion",
+      "direction": "Which way links are followed",
+      "directions": {
+        "both": "Both",
+        "out": "Outgoing",
+        "in": "Incoming"
+      },
+      "perExpansion": "Neighbours at a time",
+      "neighbours": "{{count}} neighbours at a time"
     },
     "toolbar": "Canvas tools",
     "zoomOut": "Zoom out",
@@ -523,11 +544,22 @@
       "grouped": "Grouped",
       "groupedHint": "Nodes sorted by type"
     },
-    "perExpansion": "Per expansion",
+    "scene": {
+      "mode": "How the graph is drawn",
+      "flat": "Flat",
+      "flatHint": "The graph on a canvas, laid out and filtered",
+      "space": "Space",
+      "spaceHint": "The graph in space, on shells by distance from the starting entity",
+      "canvas": "The graph in space. Drag to turn it, click an entity to select it.",
+      "opening": "Opening the scene",
+      "hint": "Drag to turn · double-click to expand",
+      "leftOut": "{{shown}} entities drawn, {{left}} left out",
+      "unavailable": "This browser could not draw the graph in space."
+    },
     "expandWith": "Expand with",
     "anyLabel": "Any type",
     "loading": "Loading neighbours",
-    "hint": "Double-click a node to expand it · right-click for more",
+    "hint": "Double-click to expand · right-click for more",
     "menu": {
       "expand": "Expand",
       "expandBy": "Expand with a type",
