@@ -651,7 +651,10 @@
       "summary": "{{kind}} {{id}}, avec {{count}} relations dans le graphe.",
       "filtered": "Les filtres de la vue sont appliqués : ce ne sont pas tous les voisins.",
       "caveat": "Hetionet rassemble 29 sources publiques. Une relation est ce que l'une d'elles a enregistré, et son absence en dit autant sur ce qui a été étudié que sur le corps. Le PageRank mesure ce que le graphe contient sur une entité, pas son importance."
-    }
+    },
+    "unavailableTitle": "Cette entité n'est pas disponible",
+    "neighboursUnavailableTitle": "Les voisins ne sont pas disponibles",
+    "noMatchTitle": "Aucun voisin ne correspond"
   },
   "paths": {
     "title": "Recherche de chemins",
@@ -687,7 +690,10 @@
       "metformin": "Comment la metformine, un antidiabétique, est-elle reliée au cancer du sein ?",
       "aspirin": "Comment l'aspirine est-elle reliée à la maladie d'Alzheimer ?",
       "imatinib": "Comment l'imatinib, un médicament contre la leucémie, est-il relié au cancer du sein ?"
-    }
+    },
+    "searchingHint": "Les chaînes les plus courtes d'abord ; une recherche trop longue est arrêtée.",
+    "searchFailed": "La recherche n'a pas abouti",
+    "noneTitle": "Rien ne les relie"
   },
   "picker": {
     "placeholder": "Rechercher par nom",
@@ -767,7 +773,8 @@
       "spinalCord": "Moelle épinière",
       "boneMarrow": "Moelle osseuse",
       "skin": "Peau"
-    }
+    },
+    "chooseTitle": "Choisissez un organe"
   },
   "people": {
     "title": "Personnes",
@@ -823,7 +830,8 @@
       "unavailable": "La gestion des comptes est indisponible pour le moment. Réessayez dans un instant.",
       "failed": "La modification n'a pas pu être enregistrée. Réessayez dans un instant.",
       "load": "Les comptes n'ont pas pu être chargés. Réessayez dans un instant."
-    }
+    },
+    "loading": "Lecture des comptes"
   },
   "charts": {
     "view": "Graphique ou tableau",
@@ -918,7 +926,8 @@
       "unnamed": "Famille {{rank}}",
       "caption": "Types dans chaque famille"
     },
-    "caveat": "Ces chiffres décrivent la façon dont Hetionet est construit, pas ce qui est vrai en biologie. Un carrefour est une entité sur laquelle on a beaucoup écrit, et une communauté un groupe d'entités plus liées entre elles qu'au reste : ni l'un ni l'autre n'affirme quoi que ce soit sur le corps."
+    "caveat": "Ces chiffres décrivent la façon dont Hetionet est construit, pas ce qui est vrai en biologie. Un carrefour est une entité sur laquelle on a beaucoup écrit, et une communauté un groupe d'entités plus liées entre elles qu'au reste : ni l'un ni l'autre n'affirme quoi que ce soit sur le corps.",
+    "unavailableTitle": "Les analyses ne sont pas disponibles"
   },
   "hypotheses": {
     "title": "Hypothèses de repositionnement",
@@ -945,7 +954,16 @@
       "argument": "Argument",
       "through": "Via",
       "paths": "Chemins"
-    }
+    },
+    "pick": "Commencez par une maladie",
+    "noneTitle": "Aucune molécule ne l'atteint",
+    "failedTitle": "La recherche n'a pas abouti",
+    "examples": {
+      "alzheimer": "Maladie d'Alzheimer",
+      "sclerosis": "Sclérose en plaques",
+      "diabetes": "Diabète de type 2"
+    },
+    "pathOne": "1 chemin"
   },
   "insight": {
     "title": "Lecture de l'assistant",

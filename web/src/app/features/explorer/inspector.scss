@@ -71,7 +71,7 @@
   border-radius: 999px;
   background: rgb(255 255 255 / 92%);
   color: #101828;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -83,7 +83,7 @@
 }
 
 .identity h2 {
-  font-size: 17px;
+  font-size: var(--text-lg);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -122,12 +122,12 @@
 
   dt {
     color: var(--text-3);
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
 
   dd {
     margin: 2px 0 0;
-    font-size: 15px;
+    font-size: var(--text-lg);
     font-weight: 650;
     font-variant-numeric: tabular-nums;
   }
@@ -152,7 +152,7 @@ h3 {
 
 .hint {
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .row-skeleton {
@@ -197,19 +197,19 @@ h3 {
   gap: 6px;
   min-width: 0;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--text-sm);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .relation-type {
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 650;
   letter-spacing: 0.02em;
 }
 
 .relation-count {
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -248,12 +248,12 @@ h3 {
 
   dt {
     color: var(--text-3);
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
 
   dd {
     margin: 1px 0 0;
-    font-size: 12px;
+    font-size: var(--text-sm);
     overflow-wrap: anywhere;
   }
 }

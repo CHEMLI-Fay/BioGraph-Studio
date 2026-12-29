@@ -3,16 +3,8 @@
   container-type: inline-size;
 }
 
-.page {
-  display: grid;
-  gap: 24px;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 24px 32px 56px;
-}
-
 h2 {
-  font-size: 15px;
+  font-size: var(--text-lg);
 }
 
 ul {
@@ -69,14 +61,14 @@ ul {
   align-items: center;
   gap: 6px;
   color: var(--text-2);
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 h1 {
-  font-size: 26px;
+  font-size: var(--text-2xl);
   overflow-wrap: anywhere;
 }
 
@@ -124,7 +116,7 @@ app-similar-entities {
 
 .hint {
   color: var(--text-3);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
 }
 
 // Relationship summary: one button per row, with a bar for its count.
@@ -173,13 +165,13 @@ app-similar-entities {
 
 .rel,
 .rel-chip {
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
 
 .faint {
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .bar {
@@ -208,7 +200,7 @@ app-similar-entities {
 .count {
   min-width: 48px;
   color: var(--text-2);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -221,7 +213,7 @@ app-similar-entities {
 
   dt {
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--text-sm);
     font-weight: 550;
   }
 
@@ -255,7 +247,7 @@ app-similar-entities {
     width: auto;
     max-width: 220px;
     height: 32px;
-    font-size: 13px;
+    font-size: var(--text-base);
   }
 }
 
@@ -286,10 +278,10 @@ app-similar-entities {
       background: var(--surface-hover);
     }
 
+    // The blank state draws its own frame, so the row is only a place to put it.
     &.empty {
       display: block;
-      padding: 24px 16px;
-      text-align: center;
+      padding: 0;
     }
   }
 
@@ -310,7 +302,7 @@ app-similar-entities {
 .evidence {
   overflow: hidden;
   color: var(--text-3);
-  font-size: 12px;
+  font-size: var(--text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -343,7 +335,7 @@ app-similar-entities {
 }
 
 @container (width < 860px) {
-  .page {
+  .view {
     padding-inline: 20px;
   }
 
@@ -397,7 +389,7 @@ app-similar-entities {
   }
 
   span {
-    font-size: 12.5px;
+    font-size: var(--text-sm);
   }
 
   p {
@@ -405,7 +397,7 @@ app-similar-entities {
     margin: 2px 0 0;
     overflow: hidden;
     color: var(--text-2);
-    font-size: 13.5px;
+    font-size: var(--text-base);
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
     line-clamp: 3;

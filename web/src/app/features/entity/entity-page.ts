@@ -24,6 +24,8 @@ import { CountPipe } from '../../shared/numbers';
 import { DownloadReport } from '../../shared/report/download-report';
 import { Report, ReportSection } from '../../shared/report/report';
 import { SimilarEntities } from '../../shared/similar-entities';
+import { Blank } from '../../shared/state/blank';
+import { Working } from '../../shared/state/working';
 
 const PAGE_SIZE = 25;
 
@@ -35,6 +37,7 @@ const PAGE_SIZE = 25;
 @Component({
   selector: 'app-entity-page',
   imports: [
+    Blank,
     CountPipe,
     DownloadReport,
     EntityAvatar,
@@ -44,6 +47,7 @@ const PAGE_SIZE = 25;
     RouterLink,
     SimilarEntities,
     TranslocoDirective,
+    Working,
   ],
   templateUrl: './entity-page.html',
   styleUrl: './entity-page.scss',

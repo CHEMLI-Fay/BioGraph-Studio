@@ -71,7 +71,7 @@ export interface ColumnItem {
     .x-title,
     .peak {
       color: var(--text-3);
-      font-size: 11px;
+      font-size: var(--text-xs);
     }
     .y-axis span {
       position: absolute;

@@ -13,7 +13,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -40,6 +39,8 @@ import {
 import { GraphLegend } from '../../shared/graph/graph-legend';
 import { canvasColors, graphStylesheet } from '../../shared/graph/graph-style';
 import { LabelBadge } from '../../shared/label-badge';
+import { Blank } from '../../shared/state/blank';
+import { Working } from '../../shared/state/working';
 
 /** Paths drawn at most: beyond this their union is too dense to read. */
 const PATH_LIMIT = 25;
@@ -106,14 +107,15 @@ function compareByNames(a: Path, b: Path): number {
 @Component({
   selector: 'app-paths-page',
   imports: [
+    Blank,
     EntityPicker,
     GraphLegend,
     InsightCard,
     LabelBadge,
-    MatProgressBarModule,
     MatTooltipModule,
     NgIcon,
     TranslocoDirective,
+    Working,
   ],
   templateUrl: './paths-page.html',
   styleUrl: './paths-page.scss',

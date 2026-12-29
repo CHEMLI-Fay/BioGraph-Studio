@@ -39,7 +39,7 @@
   }
 
   h1 {
-    font-size: 26px;
+    font-size: var(--text-2xl);
   }
 
   .close {
@@ -59,7 +59,7 @@
 }
 
 .count {
-  font-size: 13px;
+  font-size: var(--text-base);
   font-weight: 600;
   opacity: 0.85;
   font-variant-numeric: tabular-nums;
@@ -81,7 +81,7 @@
 
 .description {
   color: var(--text-2);
-  font-size: 14px;
+  font-size: var(--text-md);
   line-height: 1.55;
 }
 
@@ -93,7 +93,7 @@
 
   dt {
     color: var(--text-3);
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
 
   dd {
@@ -101,14 +101,14 @@
     align-items: center;
     gap: 6px;
     margin: 2px 0 0;
-    font-size: 13px;
+    font-size: var(--text-base);
     font-weight: 500;
   }
 }
 
 .lede {
   margin: 2px 0 8px;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .ranking {
@@ -144,7 +144,7 @@
 
 .rank {
   color: var(--text-3);
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -161,7 +161,7 @@
   align-items: center;
   gap: 8px;
   color: var(--text-2);
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -192,7 +192,7 @@
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    font-size: 13px;
+    font-size: var(--text-base);
   }
 }
 
@@ -204,7 +204,7 @@
 }
 
 .type {
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 650;
   letter-spacing: 0.02em;
 }

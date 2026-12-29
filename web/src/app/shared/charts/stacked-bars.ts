@@ -72,7 +72,7 @@ export interface StackRow {
       gap: 6px 16px;
       margin-bottom: 16px;
       color: var(--text-2);
-      font-size: 12px;
+      font-size: var(--text-sm);
     }
     .legend li {
       display: flex;
@@ -105,12 +105,12 @@ export interface StackRow {
       outline: 2px solid var(--accent);
     }
     .label {
-      font-size: 12.5px;
+      font-size: var(--text-sm);
       white-space: nowrap;
     }
     .detail {
       color: var(--text-3);
-      font-size: 11px;
+      font-size: var(--text-xs);
       font-variant-numeric: tabular-nums;
       text-align: right;
       white-space: nowrap;
@@ -135,7 +135,7 @@ export interface StackRow {
       display: flex;
       justify-content: space-between;
       color: var(--text-3);
-      font-size: 11px;
+      font-size: var(--text-xs);
     }
   `,
 })

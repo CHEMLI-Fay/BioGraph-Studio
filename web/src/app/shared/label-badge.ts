@@ -15,7 +15,7 @@ import { labelStyle } from '../core/labels';
       align-items: center;
       gap: 6px;
       color: var(--text-2);
-      font-size: 12px;
+      font-size: var(--text-sm);
       font-weight: 550;
       white-space: nowrap;
     }

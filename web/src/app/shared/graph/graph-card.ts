@@ -52,7 +52,7 @@ const NAMED_EDGES = 12;
       border-top: 1px solid var(--border);
       background: var(--surface-sunken);
       color: var(--text-3);
-      font-size: 12px;
+      font-size: var(--text-sm);
     }
   `,
 })

@@ -65,7 +65,7 @@
 .tour-name {
   overflow: hidden;
   color: var(--text-3);
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -73,7 +73,7 @@
 
 .step-name {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--text-base);
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -124,7 +124,7 @@
 .count {
   flex: none;
   color: var(--text-3);
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -153,7 +153,7 @@
   margin: 0;
   max-width: 92ch;
   color: var(--text-2);
-  font-size: 13px;
+  font-size: var(--text-base);
   line-height: 1.5;
 }
 
@@ -164,7 +164,7 @@
   margin: 0;
   max-width: 92ch;
   color: var(--text-3);
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1.45;
 
   ng-icon {

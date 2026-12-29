@@ -97,7 +97,7 @@ const GROUPS: ShortcutGroup[] = [
 
       h1 {
         flex: 1;
-        font-size: 17px;
+        font-size: var(--text-lg);
         font-weight: 650;
       }
     }
@@ -143,7 +143,7 @@ const GROUPS: ShortcutGroup[] = [
       gap: 12px;
       padding: 7px 0;
       border-bottom: 1px solid var(--border);
-      font-size: 13px;
+      font-size: var(--text-base);
     }
 
     dd {

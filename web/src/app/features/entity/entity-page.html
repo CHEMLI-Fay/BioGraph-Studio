@@ -1,15 +1,20 @@
-<div class="page" *transloco="let t">
+<div class="view" *transloco="let t">
   @if (entity.isLoading() && !entity.value()) {
-    <div class="loading" role="status" [attr.aria-label]="t('entity.loading')">
+    <app-working [step]="t('entity.loading')" />
+    <div class="loading" aria-hidden="true">
       <span class="skeleton banner"></span>
       <span class="skeleton line"></span>
       <span class="skeleton panel-block"></span>
     </div>
   } @else if (entity.error()) {
-    <div class="error" role="alert">
-      <span>{{ t('entity.unavailable') }}</span>
+    <app-blank
+      icon="lucideTriangleAlert"
+      tone="bad"
+      [title]="t('entity.unavailableTitle')"
+      [message]="t('entity.unavailable')"
+    >
       <a class="btn sm" routerLink="/start">{{ t('entity.backToStart') }}</a>
-    </div>
+    </app-blank>
   } @else if (entity.value(); as item) {
     <header class="hero rise">
       <div class="banner">
@@ -166,12 +171,18 @@
       </div>
 
       @if (neighbors.error()) {
-        <div class="error" role="alert">
-          <span>{{ t('entity.neighboursUnavailable') }}</span>
+        <app-blank
+          icon="lucideTriangleAlert"
+          tone="bad"
+          [title]="t('entity.neighboursUnavailableTitle')"
+          [message]="t('entity.neighboursUnavailable')"
+        >
           <button class="btn sm" type="button" (click)="neighbors.reload()">
             {{ t('common.retry') }}
           </button>
-        </div>
+        </app-blank>
+      } @else if (neighbors.isLoading() && !neighbors.value()) {
+        <app-working [step]="t('entity.loadingNeighbours')" />
       } @else {
         <ul
           class="rows"
@@ -196,8 +207,18 @@
               <span class="evidence">{{ formatProperties(row.relationship_properties) }}</span>
             </li>
           } @empty {
-            <li class="empty muted">
-              {{ neighbors.isLoading() ? t('entity.loadingNeighbours') : t('entity.noMatch') }}
+            <li class="empty">
+              <app-blank
+                icon="lucideLink2Off"
+                [title]="t('entity.noMatchTitle')"
+                [message]="t('entity.noMatch')"
+              >
+                @if (filtered()) {
+                  <button class="btn sm" type="button" (click)="clearFilters()">
+                    {{ t('entity.filters.clear') }}
+                  </button>
+                }
+              </app-blank>
             </li>
           }
         </ul>

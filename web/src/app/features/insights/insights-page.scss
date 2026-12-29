@@ -4,20 +4,6 @@
   container-type: inline-size;
 }
 
-.page {
-  display: grid;
-  gap: 28px;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 28px 32px 56px;
-}
-
-.intro {
-  display: grid;
-  gap: 8px;
-  max-width: 860px;
-}
-
 // The title and the download button on one row: the button belongs to the whole view,
 // not to a finding, so it sits beside what names the view.
 .headline {
@@ -26,12 +12,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-
-.lede {
-  color: var(--text-2);
-  font-size: 15px;
-  line-height: 1.55;
 }
 
 .scopes {
@@ -50,7 +30,7 @@
   border-radius: 999px;
   background: var(--surface-raised);
   color: var(--text-2);
-  font-size: 13px;
+  font-size: var(--text-base);
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -78,13 +58,6 @@
   border-radius: 50%;
   background: var(--brand-gradient);
   color: #ffffff;
-}
-
-.error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
 }
 
 .findings {
@@ -115,7 +88,7 @@
 }
 
 h2 {
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 620;
   line-height: 1.35;
   letter-spacing: -0.015em;
@@ -124,7 +97,7 @@ h2 {
 
 .note {
   color: var(--text-2);
-  font-size: 13.5px;
+  font-size: var(--text-base);
   line-height: 1.55;
 
   &.failed {
@@ -154,7 +127,7 @@ h2 {
 }
 
 @container (width < 880px) {
-  .page {
+  .view {
     padding-inline: 20px;
   }
 

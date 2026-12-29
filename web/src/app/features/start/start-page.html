@@ -1,4 +1,4 @@
-<div class="start" *transloco="let t">
+<div class="view start" *transloco="let t">
   <section class="hero">
     <div class="hero-media" aria-hidden="true">
       <img src="/images/scenes/immersive.webp" alt="" fetchpriority="high" />
@@ -46,6 +46,7 @@
         @for (item of recent(); track item.url; let index = $index) {
           <li class="rise" [style.--i]="index">
             <button
+              class="lift"
               type="button"
               (click)="openUrl(item.url, $event)"
               (auxclick)="openUrl(item.url, $event)"
@@ -78,6 +79,7 @@
       @for (tour of tours.catalogue; track tour.key; let index = $index) {
         <li class="rise" [style.--i]="index">
           <button
+            class="lift"
             type="button"
             [class.running]="tours.tour()?.key === tour.key"
             (click)="startTour(tour)"
@@ -120,7 +122,7 @@
     <ul class="types">
       @for (type of types; track type.label; let index = $index) {
         <li class="rise" [style.--i]="index + 4">
-          <button type="button" (click)="openType(type.label)">
+          <button class="lift" type="button" (click)="openType(type.label)">
             <img
               [src]="type.style.image"
               [style.object-position]="type.style.focus"

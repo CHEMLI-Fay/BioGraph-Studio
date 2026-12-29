@@ -651,7 +651,10 @@
       "summary": "{{kind}} {{id}}, with {{count}} relationships in the graph.",
       "filtered": "The filters of the view were applied: this is not every neighbour.",
       "caveat": "Hetionet assembles 29 public sources. A relationship is what one of them recorded, and its absence says as much about what has been studied as about the body. PageRank measures how much the graph holds about an entity, not how important it is."
-    }
+    },
+    "unavailableTitle": "This entity is not available",
+    "neighboursUnavailableTitle": "The neighbours are not available",
+    "noMatchTitle": "No neighbour matches"
   },
   "paths": {
     "title": "Path finder",
@@ -687,7 +690,10 @@
       "metformin": "How is metformin, a diabetes drug, connected to breast cancer?",
       "aspirin": "How is aspirin connected to Alzheimer's disease?",
       "imatinib": "How is imatinib, a leukemia drug, connected to breast cancer?"
-    }
+    },
+    "searchingHint": "The shortest chains come first; a search that runs too long is stopped.",
+    "searchFailed": "The search did not finish",
+    "noneTitle": "Nothing connects them"
   },
   "picker": {
     "placeholder": "Search by name",
@@ -767,7 +773,8 @@
       "spinalCord": "Spinal cord",
       "boneMarrow": "Bone marrow",
       "skin": "Skin"
-    }
+    },
+    "chooseTitle": "Choose an organ"
   },
   "people": {
     "title": "People",
@@ -823,7 +830,8 @@
       "unavailable": "Account management is not available right now. Try again in a moment.",
       "failed": "The change could not be saved. Try again in a moment.",
       "load": "The accounts could not be loaded. Try again in a moment."
-    }
+    },
+    "loading": "Reading the accounts"
   },
   "charts": {
     "view": "Chart or table",
@@ -918,7 +926,8 @@
       "unnamed": "Family {{rank}}",
       "caption": "Types in each family"
     },
-    "caveat": "These figures describe how Hetionet is put together, not what biology is true. A hub is an entity much has been written about, and a community is a group of entities more linked to each other than to the rest: neither is a claim about the body."
+    "caveat": "These figures describe how Hetionet is put together, not what biology is true. A hub is an entity much has been written about, and a community is a group of entities more linked to each other than to the rest: neither is a claim about the body.",
+    "unavailableTitle": "The findings are not available"
   },
   "hypotheses": {
     "title": "Repurposing hypotheses",
@@ -945,7 +954,16 @@
       "argument": "Argument",
       "through": "Through",
       "paths": "Paths"
-    }
+    },
+    "pick": "Start with a disease",
+    "noneTitle": "No compound reaches it",
+    "failedTitle": "The search did not finish",
+    "examples": {
+      "alzheimer": "Alzheimer's disease",
+      "sclerosis": "Multiple sclerosis",
+      "diabetes": "Type 2 diabetes"
+    },
+    "pathOne": "1 path"
   },
   "insight": {
     "title": "Assistant reading",

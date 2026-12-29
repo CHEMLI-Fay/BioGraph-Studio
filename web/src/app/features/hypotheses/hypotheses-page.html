@@ -1,4 +1,4 @@
-<div class="hypotheses" *transloco="let t">
+<div class="view" *transloco="let t">
   <header class="intro rise">
     <h1>{{ t('hypotheses.title') }}</h1>
     <p class="lede">{{ t('hypotheses.lede') }}</p>
@@ -17,15 +17,30 @@
   </form>
 
   @if (!disease()) {
-    <p class="empty">{{ t('hypotheses.empty') }}</p>
+    <app-blank
+      icon="lucideFlaskConical"
+      [title]="t('hypotheses.pick')"
+      [message]="t('hypotheses.empty')"
+    >
+      @for (example of examples; track example.id) {
+        <button class="chip" type="button" (click)="choose(example)">
+          {{ t('hypotheses.examples.' + example.key) }}
+        </button>
+      }
+    </app-blank>
   } @else if (result.isLoading()) {
-    <div class="searching" role="status">
-      <p>{{ t('hypotheses.loading') }}</p>
-      <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('hypotheses.loading')" />
-      <p class="hint">{{ t('hypotheses.loadingHint') }}</p>
-    </div>
+    <app-working [step]="t('hypotheses.loading')" [hint]="t('hypotheses.loadingHint')" />
   } @else if (result.error()) {
-    <p class="empty error">{{ t('hypotheses.failed') }}</p>
+    <app-blank
+      icon="lucideTriangleAlert"
+      tone="bad"
+      [title]="t('hypotheses.failedTitle')"
+      [message]="t('hypotheses.failed')"
+    >
+      <button class="btn sm" type="button" (click)="result.reload()">
+        {{ t('common.retry') }}
+      </button>
+    </app-blank>
   } @else if (result.value(); as report) {
     <section class="report rise" style="--i: 1">
       <p class="scope">
@@ -38,7 +53,11 @@
       </p>
 
       @if (!report.candidates.length) {
-        <p class="empty">{{ t('hypotheses.none') }}</p>
+        <app-blank
+          icon="lucideLink2Off"
+          [title]="t('hypotheses.noneTitle')"
+          [message]="t('hypotheses.none')"
+        />
       }
 
       <ol class="ranking">
@@ -63,7 +82,11 @@
                   <span class="metapath" [title]="evidence.metapath">{{ evidence.metapath }}</span>
                   <span class="argument">{{ evidence.description }}</span>
                   <span class="through">{{ evidence.examples.join(', ') }}</span>
-                  <span class="paths">{{ t('hypotheses.paths', { count: evidence.paths }) }}</span>
+                  <span class="paths">{{
+                    evidence.paths === 1
+                      ? t('hypotheses.pathOne')
+                      : t('hypotheses.paths', { count: evidence.paths })
+                  }}</span>
                 </li>
               }
             </ul>

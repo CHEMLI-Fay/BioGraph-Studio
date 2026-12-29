@@ -1,6 +1,6 @@
-<div class="people" *transloco="let t">
-  <header class="intro">
-    <div class="intro-text">
+<div class="view" *transloco="let t">
+  <header class="headline">
+    <div class="intro">
       <h1>{{ t('people.title') }}</h1>
       <p class="lede">{{ t('people.lede') }}</p>
     </div>
@@ -35,6 +35,10 @@
       <p class="problem" role="alert">
         <ng-icon name="lucideTriangleAlert" size="16" />{{ t(key) }}
       </p>
+    }
+
+    @if (accounts.isLoading() && !people().length) {
+      <app-working [step]="t('people.loading')" />
     }
 
     <div class="panel table rise">
@@ -126,7 +130,9 @@
           } @empty {
             @if (accounts.hasValue()) {
               <tr>
-                <td colspan="6" class="empty faint">{{ t('people.none') }}</td>
+                <td colspan="6" class="empty">
+                  <app-blank icon="lucideUsers" [title]="t('people.none')" />
+                </td>
               </tr>
             }
           }

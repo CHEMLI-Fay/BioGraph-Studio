@@ -89,7 +89,7 @@ export interface ChartTable {
     }
     figcaption {
       color: var(--text-2);
-      font-size: 12.5px;
+      font-size: var(--text-sm);
       font-weight: 550;
     }
     .segmented {
@@ -102,14 +102,14 @@ export interface ChartTable {
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 12.5px;
+      font-size: var(--text-sm);
     }
     th {
       position: sticky;
       top: 0;
       background: var(--surface-raised);
       color: var(--text-3);
-      font-size: 11.5px;
+      font-size: var(--text-xs);
       font-weight: 600;
       text-align: left;
     }

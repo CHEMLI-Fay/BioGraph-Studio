@@ -37,7 +37,7 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-lg);
   outline: none;
 
   &::placeholder {
@@ -121,7 +121,7 @@
 .hit-type {
   overflow: hidden;
   color: var(--text-3);
-  font-size: 12px;
+  font-size: var(--text-sm);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -131,7 +131,7 @@
   align-items: center;
   gap: 6px;
   color: var(--text-2);
-  font-size: 12px;
+  font-size: var(--text-sm);
   opacity: 0;
   transition: opacity var(--duration-fast) ease;
 }

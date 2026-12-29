@@ -1,7 +1,7 @@
 :host {
   display: block;
   color: var(--text);
-  font-size: 15px;
+  font-size: var(--text-lg);
   line-height: 1.65;
   overflow-wrap: anywhere;
 }
@@ -22,7 +22,7 @@ blockquote,
 
 h3 {
   margin-top: 18px;
-  font-size: 15px;
+  font-size: var(--text-lg);
   font-weight: 650;
 }
 
@@ -52,7 +52,7 @@ code {
   padding: 1px 5px;
   border-radius: 5px;
   background: var(--surface-hover);
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 
 pre {
@@ -89,7 +89,7 @@ hr {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: var(--text-base);
   line-height: 1.45;
 }
 
@@ -124,7 +124,7 @@ tbody tr:last-child td {
   border-radius: 999px;
   background: var(--surface-raised);
   color: var(--text);
-  font-size: 14px;
+  font-size: var(--text-md);
   font-weight: 550;
   line-height: 1;
   vertical-align: -5px;
@@ -159,7 +159,7 @@ tbody tr:last-child td {
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   font-weight: 600;
   text-decoration: none;
   vertical-align: 1px;

@@ -61,7 +61,7 @@ describe('PathsPage', () => {
     expect(page.querySelector('input')!.value).toBe('Compound DB00331');
     expect(page.textContent).toContain('No path of 1 hop connects these entities.');
 
-    page.querySelector<HTMLButtonElement>('.empty button')!.click();
+    page.querySelector<HTMLButtonElement>('app-blank button')!.click();
     await harness.fixture.whenStable();
     expect(paths).toHaveBeenLastCalledWith(expect.objectContaining({ maxHops: 2 }));
   });

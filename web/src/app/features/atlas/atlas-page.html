@@ -102,7 +102,8 @@
             </a>
           </div>
         } @else {
-          <div class="loading" [attr.aria-label]="t('atlas.loading')">
+          <app-working [step]="t('atlas.loading')" />
+          <div class="loading" aria-hidden="true">
             <div class="skeleton"></div>
             <div class="skeleton"></div>
             <div class="skeleton tall"></div>
@@ -110,7 +111,13 @@
         }
       </article>
     } @else {
-      <p class="panel choose muted">{{ t('atlas.choose') }}</p>
+      <div class="panel choose">
+        <app-blank
+          icon="lucidePersonStanding"
+          [title]="t('atlas.chooseTitle')"
+          [message]="t('atlas.choose')"
+        />
+      </div>
     }
 
     <nav class="panel organs" [attr.aria-label]="t('atlas.organsTitle')">

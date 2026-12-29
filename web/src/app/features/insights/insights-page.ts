@@ -8,7 +8,6 @@ import {
   signal,
 } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
@@ -27,6 +26,8 @@ import { LegendEntry, StackRow, StackedBars } from '../../shared/charts/stacked-
 import { EntityAvatar } from '../../shared/entity-avatar';
 import { DownloadReport } from '../../shared/report/download-report';
 import { Report, ReportSection } from '../../shared/report/report';
+import { Blank } from '../../shared/state/blank';
+import { Working } from '../../shared/state/working';
 import { Term } from '../glossary/term';
 
 /** Label families without the selected type: a recessive grey, so the selection stands out. */
@@ -62,16 +63,17 @@ function latest<T>(resource: ResourceRef<T | undefined>) {
   selector: 'app-insights-page',
   imports: [
     BarList,
+    Blank,
     ChartCard,
     ColumnChart,
     DownloadReport,
     EntityAvatar,
     InsightCard,
-    MatProgressBarModule,
     NgIcon,
     StackedBars,
     Term,
     TranslocoDirective,
+    Working,
   ],
   templateUrl: './insights-page.html',
   styleUrl: './insights-page.scss',
@@ -124,6 +126,11 @@ export class InsightsPage {
   private readonly scoped = latest(this.scopedResource);
 
   protected readonly failed = computed(() => this.resources.some((resource) => resource.error()));
+  /** How many of the readings are in, so the wait counts real parts instead of guessing. */
+  protected readonly readings = this.resources.length;
+  protected readonly loaded = computed(
+    () => [this.schema(), this.communities(), this.family(), this.scoped()].filter(Boolean).length,
+  );
   protected readonly ready = computed(
     () => !!(this.schema() && this.communities() && this.family() && this.scoped()),
   );

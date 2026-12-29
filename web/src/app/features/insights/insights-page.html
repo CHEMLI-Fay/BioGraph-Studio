@@ -1,4 +1,4 @@
-<div class="page" *transloco="let t">
+<div class="view" *transloco="let t">
   <header class="intro rise">
     <div class="headline">
       <h1>{{ t('insights.title') }}</h1>
@@ -28,12 +28,19 @@
   </div>
 
   @if (failed()) {
-    <div class="error" role="alert">
-      <span>{{ t('insights.unavailable') }}</span>
+    <app-blank
+      icon="lucideTriangleAlert"
+      tone="bad"
+      [title]="t('insights.unavailableTitle')"
+      [message]="t('insights.unavailable')"
+    >
       <button class="btn sm" type="button" (click)="retry()">{{ t('common.retry') }}</button>
-    </div>
+    </app-blank>
   } @else if (!ready()) {
-    <div class="findings" role="status" [attr.aria-label]="t('insights.loading')">
+    <!-- Four readings are fetched, so the bar counts them rather than pretending to measure
+         a single request; the shapes below keep the layout of the findings to come. -->
+    <app-working [step]="t('insights.loading')" [done]="loaded()" [total]="readings" />
+    <div class="findings" aria-hidden="true">
       @for (placeholder of [0, 1]; track placeholder) {
         <div class="insight">
           <div class="text">
@@ -113,11 +120,7 @@
             <h2>{{ view.headline }}</h2>
             <p class="note">{{ view.note }}</p>
             @if (naming.isLoading()) {
-              <p class="note" aria-live="polite">{{ t('insights.groups.naming') }}</p>
-              <mat-progress-bar
-                mode="indeterminate"
-                [attr.aria-label]="t('insights.groups.naming')"
-              />
+              <app-working [step]="t('insights.groups.naming')" />
             } @else if (naming.error()) {
               <p class="note failed" role="alert">{{ t('insights.groups.namesFailed') }}</p>
               <button class="btn sm" type="button" (click)="naming.reload()">

@@ -148,7 +148,7 @@ export function suggestUsername(first: string, last: string): string {
 
       h1 {
         flex: 1;
-        font-size: 17px;
+        font-size: var(--text-lg);
         font-weight: 650;
       }
     }
@@ -186,7 +186,7 @@ export function suggestUsername(first: string, last: string): string {
       margin: 0;
       padding: 0;
       border: 0;
-      font-size: 13px;
+      font-size: var(--text-base);
       font-weight: 550;
     }
 
@@ -196,7 +196,7 @@ export function suggestUsername(first: string, last: string): string {
     }
 
     .hint {
-      font-size: 12px;
+      font-size: var(--text-sm);
       font-weight: 400;
 
       &.bad {
@@ -239,7 +239,7 @@ export function suggestUsername(first: string, last: string): string {
       }
 
       span {
-        font-size: 12px;
+        font-size: var(--text-sm);
         font-weight: 400;
         line-height: 1.4;
       }
@@ -247,7 +247,7 @@ export function suggestUsername(first: string, last: string): string {
 
     .problem {
       color: light-dark(#b91c1c, #fca5a5);
-      font-size: 13px;
+      font-size: var(--text-base);
     }
 
     .secret {
@@ -261,14 +261,14 @@ export function suggestUsername(first: string, last: string): string {
 
       code {
         flex: 1;
-        font-size: 15px;
+        font-size: var(--text-lg);
         letter-spacing: 0.02em;
         user-select: all;
       }
     }
 
     .small {
-      font-size: 12.5px;
+      font-size: var(--text-sm);
     }
 
     .foot {

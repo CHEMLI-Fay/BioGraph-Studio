@@ -1,0 +1,40 @@
+// The frame every reading view shares, so the content box does not jump when a tab changes.
+//
+// The views had grown six different frames: max-widths from 992 to 1440 px, five paddings,
+// five gaps, a lead paragraph at 14 px in three views and 16 px in two, and two views that
+// did not centre at all. One class now holds the measurements, and a view only declares what
+// is its own. The canvases (Explore, the body atlas) are not reading views: they fill the
+// workspace instead and keep their own layout.
+
+.view {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 32px 56px;
+
+  // Wide enough for a canvas beside a panel, which no measure of text would fit.
+  &.wide {
+    max-width: 1440px;
+  }
+
+  // Title, then the sentence that says what the view answers.
+  > .intro {
+    display: grid;
+    gap: 8px;
+    max-width: 760px;
+  }
+
+  .lede {
+    color: var(--text-2);
+    font-size: var(--text-lg);
+    line-height: 1.55;
+  }
+}
+
+@media (max-width: 760px) {
+  .view {
+    padding: 20px 20px 40px;
+  }
+}

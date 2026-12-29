@@ -1,7 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 
@@ -12,8 +11,21 @@ import { InsightCard } from '../../shared/ai/insight-card';
 import { EntityPicker } from '../../shared/entity-picker';
 import { DownloadReport } from '../../shared/report/download-report';
 import { Report } from '../../shared/report/report';
+import { Blank } from '../../shared/state/blank';
+import { Working } from '../../shared/state/working';
 
 const CANDIDATES = 10;
+
+/**
+ * Three diseases to start from, named in the interface language. A page that opens on an
+ * empty picker leaves the reader to guess what the graph holds; these are diseases with
+ * enough known treatments for the ranking to say something.
+ */
+const EXAMPLES = [
+  { key: 'alzheimer', id: 'DOID:10652' },
+  { key: 'sclerosis', id: 'DOID:2377' },
+  { key: 'diabetes', id: 'DOID:9352' },
+];
 
 /**
  * Repurposing hypotheses for a disease: compounds the graph connects to it by paths that
@@ -26,13 +38,14 @@ const CANDIDATES = 10;
 @Component({
   selector: 'app-hypotheses-page',
   imports: [
+    Blank,
     DecimalPipe,
     DownloadReport,
     EntityPicker,
     InsightCard,
-    MatProgressBarModule,
     RouterLink,
     TranslocoDirective,
+    Working,
   ],
   templateUrl: './hypotheses-page.html',
   styleUrl: './hypotheses-page.scss',
@@ -58,6 +71,7 @@ export class HypothesesPage {
     () => this.result.value()?.disease ?? null,
   );
   protected readonly best = computed(() => this.result.value()?.candidates[0]?.score ?? 1);
+  protected readonly examples = EXAMPLES;
 
   /**
    * The ranking with, for each row, the facts the assistant would read. They are built
@@ -157,7 +171,7 @@ export class HypothesesPage {
     return this.transloco.translate(key, params);
   }
 
-  protected choose(entity: EntityRef | null): void {
+  protected choose(entity: { id: string } | null): void {
     void this.router.navigate([], { queryParams: entity ? { disease: entity.id } : {} });
   }
 

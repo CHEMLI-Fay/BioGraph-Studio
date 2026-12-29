@@ -71,7 +71,7 @@ const FORMATS: { format: ReportFormat; icon: string }[] = [
       right: 0;
       margin: 0;
       color: var(--danger);
-      font-size: 12px;
+      font-size: var(--text-sm);
       white-space: nowrap;
     }
   `,

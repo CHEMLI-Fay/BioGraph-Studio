@@ -38,7 +38,7 @@ import { NodeGlyph } from './node-glyph';
       margin: 0;
       padding: 0;
       list-style: none;
-      font-size: 12.5px;
+      font-size: var(--text-sm);
     }
     li {
       display: flex;

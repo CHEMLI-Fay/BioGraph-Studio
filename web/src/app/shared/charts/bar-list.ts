@@ -68,7 +68,7 @@ export interface BarItem {
     }
     .label {
       overflow: hidden;
-      font-size: 12.5px;
+      font-size: var(--text-sm);
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -92,7 +92,7 @@ export interface BarItem {
     }
     .value {
       color: var(--text-3);
-      font-size: 11px;
+      font-size: var(--text-xs);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }

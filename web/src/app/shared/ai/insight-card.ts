@@ -1,9 +1,9 @@
 import { Component, inject, input, linkedSignal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { NgIcon } from '@ng-icons/core';
 
+import { Working } from '../state/working';
 import { Facts, InsightReader } from './insight';
 
 /**
@@ -16,7 +16,7 @@ import { Facts, InsightReader } from './insight';
  */
 @Component({
   selector: 'app-insight-card',
-  imports: [MatProgressBarModule, NgIcon, TranslocoDirective],
+  imports: [NgIcon, TranslocoDirective, Working],
   template: `
     <section class="card" *transloco="let t">
       @if (!asked()) {
@@ -40,8 +40,7 @@ import { Facts, InsightReader } from './insight';
         </header>
 
         @if (reading.isLoading()) {
-          <p class="status" aria-live="polite">{{ t('insight.writing') }}</p>
-          <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('insight.writing')" />
+          <app-working [step]="t('insight.writing')" />
         } @else if (reading.hasValue()) {
           @let insight = reading.value()!;
           <p class="headline reveal">{{ insight.headline }}</p>
@@ -103,7 +102,7 @@ import { Facts, InsightReader } from './insight';
 
     .ask small,
     footer {
-      font-size: 12.5px;
+      font-size: var(--text-sm);
       color: var(--text-3);
     }
 
@@ -117,7 +116,7 @@ import { Facts, InsightReader } from './insight';
     h3 {
       flex: 1;
       margin: 0;
-      font-size: 13px;
+      font-size: var(--text-base);
       font-weight: 650;
       color: var(--accent-text);
       text-transform: uppercase;
@@ -135,7 +134,7 @@ import { Facts, InsightReader } from './insight';
       gap: 5px;
       align-items: center;
       padding: 3px 8px;
-      font-size: 12.5px;
+      font-size: var(--text-sm);
       color: var(--text-2);
       cursor: pointer;
       background: none;
@@ -153,15 +152,9 @@ import { Facts, InsightReader } from './insight';
       color: inherit;
     }
 
-    .status {
-      margin: 0 0 8px;
-      font-size: 13px;
-      color: var(--text-2);
-    }
-
     .headline {
       margin: 0 0 8px;
-      font-size: 15px;
+      font-size: var(--text-lg);
       font-weight: 600;
       line-height: 1.4;
     }
@@ -171,7 +164,7 @@ import { Facts, InsightReader } from './insight';
       gap: 6px;
       margin: 0;
       padding-inline-start: 18px;
-      font-size: 13.5px;
+      font-size: var(--text-base);
       line-height: 1.55;
       color: var(--text-2);
     }
@@ -179,7 +172,7 @@ import { Facts, InsightReader } from './insight';
     .caution {
       margin: 10px 0 0;
       padding-inline-start: 10px;
-      font-size: 13px;
+      font-size: var(--text-base);
       color: var(--text-3);
       border-inline-start: 2px solid var(--border-strong);
     }
@@ -190,7 +183,7 @@ import { Facts, InsightReader } from './insight';
 
     .failed {
       margin: 0;
-      font-size: 13.5px;
+      font-size: var(--text-base);
       color: var(--danger);
     }
 

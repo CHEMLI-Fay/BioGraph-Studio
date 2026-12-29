@@ -146,7 +146,7 @@ const THEMES: { value: ThemeChoice; icon: string }[] = [
       border-radius: 50%;
       background: var(--brand-gradient);
       color: #ffffff;
-      font-size: 12px;
+      font-size: var(--text-sm);
       font-weight: 650;
       letter-spacing: 0.02em;
       transition: box-shadow var(--duration-fast) ease;
@@ -154,7 +154,7 @@ const THEMES: { value: ThemeChoice; icon: string }[] = [
       &.large {
         width: 40px;
         height: 40px;
-        font-size: 15px;
+        font-size: var(--text-lg);
       }
     }
 
@@ -169,10 +169,10 @@ const THEMES: { value: ThemeChoice; icon: string }[] = [
     .who-text {
       display: grid;
       min-width: 0;
-      font-size: 13px;
+      font-size: var(--text-base);
 
       strong {
-        font-size: 14px;
+        font-size: var(--text-md);
         font-weight: 600;
       }
 
@@ -194,7 +194,7 @@ const THEMES: { value: ThemeChoice; icon: string }[] = [
       justify-content: space-between;
       gap: 12px;
       padding: 4px 10px 10px;
-      font-size: 13px;
+      font-size: var(--text-base);
     }
 
     .trail {

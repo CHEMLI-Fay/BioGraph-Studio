@@ -8,6 +8,8 @@ import { forkJoin } from 'rxjs';
 import { GraphApi } from '../../core/graph-api';
 import { EntityAvatar } from '../../shared/entity-avatar';
 import { CountPipe } from '../../shared/numbers';
+import { Blank } from '../../shared/state/blank';
+import { Working } from '../../shared/state/working';
 import { BodyScene } from './body-scene';
 import { ORGANS } from './organs';
 
@@ -20,7 +22,16 @@ const LISTED = 8;
  */
 @Component({
   selector: 'app-atlas-page',
-  imports: [BodyScene, CountPipe, EntityAvatar, NgIcon, RouterLink, TranslocoDirective],
+  imports: [
+    Blank,
+    BodyScene,
+    CountPipe,
+    EntityAvatar,
+    NgIcon,
+    RouterLink,
+    TranslocoDirective,
+    Working,
+  ],
   templateUrl: './atlas-page.html',
   styleUrl: './atlas-page.scss',
 })

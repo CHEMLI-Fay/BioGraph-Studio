@@ -143,7 +143,7 @@ function layout(nodes: SceneNode[]): { places: Vector3[]; reach: number } {
       background: var(--surface-raised);
       box-shadow: var(--shadow-sm);
       color: var(--text);
-      font-size: 12.5px;
+      font-size: var(--text-sm);
       font-weight: 550;
       pointer-events: none;
       white-space: nowrap;

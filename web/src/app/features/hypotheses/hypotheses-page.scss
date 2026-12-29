@@ -1,27 +1,15 @@
-.hypotheses {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  max-width: 62rem;
-  padding: 1.5rem;
-}
+// The frame comes from the shared view class (styles/_views.scss). This stylesheet was the
+// only one written in rem and in another comment style: it is now in the pixels of the type
+// scale, like every other view.
 
 .pick {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 12px;
 
   app-entity-picker {
-    flex: 1 1 22rem;
-    max-width: 28rem;
-  }
-}
-
-.empty {
-  color: var(--text-3);
-
-  &.error {
-    color: var(--danger);
+    flex: 1 1 340px;
+    max-width: 440px;
   }
 }
 
@@ -32,7 +20,7 @@
 .ranking {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -41,21 +29,21 @@
 .candidate {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.875rem 1rem;
+  gap: 8px;
+  padding: 14px 16px;
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
 .row {
   display: flex;
   align-items: baseline;
-  gap: 0.75rem;
+  gap: 12px;
 }
 
 .rank {
-  width: 1.5rem;
+  width: 24px;
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
@@ -99,46 +87,30 @@
   }
 }
 
-.searching {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  color: var(--text-2);
-
-  p {
-    margin: 0;
-  }
-
-  .hint {
-    color: var(--text-3);
-    font-size: 0.875rem;
-  }
-}
-
 .evidence {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.875rem;
+  font-size: var(--text-md);
 
   li {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.5rem;
+    gap: 8px;
   }
 }
 
 .metapath {
-  padding: 0.0625rem 0.375rem;
-  border-radius: 0.375rem;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--accent);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--text-sm);
 }
 
 .through {
@@ -152,12 +124,12 @@
 
 .caveat {
   color: var(--text-3);
-  font-size: 0.875rem;
+  font-size: var(--text-md);
 }
 
-/* The page doubles as the printed report: only the ranking and its evidence are kept. */
+// The page doubles as the printed report: only the ranking and its evidence are kept.
 @media print {
-  .hypotheses {
+  .view {
     max-width: none;
     padding: 0;
   }

@@ -1,6 +1,5 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltip } from '@angular/material/tooltip';
 import { TranslocoDirective } from '@jsverse/transloco';
 
@@ -8,6 +7,7 @@ import { GraphApi } from '../core/graph-api';
 import { EntityKey, EntityRef, SimilarEntity } from '../core/models';
 import { Term } from '../features/glossary/term';
 import { EntityAvatar } from './entity-avatar';
+import { Working } from './state/working';
 
 /**
  * Where a score stops meaning anything. 0.5 is an unrelated neighbourhood and 1 is the
@@ -37,7 +37,7 @@ const MEANINGFUL_SPREAD = 0.02;
  */
 @Component({
   selector: 'app-similar-entities',
-  imports: [EntityAvatar, MatProgressBarModule, MatTooltip, Term, TranslocoDirective],
+  imports: [EntityAvatar, MatTooltip, Term, TranslocoDirective, Working],
   template: `
     <section class="card" *transloco="let t" aria-labelledby="similar-title">
       <h2 id="similar-title">
@@ -46,7 +46,7 @@ const MEANINGFUL_SPREAD = 0.02;
       <p class="hint">{{ t('similar.hint') }}</p>
 
       @if (resource.isLoading()) {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('similar.loading')" />
+        <app-working [step]="t('similar.loading')" />
       } @else if (resource.error()) {
         <p class="muted" role="alert">{{ t('similar.unavailable') }}</p>
       } @else if (resource.hasValue()) {
@@ -109,13 +109,13 @@ const MEANINGFUL_SPREAD = 0.02;
 
     h2 {
       margin: 0;
-      font-size: 15px;
+      font-size: var(--text-lg);
     }
 
     .hint {
       margin: 0;
       color: var(--text-3);
-      font-size: 12.5px;
+      font-size: var(--text-sm);
     }
 
     .similar {
@@ -160,7 +160,7 @@ const MEANINGFUL_SPREAD = 0.02;
 
     .faint {
       color: var(--text-3);
-      font-size: 12px;
+      font-size: var(--text-sm);
     }
 
     .bar {
@@ -189,7 +189,7 @@ const MEANINGFUL_SPREAD = 0.02;
     .count {
       min-width: 48px;
       color: var(--text-2);
-      font-size: 12.5px;
+      font-size: var(--text-sm);
       font-variant-numeric: tabular-nums;
       text-align: right;
     }
@@ -198,7 +198,7 @@ const MEANINGFUL_SPREAD = 0.02;
     .muted {
       margin: 8px 0 0;
       color: var(--text-3);
-      font-size: 12.5px;
+      font-size: var(--text-sm);
     }
   `,
 })

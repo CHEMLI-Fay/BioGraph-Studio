@@ -10,6 +10,8 @@ import { AppRole, ManagedUser } from '../../core/models';
 import { Session } from '../../core/session';
 import { formatDate } from '../../shared/numbers';
 import { Overlays } from '../../shared/overlay';
+import { Blank } from '../../shared/state/blank';
+import { Working } from '../../shared/state/working';
 import { APP_ROLES, displayName, problemOf } from './people';
 import { PersonDialog, PersonDialogData } from './person-dialog';
 
@@ -25,7 +27,7 @@ function fold(text: string): string {
  */
 @Component({
   selector: 'app-people-page',
-  imports: [MatTooltip, NgIcon, TranslocoDirective],
+  imports: [Blank, MatTooltip, NgIcon, TranslocoDirective, Working],
   templateUrl: './people-page.html',
   styleUrl: './people-page.scss',
 })

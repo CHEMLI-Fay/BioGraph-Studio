@@ -1,4 +1,4 @@
-<div class="page" *transloco="let t">
+<div class="view wide" *transloco="let t">
   <header class="intro rise">
     <h1>{{ t('paths.title') }}</h1>
     <p class="lede">{{ t('paths.lede') }}</p>
@@ -41,28 +41,29 @@
 
   @if (query(); as current) {
     @if (result.isLoading()) {
-      <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('paths.searching')" />
+      <app-working [step]="t('paths.searching')" [hint]="t('paths.searchingHint')" />
     } @else if (result.error(); as error) {
-      <p class="error" role="alert">
-        {{ t(timedOut(error) ? 'paths.timedOut' : 'paths.unavailable') }}
-      </p>
+      <app-blank
+        icon="lucideTriangleAlert"
+        tone="bad"
+        [title]="t('paths.searchFailed')"
+        [message]="t(timedOut(error) ? 'paths.timedOut' : 'paths.unavailable')"
+      />
     } @else if (paths(); as found) {
       @if (found.length === 0) {
-        <div class="empty" role="status">
-          <ng-icon name="lucideLink2Off" size="36" aria-hidden="true" />
-          <p>
-            {{
-              current.maxHops === 1
-                ? t('paths.noneOne')
-                : t('paths.none', { count: current.maxHops })
-            }}
-          </p>
+        <app-blank
+          icon="lucideLink2Off"
+          [title]="t('paths.noneTitle')"
+          [message]="
+            current.maxHops === 1 ? t('paths.noneOne') : t('paths.none', { count: current.maxHops })
+          "
+        >
           @if (current.maxHops < longestSearch) {
             <button class="btn" type="button" (click)="searchFurther()">
               {{ t('paths.further', { count: current.maxHops + 1 }) }}
             </button>
           }
-        </div>
+        </app-blank>
       } @else {
         @let hops =
           found[0].length === 1

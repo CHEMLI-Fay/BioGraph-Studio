@@ -112,7 +112,7 @@ function fold(text: string): string {
 
       h1 {
         flex: 1;
-        font-size: 17px;
+        font-size: var(--text-lg);
         font-weight: 650;
       }
     }
@@ -174,14 +174,14 @@ function fold(text: string): string {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 14px;
+      font-size: var(--text-md);
       font-weight: 600;
     }
 
     dd {
       margin: 4px 0 0;
       color: var(--text-2);
-      font-size: 13px;
+      font-size: var(--text-base);
       line-height: 1.5;
     }
   `,
