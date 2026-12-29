@@ -1,0 +1,380 @@
+// The panel is laid out by the dock of the application frame, which also holds the bubble
+// and stays in the initial bundle; this component, and the graph library it draws answers
+// with, is fetched the first time someone opens it.
+:host {
+  display: contents;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100vw - 40px));
+  height: min(600px, calc(100vh - 150px));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  animation: dock-in var(--duration-slow) var(--ease-out) both;
+  transition:
+    width var(--duration-slow) var(--ease-out),
+    height var(--duration-slow) var(--ease-out);
+
+  &.expanded {
+    width: min(900px, calc(100vw - 40px));
+    height: calc(100vh - 120px);
+  }
+}
+
+@keyframes dock-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+.panel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 10px 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-raised);
+}
+
+.panel-title {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.panel-actions {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.thread {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 26px;
+  padding: 18px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.turn {
+  display: grid;
+  gap: 12px;
+  animation: rise var(--duration-slow) var(--ease-out) both;
+}
+
+.question {
+  justify-self: end;
+  max-width: 85%;
+  margin: 0;
+  padding: 9px 13px;
+  border-radius: 16px 16px 4px;
+  background: var(--accent-soft);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reply {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--brand-gradient);
+  color: #fff;
+}
+
+.reply-body {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  font-size: 14px;
+}
+
+// The lookups the assistant made, folded away once the answer is there.
+.steps {
+  font-size: 12.5px;
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 2px;
+    color: var(--text-3);
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  &[open] .chevron {
+    transform: rotate(180deg);
+  }
+
+  .chevron {
+    margin-left: auto;
+    transition: transform var(--duration) var(--ease-out);
+  }
+
+  ol {
+    display: grid;
+    gap: 5px;
+    margin: 2px 0 0;
+    padding: 8px 0 2px 10px;
+    border-left: 2px solid var(--border);
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    color: var(--text-2);
+
+    &.error {
+      color: var(--danger);
+    }
+
+    ng-icon {
+      flex: none;
+      align-self: center;
+    }
+
+    // The relationship a lookup followed: a name from the data, not code.
+    em {
+      padding: 1px 6px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--text-3);
+      font-size: 11px;
+      font-style: normal;
+      letter-spacing: 0.02em;
+    }
+  }
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.reading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  margin: 0;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+// A wave that travels along the three dots. The previous version scaled each dot as it
+// blinked, which read as a vibration instead of work in progress.
+.dots {
+  display: inline-flex;
+  gap: 5px;
+
+  i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-3);
+    animation: wave 1.4s var(--ease-in-out) infinite both;
+
+    &:nth-child(2) {
+      animation-delay: 0.18s;
+    }
+
+    &:nth-child(3) {
+      animation-delay: 0.36s;
+    }
+  }
+}
+
+@keyframes wave {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+
+  30% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+
+  &.info {
+    background: var(--surface-sunken);
+    color: var(--text-2);
+  }
+
+  &.error {
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
+    color: var(--danger);
+  }
+
+  ng-icon {
+    flex: none;
+  }
+}
+
+.welcome {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.lede {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.suggestions {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color var(--duration) var(--ease-out),
+      background var(--duration) var(--ease-out);
+
+    &:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+
+      .arrow {
+        transform: translateX(2px);
+      }
+    }
+  }
+
+  .suggestion-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .arrow {
+    flex: none;
+    color: var(--text-3);
+    transition: transform var(--duration) var(--ease-out);
+  }
+}
+
+.composer {
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-raised);
+}
+
+.composer-box {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 7px 7px 7px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  transition: border-color var(--duration) var(--ease-out);
+
+  &:focus-within {
+    border-color: var(--accent);
+  }
+
+  textarea {
+    flex: 1;
+    max-height: 120px;
+    border: none;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    resize: none;
+
+    &:focus {
+      outline: none;
+    }
+  }
+}
+
+.send {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+  transition: opacity var(--duration) var(--ease-out);
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.disclaimer {
+  margin: 7px 2px 0;
+  color: var(--text-3);
+  font-size: 11px;
+  text-align: center;
+}

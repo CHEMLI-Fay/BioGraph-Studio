@@ -5,21 +5,20 @@ import {
   computed,
   effect,
   inject,
-  input,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
-import { Workspace } from '../../core/workspace';
 import { EntityAvatar } from '../../shared/entity-avatar';
 import { nodeId, parseNodeId } from '../../shared/graph/graph-elements';
 import { AnswerGraph } from './answer-graph';
 import { AnswerText } from './answer-text';
-import { Conversations, GraphNode, Step } from './conversations';
+import { AssistantDock } from './assistant-dock';
+import { GraphNode, Step } from './conversations';
 
 /** Questions to start from (assistant.suggestions.<key>), each shown with a type's photo. */
 const SUGGESTIONS = [
@@ -36,29 +35,23 @@ interface StepView {
 }
 
 /**
- * A conversation with the graph assistant. The answer streams in as it is written, after
- * the lookups it needs, shown in words; the entities it cites open their page, and a graph
- * shows how they are related. The conversation id is in the URL, so each tab holds its own.
+ * The assistant, as a widget docked in the corner of every view rather than a view of its own.
+ *
+ * A question about the graph comes up while looking at the graph, so the assistant follows the
+ * person across the application instead of asking them to leave what they were reading. The
+ * bubble opens a panel; the panel can grow to most of the window for a long answer or a graph.
  */
 @Component({
-  selector: 'app-assistant-page',
-  imports: [AnswerGraph, AnswerText, EntityAvatar, NgIcon, TranslocoDirective],
-  templateUrl: './assistant-page.html',
-  styleUrl: './assistant-page.scss',
-  host: { '(scroll)': 'onScroll()' },
+  selector: 'app-assistant-widget',
+  imports: [AnswerGraph, AnswerText, EntityAvatar, MatTooltipModule, NgIcon, TranslocoDirective],
+  templateUrl: './assistant-widget.html',
+  styleUrl: './assistant-widget.scss',
 })
-export class AssistantPage {
-  private readonly conversations = inject(Conversations);
-  private readonly workspace = inject(Workspace);
-  private readonly router = inject(Router);
+export class AssistantWidget {
+  protected readonly dock = inject(AssistantDock);
   private readonly transloco = inject(TranslocoService);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly tabId = this.workspace.activeId();
 
-  /** Route parameter: the id of the conversation. */
-  readonly conversationId = input.required<string>({ alias: 'conversation' });
-
-  protected readonly conversation = computed(() => this.conversations.get(this.conversationId()));
+  protected readonly conversation = this.dock.conversation;
   protected readonly turns = computed(() => this.conversation().turns());
   protected readonly suggestions = SUGGESTIONS;
   protected readonly draft = signal('');
@@ -82,27 +75,24 @@ export class AssistantPage {
     return entities;
   });
 
-  private readonly title = computed(() => this.turns()[0]?.question ?? '');
+  private readonly thread = viewChild<ElementRef<HTMLElement>>('thread');
   private readonly field = viewChild<ElementRef<HTMLTextAreaElement>>('field');
   /** The view follows the answer as it grows, unless the reader has scrolled up. */
   private following = true;
 
   constructor() {
+    // Only once it is opened: a widget nobody opened asks the service for nothing.
     effect(() => {
-      const conversation = this.conversation();
-      untracked(() => conversation.restore());
-    });
-    // The tab is named after the first question.
-    effect(() => {
-      const title = this.title();
-      if (title) {
-        this.workspace.describe(this.tabId, { title });
+      if (this.dock.open()) {
+        const conversation = this.conversation();
+        untracked(() => conversation.restore());
       }
     });
     afterRenderEffect(() => {
       this.turns();
-      if (this.following) {
-        this.host.scrollTop = this.host.scrollHeight;
+      const thread = this.thread()?.nativeElement;
+      if (thread && this.following) {
+        thread.scrollTop = thread.scrollHeight;
       }
     });
   }
@@ -148,15 +138,14 @@ export class AssistantPage {
     this.conversation().retry();
   }
 
-  /** A new conversation in this tab; this one stays among the recent items. */
   protected startOver(): void {
     this.draft.set('');
     this.following = true;
-    void this.router.navigateByUrl('/assistant');
+    this.dock.startOver();
   }
 
-  protected onScroll(): void {
-    const { scrollTop, scrollHeight, clientHeight } = this.host;
+  protected onScroll(thread: HTMLElement): void {
+    const { scrollTop, scrollHeight, clientHeight } = thread;
     this.following = scrollHeight - scrollTop - clientHeight < 80;
   }
 

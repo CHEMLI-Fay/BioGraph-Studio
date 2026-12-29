@@ -6,6 +6,7 @@ import { NgIcon } from '@ng-icons/core';
 
 import { LANGUAGES, Preferences, ThemeChoice } from '../core/preferences';
 import { Session } from '../core/session';
+import { Workspace } from '../core/workspace';
 
 const THEMES: { value: ThemeChoice; icon: string }[] = [
   { value: 'light', icon: 'lucideSun' },
@@ -86,6 +87,12 @@ const THEMES: { value: ThemeChoice; icon: string }[] = [
         </div>
 
         <mat-divider />
+        @if (session.role() === 'admin') {
+          <!-- Administering accounts belongs to the account, not to a space of the rail. -->
+          <button mat-menu-item type="button" (click)="openPeople()">
+            <span class="menu-row"><ng-icon name="lucideUsers" />{{ t('nav.people') }}</span>
+          </button>
+        }
         <button mat-menu-item type="button" (click)="settings.emit()">
           <span class="menu-row"
             ><ng-icon name="lucideSettings" />{{ t('account.settings') }}<kbd>Ctrl ,</kbd></span
@@ -201,7 +208,12 @@ export class AccountMenu {
   protected readonly profile = this.session.profile;
   protected readonly themes = THEMES;
   protected readonly languages = LANGUAGES;
+  private readonly workspace = inject(Workspace);
 
   readonly settings = output();
   readonly shortcuts = output();
+
+  protected openPeople(): void {
+    this.workspace.focusKind('people', '/people');
+  }
 }

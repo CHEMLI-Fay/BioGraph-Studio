@@ -14,11 +14,9 @@
     "explore": "Explore",
     "paths": "Paths",
     "atlas": "Atlas",
-    "insights": "Insights",
-    "assistant": "Assistant",
-    "cypher": "Cypher",
+    "insights": "Understand",
     "people": "People",
-    "hypotheses": "Hypotheses"
+    "hypotheses": "Leads"
   },
   "tabs": {
     "label": "Open tabs",
@@ -28,10 +26,8 @@
     "explore": "Explorer",
     "paths": "Path finder",
     "entity": "Entity",
-    "assistant": "Assistant",
     "insights": "Insights",
     "atlas": "Body atlas",
-    "cypher": "Cypher console",
     "people": "People",
     "hypotheses": "Repurposing hypotheses"
   },
@@ -69,6 +65,7 @@
       "entities": "Entities"
     },
     "newTab": "New tab",
+    "assistant": "Ask the assistant",
     "lightTheme": "Switch to the light theme",
     "darkTheme": "Switch to the dark theme",
     "settings": "Open settings",
@@ -95,6 +92,7 @@
       "settings": "Settings",
       "shortcuts": "This list",
       "newTab": "New tab",
+      "assistant": "Show or hide the assistant",
       "closeTab": "Close the tab",
       "switchTab": "Go to tab 1 to 9",
       "expand": "Expand the selected node",
@@ -193,10 +191,8 @@
       "explore": "Explorer",
       "paths": "Path finder",
       "entity": "Entity details",
-      "assistant": "Assistant",
       "insights": "Insights",
       "atlas": "Body atlas",
-      "cypher": "Cypher console",
       "people": "People"
     },
     "questionsTitle": "Start from a question",
@@ -531,6 +527,8 @@
     "question": "Your question",
     "send": "Send",
     "newConversation": "New conversation",
+    "expand": "Make the panel bigger",
+    "shrink": "Make the panel smaller",
     "disclaimer": "Answers come from Hetionet v1.0 (2017) and can be incomplete. They are not medical advice.",
     "reading": "Reading the question",
     "lookupsOne": "Looked up the graph once",
@@ -587,47 +585,6 @@
       "spinalCord": "Spinal cord",
       "boneMarrow": "Bone marrow",
       "skin": "Skin"
-    }
-  },
-  "cypher": {
-    "title": "Cypher console",
-    "lede": "Read the graph with Cypher, the query language of Neo4j. Queries can only read: nothing run here changes the graph. Start from an example or write your own.",
-    "editor": "Cypher query",
-    "placeholder": "MATCH (c:Compound)-[:TREATS]->(d:Disease) RETURN c, d LIMIT 10",
-    "ask": "Describe the query in words",
-    "askPlaceholder": "Ask in words, for instance: which genes does metformin bind?",
-    "write": "Write the query",
-    "writing": "Writing…",
-    "correctedOne": "Corrected once after a check by Neo4j.",
-    "correctedMany": "Corrected {{count}} times after checks by Neo4j.",
-    "run": "Run",
-    "running": "Running…",
-    "examplesTitle": "Examples",
-    "examples": {
-      "treats": "Drugs that treat multiple sclerosis",
-      "central": "The ten most central genes",
-      "associated": "Diseases with the most associated genes",
-      "path": "Shortest path from metformin to Alzheimer's disease",
-      "shared": "Side effects shared by two diabetes drugs"
-    },
-    "results": "Results",
-    "table": "Table",
-    "graph": "Graph",
-    "graphCaption": "Entities of the result and the relationships it returned. Select one to open its page.",
-    "rowOne": "1 row in {{ms}} ms",
-    "rowMany": "{{count}} rows in {{ms}} ms",
-    "noRows": "The query returned no rows.",
-    "truncated": "Only the first {{count}} rows are shown. Add LIMIT or narrow the query to see the rest.",
-    "refused": {
-      "load": "LOAD CSV reads files outside the graph, so the console does not run it.",
-      "procedure": "Procedures are not available here, except db.labels, db.relationshipTypes and db.propertyKeys.",
-      "admin": "Database administration commands are not available here.",
-      "write": "This query would change the graph. The console only runs queries that read.",
-      "rejected": "Neo4j could not run this query.",
-      "timeout": "The query took too long and was stopped. Try narrowing it, for example with LIMIT.",
-      "failed": "The query could not be run right now. Try again in a moment.",
-      "unwritten": "No valid query could be written for this question. Try rephrasing it, or start from an example.",
-      "unavailable": "The assistant cannot write queries right now. Try again in a moment, or write the query yourself."
     }
   },
   "people": {

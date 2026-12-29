@@ -6,10 +6,12 @@ import { RouterOutlet } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
 
-import { NavItem, navFor } from './core/navigation';
+import { NavItem, railFor } from './core/navigation';
 import { Preferences } from './core/preferences';
 import { Session } from './core/session';
 import { Workspace } from './core/workspace';
+import { AssistantDock } from './features/assistant/assistant-dock';
+import { AssistantWidget } from './features/assistant/assistant-widget';
 import { Glossary } from './features/glossary/glossary';
 import { setNumberLocale } from './shared/numbers';
 import { AccountMenu } from './shell/account-menu';
@@ -25,12 +27,21 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 /**
- * The application frame: a title bar with the tabs, the search and the account, a side
- * rail with the main views, and the workspace showing the active tab.
+ * The application frame: a title bar with the tabs, the search and the account, a side rail
+ * with the four spaces, the workspace showing the active tab, and the assistant docked in the
+ * corner, which stays open across navigations because it lives here rather than in a view.
  */
 @Component({
   selector: 'app-root',
-  imports: [AccountMenu, MatTooltip, NgIcon, RouterOutlet, TabStrip, TranslocoDirective],
+  imports: [
+    AccountMenu,
+    AssistantWidget,
+    MatTooltip,
+    NgIcon,
+    RouterOutlet,
+    TabStrip,
+    TranslocoDirective,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   host: { '(document:keydown)': 'onKeydown($event)' },
@@ -39,10 +50,11 @@ export class App {
   protected readonly workspace = inject(Workspace);
   protected readonly shell = inject(Shell);
   protected readonly glossary = inject(Glossary);
+  protected readonly assistant = inject(AssistantDock);
   private readonly session = inject(Session);
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly nav = computed(() => navFor(this.session.role()));
+  protected readonly nav = computed(() => railFor(this.session.role()));
 
   /** The rail highlights the view of the active tab; an entity page belongs to exploring. */
   protected readonly activeKind = computed(() => {
@@ -135,7 +147,10 @@ export class App {
     const key = event.key.toLowerCase();
     // Digits are read from the physical key, so Alt+1 works on every keyboard layout.
     const digit = /^Digit([1-9])$/.exec(event.code)?.[1];
-    if (key === 't') {
+    if (key === 'a') {
+      event.preventDefault();
+      this.assistant.toggle();
+    } else if (key === 't') {
       event.preventDefault();
       this.workspace.newTab();
     } else if (key === 'w') {

@@ -12,16 +12,7 @@ import {
 import { Session } from './session';
 
 export type TabKind =
-  | 'start'
-  | 'explore'
-  | 'paths'
-  | 'entity'
-  | 'assistant'
-  | 'insights'
-  | 'hypotheses'
-  | 'atlas'
-  | 'cypher'
-  | 'people';
+  'start' | 'explore' | 'paths' | 'entity' | 'insights' | 'hypotheses' | 'atlas' | 'people';
 
 export interface WorkspaceTab {
   id: string;
@@ -59,11 +50,9 @@ export function kindOf(url: string): TabKind {
   if (path.startsWith('/explore/')) return 'explore';
   if (path.startsWith('/paths')) return 'paths';
   if (path.startsWith('/entities/')) return 'entity';
-  if (path.startsWith('/assistant')) return 'assistant';
   if (path.startsWith('/insights')) return 'insights';
   if (path.startsWith('/hypotheses')) return 'hypotheses';
   if (path.startsWith('/atlas')) return 'atlas';
-  if (path.startsWith('/cypher')) return 'cypher';
   if (path.startsWith('/people')) return 'people';
   return 'start';
 }

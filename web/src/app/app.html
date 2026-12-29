@@ -100,4 +100,27 @@
   <main class="workspace">
     <router-outlet />
   </main>
+
+  <div class="assistant-dock">
+    <!-- The panel, and the graph library it draws answers with, are fetched when first opened. -->
+    @defer (when assistant.open()) {
+      <app-assistant-widget />
+    }
+    <button
+      class="assistant-bubble"
+      type="button"
+      [class.working]="assistant.working()"
+      [attr.aria-expanded]="assistant.open()"
+      [attr.aria-label]="assistant.open() ? t('common.close') : t('assistant.title')"
+      [matTooltip]="t('assistant.title') + ' (Alt+A)'"
+      [matTooltipDisabled]="assistant.open()"
+      matTooltipPosition="left"
+      (click)="assistant.toggle()"
+    >
+      <ng-icon [name]="assistant.open() ? 'lucideChevronDown' : 'lucideSparkles'" size="21" />
+      @if (assistant.working() && !assistant.open()) {
+        <span class="assistant-badge" aria-hidden="true"></span>
+      }
+    </button>
+  </div>
 </div>

@@ -1,0 +1,200 @@
+<ng-container *transloco="let t">
+  @if (dock.open()) {
+    <section
+      class="panel"
+      [class.expanded]="dock.expanded()"
+      role="dialog"
+      [attr.aria-label]="t('assistant.title')"
+    >
+      <header class="panel-bar">
+        <h2 class="panel-title">
+          <ng-icon name="lucideSparkles" size="16" />
+          {{ t('assistant.title') }}
+        </h2>
+        <div class="panel-actions">
+          @if (turns().length) {
+            <button
+              class="icon-btn"
+              type="button"
+              [attr.aria-label]="t('assistant.newConversation')"
+              [matTooltip]="t('assistant.newConversation')"
+              (click)="startOver()"
+            >
+              <ng-icon name="lucideSquarePen" size="16" />
+            </button>
+          }
+          <button
+            class="icon-btn"
+            type="button"
+            [attr.aria-label]="dock.expanded() ? t('assistant.shrink') : t('assistant.expand')"
+            [matTooltip]="dock.expanded() ? t('assistant.shrink') : t('assistant.expand')"
+            (click)="dock.expanded.set(!dock.expanded())"
+          >
+            <ng-icon [name]="dock.expanded() ? 'lucideMinimize2' : 'lucideMaximize2'" size="16" />
+          </button>
+          <button
+            class="icon-btn"
+            type="button"
+            [attr.aria-label]="t('common.close')"
+            [matTooltip]="t('common.close')"
+            (click)="dock.hide()"
+          >
+            <ng-icon name="lucideX" size="16" />
+          </button>
+        </div>
+      </header>
+
+      <div
+        #thread
+        class="thread"
+        role="log"
+        [attr.aria-busy]="conversation().answering()"
+        (scroll)="onScroll(thread)"
+      >
+        @if (turns().length) {
+          @for (turn of turns(); track $index; let last = $last) {
+            <article class="turn">
+              <p class="question">{{ turn.question }}</p>
+
+              <div class="reply">
+                <span class="mark" aria-hidden="true">
+                  <ng-icon name="lucideSparkles" size="14" />
+                </span>
+                <div class="reply-body">
+                  @if (turn.steps.length) {
+                    <details class="steps" [open]="turn.status === 'answering'">
+                      <summary>
+                        @if (turn.status === 'answering') {
+                          <ng-icon class="spin" name="lucideLoaderCircle" size="13" />
+                        } @else {
+                          <ng-icon name="lucideCheck" size="13" />
+                        }
+                        <span>
+                          {{
+                            turn.steps.length === 1
+                              ? t('assistant.lookupsOne')
+                              : t('assistant.lookups', { count: turn.steps.length })
+                          }}
+                        </span>
+                        <ng-icon class="chevron" name="lucideChevronDown" size="13" />
+                      </summary>
+                      <ol>
+                        @for (step of turn.steps; track step.id) {
+                          @let view = stepView(step);
+                          <li [class]="step.status">
+                            @switch (step.status) {
+                              @case ('running') {
+                                <ng-icon class="spin" name="lucideLoaderCircle" size="12" />
+                              }
+                              @case ('success') {
+                                <ng-icon name="lucideCheck" size="12" />
+                              }
+                              @case ('error') {
+                                <ng-icon name="lucideX" size="12" />
+                              }
+                            }
+                            <span>{{ view.text }}</span>
+                            @if (view.relationship) {
+                              <em>{{ view.relationship }}</em>
+                            }
+                          </li>
+                        }
+                      </ol>
+                    </details>
+                  }
+
+                  @if (turn.answer) {
+                    <app-answer-text
+                      [text]="turn.answer"
+                      [entities]="entities()"
+                      [streaming]="turn.status === 'answering'"
+                    />
+                  } @else if (turn.status === 'answering') {
+                    <p class="reading">
+                      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                      @if (!turn.steps.length) {
+                        <span>{{ t('assistant.reading') }}</span>
+                      }
+                    </p>
+                  }
+
+                  @switch (turn.status) {
+                    @case ('answered') {
+                      <app-answer-graph
+                        [answer]="turn.answer"
+                        [graph]="turn.graph"
+                        [entities]="entities()"
+                      />
+                    }
+                    @case ('limit') {
+                      <p class="notice info">
+                        <ng-icon name="lucideInfo" />{{ t('assistant.limit') }}
+                      </p>
+                    }
+                    @case ('unavailable') {
+                      <p class="notice error" role="alert">
+                        <ng-icon name="lucideTriangleAlert" />
+                        <span>{{ t('assistant.unavailable') }}</span>
+                        @if (last) {
+                          <button class="btn sm" type="button" (click)="retry()">
+                            <ng-icon name="lucideRotateCcw" />
+                            {{ t('common.retry') }}
+                          </button>
+                        }
+                      </p>
+                    }
+                  }
+                </div>
+              </div>
+            </article>
+          }
+        } @else {
+          <section class="welcome">
+            <p class="lede">{{ t('assistant.lede') }}</p>
+            @if (conversation().restoreFailed()) {
+              <p class="notice error" role="alert">{{ t('assistant.restoreFailed') }}</p>
+            }
+            <h3 class="eyebrow">{{ t('assistant.suggestionsTitle') }}</h3>
+            <ul class="suggestions">
+              @for (suggestion of suggestions; track suggestion.key; let index = $index) {
+                <li class="rise" [style.--i]="index">
+                  <button type="button" (click)="ask(t('assistant.suggestions.' + suggestion.key))">
+                    <app-entity-avatar [label]="suggestion.label" [size]="28" [decorative]="true" />
+                    <span class="suggestion-text">
+                      {{ t('assistant.suggestions.' + suggestion.key) }}
+                    </span>
+                    <ng-icon class="arrow" name="lucideArrowRight" size="15" />
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+
+      <form class="composer" (submit)="send($event)">
+        <div class="composer-box">
+          <textarea
+            #field
+            rows="1"
+            maxlength="2000"
+            [value]="draft()"
+            [placeholder]="t('assistant.placeholder')"
+            [attr.aria-label]="t('assistant.question')"
+            (input)="onInput(field)"
+            (keydown.enter)="onEnter($event)"
+          ></textarea>
+          <button
+            class="send"
+            type="submit"
+            [disabled]="!canSend()"
+            [attr.aria-label]="t('assistant.send')"
+          >
+            <ng-icon name="lucideArrowUp" size="17" />
+          </button>
+        </div>
+        <p class="disclaimer">{{ t('assistant.disclaimer') }}</p>
+      </form>
+    </section>
+  }
+</ng-container>

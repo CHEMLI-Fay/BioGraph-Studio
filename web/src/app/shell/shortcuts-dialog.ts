@@ -22,6 +22,7 @@ const GROUPS: ShortcutGroup[] = [
     title: 'general',
     shortcuts: [
       { keys: ['Ctrl', 'K'], action: 'search' },
+      { keys: ['Alt', 'A'], action: 'assistant' },
       { keys: ['Ctrl', ','], action: 'settings' },
       { keys: ['?'], action: 'shortcuts' },
     ],

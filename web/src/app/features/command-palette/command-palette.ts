@@ -20,6 +20,7 @@ import { Workspace } from '../../core/workspace';
 import { EntityAvatar } from '../../shared/entity-avatar';
 import { MIN_QUERY, entitySearch } from '../../shared/entity-search';
 import { dismiss } from '../../shared/overlay';
+import { AssistantDock } from '../assistant/assistant-dock';
 
 export interface PaletteData {
   /** `explore` lists entities only, to pick where an exploration starts. */
@@ -53,6 +54,7 @@ export class CommandPalette {
   private readonly preferences = inject(Preferences);
   private readonly session = inject(Session);
   private readonly transloco = inject(TranslocoService);
+  private readonly assistant = inject(AssistantDock);
 
   protected readonly mode =
     inject<PaletteData | null>(DIALOG_DATA, { optional: true })?.mode ?? 'all';
@@ -112,6 +114,14 @@ export class CommandPalette {
         icon: 'lucidePlus',
         hint: 'Alt T',
         run: () => this.workspace.newTab(),
+      },
+      {
+        group: 'actions',
+        title: t('palette.assistant'),
+        icon: 'lucideSparkles',
+        hint: 'Alt A',
+        // The widget belongs to the frame, so it opens over whatever view is showing.
+        run: () => this.assistant.show(),
       },
       {
         group: 'actions',

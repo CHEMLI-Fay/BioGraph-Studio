@@ -227,3 +227,71 @@
     }
   }
 }
+
+// The assistant docks in the corner the rail does not reach, above every view. The bubble
+// stays here, in the frame, so it is on screen before the panel has been fetched.
+.assistant-dock {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.assistant-bubble {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: none;
+  border-radius: 50%;
+  background: var(--brand-gradient);
+  box-shadow: var(--shadow-lg);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    transform var(--duration) var(--ease-out),
+    box-shadow var(--duration) var(--ease-out);
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  // While an answer is being written with the panel closed, the bubble keeps breathing: the
+  // work stays visible from any view, without a message or a number on screen.
+  &.working {
+    animation: breathe 2.4s var(--ease-in-out) infinite;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    box-shadow:
+      var(--shadow-lg),
+      0 0 0 8px color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+}
+
+.assistant-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+}
