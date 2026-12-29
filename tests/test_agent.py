@@ -16,6 +16,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import Field
 
 from biograph.agent.assistant import create_assistant
+from biograph.agent.evaluation import Case, check_answer, load_cases, run_case, summarise
 from biograph.agent.graph_api import (
     GraphApi,
     GraphApiError,
@@ -384,7 +385,7 @@ def test_assistant_answers_from_the_tool_results():
         "get_neighbors",
     }
     for run in runs.traced_runs:
-        assert (run.metadata["prompt"], run.metadata["prompt_version"]) == ("graph_assistant", 2)
+        assert (run.metadata["prompt"], run.metadata["prompt_version"]) == ("graph_assistant", 3)
 
 
 @pytest.mark.parametrize(
@@ -415,6 +416,69 @@ def test_fallback_model_answers_when_the_first_one_fails():
     with FakeServer().api() as api:
         result = create_assistant(api, model, fallback).invoke(question("Anything"))
     assert result["messages"][-1].text == "From the fallback."
+
+
+# The evaluation of the assistant: one case, what it checks and what a failure reports.
+
+TREATMENT_CASE = Case(
+    question="What does metformin treat?",
+    tools=("search_entities", "get_neighbors"),
+    contains=("type 2 diabetes",),
+    cites=("Compound:DB00331",),
+)
+
+
+def answering(answer: str) -> ScriptedModel:
+    return scripted(
+        call("search_entities", query="metformin"),
+        call("get_neighbors", entity="Compound:DB00331", relationship_type="TREATS"),
+        AIMessage(answer),
+    )
+
+
+def test_a_case_passes_when_the_answer_keeps_every_property():
+    model = answering("Metformin [[Compound:DB00331]] treats type 2 diabetes mellitus.")
+    with FakeServer().api() as api:
+        outcome = run_case(create_assistant(api, model), TREATMENT_CASE)
+    assert (outcome.passed, outcome.problem) == (True, None)
+    assert outcome.tools == ("search_entities", "get_neighbors")
+    assert outcome.model_calls == 3
+    assert summarise([outcome])["passed"] == 1
+
+
+@pytest.mark.parametrize(
+    ("answer", "problem"),
+    [
+        # The interface turns a citation into a chip: an answer without them reads the same.
+        ("Metformin treats type 2 diabetes mellitus.", "never cited Compound:DB00331"),
+        ("Metformin [[Compound:DB00331]] treats diabetes.", "missing type 2 diabetes"),
+        ("", "no answer"),
+    ],
+)
+def test_a_case_fails_on_what_the_answer_dropped(answer, problem):
+    with FakeServer().api() as api:
+        outcome = run_case(create_assistant(api, answering(answer)), TREATMENT_CASE)
+    assert outcome.problem == problem
+
+
+def test_a_tool_the_question_needs_is_checked_whatever_the_answer_says():
+    assert check_answer(TREATMENT_CASE, "Anything", ["search_entities"]) == (
+        "never called get_neighbors"
+    )
+
+
+def test_a_failed_run_is_a_failed_case_and_not_a_stopped_evaluation():
+    """A provider error has to be measured, not raised: the next case still runs."""
+    with FakeServer().api() as api:
+        outcome = run_case(create_assistant(api, FailingModel(messages=iter([]))), TREATMENT_CASE)
+    assert outcome.problem == "RuntimeError: 503 The model is overloaded"
+    assert outcome.answer == ""
+
+
+def test_cases_are_read_from_their_file_with_only_a_question_required(tmp_path):
+    path = tmp_path / "cases.toml"
+    path.write_text('[[case]]\nquestion = "Anything?"\n', encoding="utf-8")
+    assert load_cases(path) == [Case(question="Anything?")]
 
 
 # The assistant service: answers streamed as server-sent events, one thread per person.

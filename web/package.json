@@ -6,7 +6,10 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "e2e": "playwright test",
+    "format": "prettier --write \"{src,e2e}/**/*.{ts,html,scss}\" playwright.config.ts \"public/i18n/*.json\"",
+    "format:check": "prettier --check \"{src,e2e}/**/*.{ts,html,scss}\" playwright.config.ts \"public/i18n/*.json\""
   },
   "private": true,
   "packageManager": "npm@11.17.0",
@@ -38,6 +41,7 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@playwright/test": "^1.66.1",
     "@types/three": "^0.188.0",
     "jsdom": "^31.0.0",
     "prettier": "^3.8.1",

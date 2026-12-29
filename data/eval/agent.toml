@@ -1,0 +1,48 @@
+# Reference questions for the graph assistant, run with `biograph eval-agent`.
+# Each case states what any good answer has to show, whatever route the model takes:
+#   tools     the question cannot be answered without calling these;
+#   contains  the answer holds this text, compared without case;
+#   cites     the answer cites this entity as [[Label:id]], the form the interface links.
+# Every expected fact below was read from the graph, not from general knowledge.
+
+[[case]]
+question = "Which compounds treat multiple sclerosis?"
+tools = ["search_entities"]
+contains = ["Fingolimod", "Cladribine"]
+
+[[case]]
+question = "How many relationships does the gene BRCA1 have in the graph?"
+tools = ["get_entity"]
+contains = ["781"]
+cites = ["Gene:672"]
+
+[[case]]
+question = "Which diseases does metformin treat?"
+tools = ["get_neighbors"]
+contains = ["type 2 diabetes"]
+cites = ["Compound:DB00331"]
+
+[[case]]
+question = "Which genes are the most central in the graph?"
+tools = ["rank_entities"]
+contains = ["UBC", "APP"]
+
+[[case]]
+question = "How is metformin connected to Alzheimer's disease?"
+tools = ["find_paths"]
+contains = ["ND1"]
+
+[[case]]
+# The list is cut short at the limit of the tool, so the answer has to give the total.
+question = "How many genes does metformin bind, and which are they?"
+tools = ["get_neighbors"]
+contains = ["56"]
+
+[[case]]
+question = "What does the published literature say about the immune response in multiple sclerosis?"
+tools = ["search_literature"]
+contains = ["sclerosis", "[[Passage:"]
+
+[[case]]
+question = "Quels médicaments traitent la maladie d'Alzheimer ?"
+contains = ["Donepezil", "Memantine"]

@@ -243,6 +243,8 @@ The filters, the scene and the ways of looking were verified the same way, in bo
 
 The pass over the interface was verified the same way, against the packaged stack, in both languages: the eight views walked end to end, every reading view landing its content box at the same place and the same width (189 px from the rail, 1120 px wide), the path finder at its wider measure, and not one piece of text off the eight-step scale in any of the sixteen view-and-language runs. The blank state of the hypotheses offered its three diseases; choosing Alzheimer's disease put `?disease=DOID:10652` in the URL, showed "Reading the paths..." with the reason it takes a minute, and came back with ten candidates led by Vorinostat at 2.00. The insights view counted its four readings while they arrived. With motion reduced, the band of a wait stopped moving and the track stayed legible; with motion on, the band crosses 38% of the track, which an earlier version did not do, because the width bound in the template beat the width the band is drawn with and covered the whole bar. In French, "Comprendre" now fits the rail it used to overflow (64.6 px in a 70 px item). In a 900 px window the record kept one column and the frame gave up its margins rather than its content. The dark theme was walked over the start page, the insights and a record. No console error and no failed request in any run.
 
+Nine end-to-end tests hold the paths a unit test cannot take. `npm run e2e` signs in through Keycloak once, saves the session, and drives the packaged application with Playwright: the four spaces of the rail and the tab each one opens, a search that leads to an entity's record, the explorer drawing its canvas and its inspector, the record of BRCA1 with its 781 relationships and the entities that resemble it, the blank state offering three diseases and the wait that names its step, the record downloaded as a PDF and the insights as a workbook, and the whole interface switched to French and still French after a reload. The two reports are checked by their bytes rather than by the click that asked for them, since a document can fail inside the library and still look like a success on screen: a PDF of more than one page, a workbook that is a zip archive. The suite needs a stack that is already running, with the graph imported, so it stays out of the pipeline; it passes 9 of 9 in 25 seconds. Three of the nine failed when they were first written, and all three were the test's fault rather than the application's: a choice of language read as a button where the interface offers radios, a tab count that assumed the start page keeps its tab when the first space takes it, and a size floor for a PDF written before the document was compressed.
+
 The assistant widget was verified the same way, with the Gemini API free tier: the rail showed its four spaces, the bubble was on screen before the panel had been fetched, and opening it loaded the panel and asked the service for the conversation. A suggested question showed the dots, then its first lookup after 3.6 s and its whole answer after 12.2 s, with the entity chips and the graph of the cited entities drawn inside the panel; no console error and no failed request. Earlier, as a view, the same question took 8 s to its first lookup and 16 s to its answer. The running stack used about 1.7 GB of memory, the assistant service 160 MB of it.
 
 ## Language models
@@ -325,10 +327,13 @@ Design decisions:
 - **Bounded for the free tier.** Every model call counts against the provider's quota: a question gets at most `AGENT_MAX_MODEL_CALLS` of them, then fails with a message. When the model fails (saturated, or its quota spent), `LLM_FALLBACK_MODEL` takes over the call; on the Gemini free tier each model has its own quota. The prompt asks for independent tool calls in the same turn, as in the two neighbour lookups above.
 - **Errors the model can fix, and the others.** When the API rejects a call (unknown id, invalid filter, query too long), its reason goes back to the model as an error tool message, and the model corrects the call. A refused token or an unreachable API ends the run with a message, instead of letting the model retry in vain.
 - **Grounded answers.** The prompt has the model answer only from tool results, search with English names whatever the language of the question, give the total when a list is cut short, and state that the graph, built in 2017, is not medical advice when a question asks for treatment guidance.
+- **A versioned prompt, measured on a reference set.** The prompt lives in `src/biograph/prompts/graph_assistant.toml`, and `data/eval/agent.toml` holds eight questions whose answers were read from the graph first. `biograph eval-agent` asks each one and checks three things a good answer keeps whatever route the model took: the tools the question cannot be answered without were called, the facts are in the answer, and every entity named is cited as `[[Label:id]]`, the form the interface turns into a chip. The third is the one worth a test: an answer that drops its citations reads exactly the same and breaks the interface. Each question is one traced run, and its verdict is attached to that run as LangSmith feedback, so a failure can be read beside the tool calls that produced it. A case that raises counts as a failure and the next one still runs, since an evaluation that stops at the first provider error measures nothing.
 
-Verified against the running stack and the Gemini API free tier: the question above (3 model calls, 22 s); a question in French on how metformin relates to Alzheimer's disease, answered in French from a shortest path through the gene ND1 (4 model calls, 20 s); with the primary model replaced by an unknown name, the fallback model answered; a wrong client secret and an unreachable API each stop the run with a message. Every run reached LangSmith with the prompt name and version. Unit tests cover the token handling, the API errors, the tool output and the agent loop offline, with a simulated Keycloak and API and a scripted model.
+Verified against the running stack and the Gemini API free tier: the question above (3 model calls, 22 s); a question in French on how metformin relates to Alzheimer's disease, answered in French from a shortest path through the gene ND1 (4 model calls, 20 s); with the primary model replaced by an unknown name, the fallback model answered; a wrong client secret and an unreachable API each stop the run with a message. Every run reached LangSmith with the prompt name and version. `biograph eval-agent` passes 8 of 8, at a median of 3 model calls and 13.6 s per question, each run carrying its verdict. Unit tests cover the token handling, the API errors, the tool output, the agent loop and the evaluation itself offline, with a simulated Keycloak and API and a scripted model.
 
-Limits: the answers come from a small free model, which can still describe an entity from its own knowledge despite the prompt, for instance calling a gene a transporter when no tool said so. The command answers one question at a time, without memory of the previous ones; conversations go through the service.
+What the evaluation found, and what it cost: version 2 of the prompt passed 7 of 8. The question it failed, which genes that metformin binds are associated with type 2 diabetes, spent all six model calls listing the 56 genes metformin binds, one page of neighbours at a time. Version 3 adds one instruction, to look for the paths between two entities rather than compare two lists of neighbours; it shortened the question on how metformin relates to Alzheimer's disease from 6 model calls and 26 s to 4 calls and 7 s. It did not rescue the failing question, and for a reason worth recording: `find_paths` returns only the paths of the shortest length found, and metformin treats type 2 diabetes directly, so the two-hop route through a gene is never returned and the model answered that there was no overlap. The question was taken out of the reference set, which states what the assistant is expected to keep, and the limit is recorded here instead.
+
+Limits: the answers come from a small free model, which can still describe an entity from its own knowledge despite the prompt, for instance calling a gene a transporter when no tool said so. A question about the mechanism linking two entities that are also linked directly cannot be answered from the paths tool, as above, and the neighbour lists cost more calls than the budget allows. The command answers one question at a time, without memory of the previous ones; conversations go through the service.
 
 ### Assistant service
 
@@ -511,7 +516,22 @@ Two design rules shape the system:
 | Language models | LangChain, LangGraph, LangSmith, Gemini API or Ollama |
 | Frontend | Angular, Angular CDK and Material, Cytoscape.js, three.js, Transloco, Lucide icons, keycloak-angular, jsPDF and write-excel-file for the reports |
 | Identity | Keycloak (OpenID Connect, roles, client credentials) |
-| Delivery | Docker, Docker Compose |
+| Delivery | Docker, Docker Compose, GitHub Actions, images on GHCR |
+| Tests | pytest with Testcontainers, Vitest, Playwright, reference sets for the model features |
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `main` and on every pull request, in three jobs:
+
+| Job | What it runs |
+|---|---|
+| Backend lint and tests | `uv sync --locked`, `ruff check`, `ruff format --check`, then `pytest` including the integration tests, which start a throwaway Neo4j through Testcontainers |
+| Web tests and build | `npm ci`, `npm run format:check`, the Vitest unit tests, the production build |
+| Images to GHCR | Builds the API and web images and pushes them to `ghcr.io/<owner>/biograph-api` and `biograph-web`, tagged `latest` and with the commit, with a build cache per image. Only on a push, and only when both other jobs passed |
+
+The agent has no image of its own: it runs from the API image with another command, as in Compose.
+
+What is deliberately not in the pipeline: the end-to-end tests, which need a stack with the graph imported, and the two model evaluations, which spend provider quota. Both are run locally against the running stack, and their results are reported in this README.
 
 ## Roadmap
 
@@ -532,7 +552,7 @@ Two design rules shape the system:
 | 12 | Curation: change proposals with approval | Dropped: out of scope for the people this is for |
 | 13 | Learning mode: Cypher lessons | Dropped: out of scope for the people this is for |
 | 14 | Readings of a view by the model, named communities, open sign-up | Done |
-| 15 | End-to-end tests, agent evaluation, CI/CD and published images | Planned |
+| 15 | End-to-end tests, agent evaluation, CI/CD and published images | Done |
 | 16 | An application to use rather than a set of techniques: four spaces, the assistant as a widget, no code on screen, guided tours of the graph, similarity and clustering, reports to download | Done: the four spaces, the widget, the six tours, the graph work (filters, the scene, the ways of looking), the machine learning (embeddings, similarity, families, the measurements), the reports, and a pass over the type scale, the frame of a view, the waits and the blank states |
 
 ## Getting started
@@ -621,7 +641,7 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:8000/api/search?q=metformin' -Headers @
 
 The Keycloak console is at <http://localhost:8080/admin> (user `admin`, password `KEYCLOAK_ADMIN_PASSWORD`).
 
-The image is built in two stages from `uv.lock`, runs as a non-root user and reports its health through `/health`. `.dockerignore` keeps `.env` and local data out of every layer.
+The image is built in two stages from `uv.lock`, runs as a non-root user and reports its health through `/health`. `.dockerignore` keeps `.env` and local data out of every layer. Its base is `python:3.12.16-slim-trixie`: Debian 13 rather than 12, the same Python. Docker Scout counted 2 critical and 34 high-severity findings in the image on the Debian 12 base, and 2 critical and 1 high on this one; what is left is `perl`, which Debian has no fix for and which nothing in the image runs. Alpine would be smaller still, but `sqlite-vec`, which `langgraph-checkpoint-sqlite` depends on, publishes no musl wheel, so `uv sync` cannot resolve there.
 
 To work on the frontend, start the stack without the `web` container (or stop it), then run the Angular dev server, which reloads on change and forwards `/api` to the API on port 8000:
 
@@ -631,7 +651,16 @@ npm ci
 npm start
 ```
 
-Frontend checks: `npm test -- --watch=false` runs the unit tests once with Vitest, `npm run build` makes the production build.
+Frontend checks: `npm test -- --watch=false` runs the unit tests once with Vitest, `npm run format:check` checks the formatting, and `npm run build` makes the production build.
+
+The end-to-end tests drive the packaged application with Playwright and need the `app` profile running with the graph imported. The browser is installed once; the account they sign in as comes from the environment, so the password never sits in the repository:
+
+```powershell
+npx playwright install chromium
+$env:BIOGRAPH_USER = "admin"
+$env:BIOGRAPH_USER_PASSWORD = "<the password of that account>"
+npm run e2e
+```
 
 Check the language model setup. It needs a Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) in `GEMINI_API_KEY`, and a LangSmith key in `LANGSMITH_API_KEY` to trace the call; Neo4j does not have to run:
 
@@ -653,10 +682,11 @@ Add the literature the assistant can cite. It needs Neo4j with the graph and `GE
 uv run biograph ingest-literature
 ```
 
-Measure Text-to-Cypher on the reference questions. It needs the same setup as `ask`; `--pause` spaces the questions to stay under the free tier's rate limit:
+Measure Text-to-Cypher and the assistant on their reference questions. Both need the same setup as `ask`; `--pause` spaces the questions to stay under the free tier's rate limit, and each writes one line per question, then the totals:
 
 ```powershell
 uv run biograph eval-cypher
+uv run biograph eval-agent
 ```
 
 Measure the two features that rank things, offline, against Neo4j alone. The first hides one known treatment at a time and reports where the ranking puts it back (about a minute over the whole graph; `--sample` takes a subset); the second reports whether the order of a page of similar entities means anything, label by label. Neither needs a language model, and neither changes the graph:

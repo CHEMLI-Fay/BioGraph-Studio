@@ -25,6 +25,12 @@ node_modules/
 .angular/
 coverage/
 
+# End-to-end runs: the saved session carries a token, the rest is output
+web/e2e/.auth/
+web/e2e/.artifacts/
+web/playwright-report/
+web/test-results/
+
 # Jupyter checkpoints
 .ipynb_checkpoints/
 

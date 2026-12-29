@@ -113,6 +113,22 @@ def main(argv: list[str] | None = None) -> int:
         help="seconds between questions, for free-tier rate limits (default: 4)",
     )
 
+    eval_agent = commands.add_parser(
+        "eval-agent", help="run the assistant's reference questions and check its answers"
+    )
+    eval_agent.add_argument(
+        "--cases",
+        type=Path,
+        default=PROJECT_ROOT / "data" / "eval" / "agent.toml",
+        help="reference questions (default: data/eval/agent.toml)",
+    )
+    eval_agent.add_argument(
+        "--pause",
+        type=float,
+        default=10.0,
+        help="seconds between questions, for free-tier rate limits (default: 10)",
+    )
+
     args = parser.parse_args(argv)
     if args.command == "ingest" and args.batch_size < 1:
         parser.error("--batch-size must be a positive integer")
@@ -127,6 +143,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "eval-cypher":
         configure_logging()
         return run_eval_cypher(args.cases, args.pause)
+    if args.command == "eval-agent":
+        configure_logging()
+        return run_eval_agent(args.cases, args.pause)
 
     configure_logging()
     start = time.perf_counter()
@@ -345,6 +364,72 @@ def run_eval_cypher(path: Path, pause: float) -> int:
                     logger.info("     %s", " ".join(query.cypher.split()))
     logger.info("%d of %d passed; %d needed a correction", passed, len(cases), corrected)
     return 0 if passed == len(cases) else 1
+
+
+def run_eval_agent(path: Path, pause: float) -> int:
+    """Ask the assistant each reference question and check what its answer keeps."""
+    from langsmith import tracing_context
+
+    from biograph.agent.assistant import build_assistant
+    from biograph.agent.evaluation import (
+        load_cases,
+        project_id,
+        record_verdict,
+        run_case,
+        summarise,
+    )
+    from biograph.llm.tracing import create_client
+
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+    settings = get_settings()
+    client = create_client(settings)
+    cases = load_cases(path)
+    try:
+        assistant = build_assistant(settings)
+    except Exception as error:  # missing secret, API down, model not configured
+        logger.error("Cannot start: %s: %s", type(error).__name__, error)
+        return 1
+
+    logger.info("%d reference questions, model %s", len(cases), settings.llm_model)
+    outcomes = []
+    project = project_id(client, settings.langsmith_project) if client else None
+    with tracing_context(
+        enabled=client is not None, client=client, project_name=settings.langsmith_project
+    ):
+        for number, case in enumerate(cases, 1):
+            if number > 1:
+                time.sleep(pause)
+            outcome = run_case(assistant, case, settings.agent_max_model_calls)
+            outcomes.append(outcome)
+            if client is not None:
+                record_verdict(client, outcome, project)
+            logger.info(
+                "%s %2d/%d %5.1fs %d calls (%s) %s",
+                "PASS" if outcome.passed else "FAIL",
+                number,
+                len(cases),
+                outcome.seconds,
+                outcome.model_calls,
+                ", ".join(outcome.tools) or "no tool",
+                case.question,
+            )
+            if not outcome.passed:
+                logger.info("     %s", outcome.problem)
+                logger.info("     %s", " ".join(outcome.answer.split())[:300] or "(empty)")
+    report = summarise(outcomes)
+    logger.info(
+        "%d of %d passed; median %d model calls, %.1fs per question",
+        report["passed"],
+        report["cases"],
+        report["model_calls"],
+        report["seconds"],
+    )
+    if client is None:
+        logger.info("Tracing is off: set LANGSMITH_API_KEY to send the runs to LangSmith")
+    else:
+        logger.info("Runs and verdicts in LangSmith project %s", settings.langsmith_project)
+    return 0 if report["passed"] == report["cases"] else 1
 
 
 def run_ingest(driver, args: argparse.Namespace) -> int:
