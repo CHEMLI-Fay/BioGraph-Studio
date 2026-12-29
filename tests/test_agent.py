@@ -22,7 +22,7 @@ from biograph.agent.graph_api import (
     ServiceAccountAuth,
     ServiceAccountError,
 )
-from biograph.agent.service import create_app, stream_answer
+from biograph.agent.service import create_app, open_conversations, stream_answer
 from biograph.agent.tools import create_tools, relationship, split_reference
 from biograph.config import Settings
 
@@ -422,11 +422,15 @@ def test_fallback_model_answers_when_the_first_one_fails():
 CONVERSATION = "/agent/conversations/5b0e6a4e-3f0c-4f8e-9a51-7f4c2d8e1a10"
 
 
-def service(verifier, model, max_model_calls: int = 6, builder=None) -> TestClient:
+def service(
+    verifier, model, max_model_calls: int = 6, builder=None, conversations=None
+) -> TestClient:
     def build(checkpointer):
         return create_assistant(FakeServer().api(), model, None, max_model_calls, checkpointer)
 
-    settings = Settings(_env_file=None, langsmith_api_key=None)
+    settings = Settings(
+        _env_file=None, langsmith_api_key=None, agent_conversations_path=conversations
+    )
     return TestClient(create_app(settings, verifier, builder or build))
 
 
@@ -584,3 +588,25 @@ def test_assistant_that_cannot_be_built_is_reported_in_the_stream(verifier, auth
 
     with service(verifier, None, builder=builder) as client:
         assert ask(client, auth_headers, "Anything?") == [("error", {"code": "unavailable"})]
+
+
+def test_conversations_live_in_memory_unless_a_file_is_configured():
+    assert isinstance(open_conversations(Settings(_env_file=None)), InMemorySaver)
+
+
+def test_conversations_outlive_a_restart_when_a_file_holds_them(verifier, auth_headers, tmp_path):
+    answer = "Metformin [[Compound:DB00331]] is a drug."
+    # Under a directory that does not exist yet: the service creates it, as the volume is empty.
+    path = tmp_path / "state" / "conversations.sqlite"
+    model = scripted(call("search_entities", query="metformin"), AIMessage(answer))
+
+    with service(verifier, model, conversations=path) as client:
+        ask(client, auth_headers, "What is metformin?")
+
+    # A second service over the same file is the restart the container does.
+    with service(verifier, scripted(AIMessage("not asked")), conversations=path) as restarted:
+        history = restarted.get(CONVERSATION, headers=auth_headers).json()
+
+    assert [turn["question"] for turn in history] == ["What is metformin?"]
+    assert history[0]["answer"] == answer
+    assert history[0]["graph"]["nodes"] == [METFORMIN]

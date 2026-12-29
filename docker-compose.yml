@@ -102,6 +102,8 @@ services:
     command: ["biograph", "serve-agent", "--host", "0.0.0.0", "--port", "8000"]
     environment:
       API_URL: http://api:8000
+      # Conversations are written here, so a restart of this service does not lose them.
+      AGENT_CONVERSATIONS_PATH: /data/conversations.sqlite
       AUTH_ISSUER: http://localhost:8080/realms/biograph
       AUTH_JWKS_URL: http://keycloak:8080/realms/biograph/protocol/openid-connect/certs
       AUTH_TOKEN_URL: http://keycloak:8080/realms/biograph/protocol/openid-connect/token
@@ -118,6 +120,8 @@ services:
       LANGSMITH_ENDPOINT: ${LANGSMITH_ENDPOINT:-}
     ports:
       - "127.0.0.1:8001:8000"
+    volumes:
+      - agent-data:/data
     depends_on:
       api:
         condition: service_healthy
@@ -143,3 +147,4 @@ volumes:
   neo4j-data:
   neo4j-logs:
   neo4j-plugins:
+  agent-data:

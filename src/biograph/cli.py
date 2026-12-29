@@ -110,6 +110,9 @@ def run_serve(args: argparse.Namespace) -> int:
     # Imported here so the ingest and analyze commands do not load the web stack.
     import uvicorn
 
+    # Without this the root logger has no handler, and the services' own lines, such as the
+    # cause of a turn that failed, are written nowhere: uvicorn configures only its loggers.
+    configure_logging()
     uvicorn.run(
         args.factory,
         factory=True,

@@ -4,16 +4,19 @@ The web application posts a question to a conversation and reads the answer as s
 events while it is being written: each tool call when the model makes it, the subgraph the
 call returned, the text of the answer as it streams, then a final event.
 
-Conversations are kept in the service's memory by a LangGraph checkpointer, one thread per
-person and conversation: the thread id starts with the subject of the caller's token, so
-nobody can read or continue another person's conversation. A restart clears them. A turn
-that ends without an answer is removed, so a conversation only holds complete exchanges.
+Conversations are kept by a LangGraph checkpointer, one thread per person and conversation:
+the thread id starts with the subject of the caller's token, so nobody can read or continue
+another person's conversation. With AGENT_CONVERSATIONS_PATH set, which is how the container
+runs, they are written to a SQLite file and outlive a restart; without it they live in memory.
+A turn that ends without an answer is removed, so a conversation only holds complete exchanges.
 """
 
 import json
 import logging
+import sqlite3
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import asynccontextmanager
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -32,6 +35,7 @@ from langchain_core.runnables import Runnable, RunnableConfig
 from langchain_core.tracers.langchain import LangChainTracer
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END
 from pydantic import BaseModel, Field
 
@@ -113,6 +117,22 @@ class Turn(BaseModel):
     graph: Subgraph
 
 
+def open_conversations(settings: Settings) -> BaseCheckpointSaver:
+    """Where the conversations live: a file that outlives a restart, or memory.
+
+    Endpoints are synchronous, so FastAPI runs them in a thread pool and the connection is
+    shared between threads; SqliteSaver serialises its own access behind a lock.
+    """
+    path = settings.agent_conversations_path
+    if path is None:
+        return InMemorySaver()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    saver = SqliteSaver(sqlite3.connect(path, check_same_thread=False))
+    saver.setup()
+    logger.info("Conversations kept in %s", path)
+    return saver
+
+
 def create_app(
     settings: Settings | None = None,
     verifier: TokenVerifier | None = None,
@@ -127,12 +147,24 @@ def create_app(
     builder = builder or (lambda checkpointer: build_assistant(settings, checkpointer))
     cypher_builder = cypher_builder or (lambda: TextToCypher.from_settings(settings))
     insight_builder = insight_builder or (lambda: InsightWriter.from_settings(settings))
-    checkpointer = InMemorySaver()
+    checkpointer = open_conversations(settings)
     client = create_client(settings)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            # The file-backed checkpointer holds an open connection; memory holds none.
+            connection = getattr(checkpointer, "conn", None)
+            if connection is not None:
+                connection.close()
+
     app = FastAPI(
         title="BioGraph Studio assistant",
         version="0.1.0",
         summary="Questions about the knowledge graph, answered by an agent with graph tools.",
+        lifespan=lifespan,
     )
     app.state.verifier = verifier
     # Built on first use, not at startup: building reads the schema from the API.

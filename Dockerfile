@@ -20,6 +20,9 @@ FROM python:3.12.15-slim-bookworm
 
 RUN useradd --create-home --uid 1000 app
 COPY --from=build --chown=app:app /app/.venv /app/.venv
+# Where the assistant service keeps its conversations. A named volume mounted here starts
+# as a copy of this directory, ownership included, so the non-root user can write to it.
+RUN install -d -o app -g app /data
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 USER app
 

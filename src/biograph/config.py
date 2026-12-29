@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     auth_admin_url: str | None = None
     # Each model call counts against the provider's quota: a question gets this many.
     agent_max_model_calls: int = 6
+    # Where the assistant service keeps conversations. Unset, they live in memory and a
+    # restart clears them; set to a file, they outlive one. The containers use /data.
+    agent_conversations_path: Path | None = None
     # Text-to-Cypher: queries written per question before giving up, corrections included.
     cypher_max_attempts: int = 3
 
