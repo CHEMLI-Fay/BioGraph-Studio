@@ -533,6 +533,8 @@ The agent has no image of its own: it runs from the API image with another comma
 
 What is deliberately not in the pipeline: the end-to-end tests, which need a stack with the graph imported, and the two model evaluations, which spend provider quota. Both are run locally against the running stack, and their results are reported in this README.
 
+Measured on the first run: the three jobs, four runs because the images job is a matrix of two, finished green in two and a half minutes, and the backend job ran the whole suite, the 34 integration tests included, in 34 seconds. The images are private to the owner's namespace until their package visibility is changed, so pulling them needs an authenticated `docker login ghcr.io`.
+
 ## Roadmap
 
 | Phase | Scope | Status |
