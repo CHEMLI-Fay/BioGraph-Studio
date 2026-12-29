@@ -71,39 +71,39 @@
 
   <section class="section">
     <header class="section-head">
-      <h2>{{ t('start.questionsTitle') }}</h2>
-      <p class="faint">{{ t('start.questionsHint') }}</p>
+      <h2>{{ t('tours.sectionTitle') }}</h2>
+      <p class="faint">{{ t('tours.sectionHint') }}</p>
     </header>
-    <ul class="questions">
-      @for (question of questions; track question.key; let index = $index) {
+    <ul class="tours">
+      @for (tour of tours.catalogue; track tour.key; let index = $index) {
         <li class="rise" [style.--i]="index">
           <button
             type="button"
-            (click)="openUrl(question.url, $event)"
-            (auxclick)="openUrl(question.url, $event)"
+            [class.running]="tours.tour()?.key === tour.key"
+            (click)="startTour(tour)"
           >
-            <span class="question-media">
-              <img
-                [src]="question.image"
-                [style.object-position]="question.focus"
-                alt=""
-                loading="lazy"
-              />
+            <span class="tour-media">
+              <img [src]="tour.image" [style.object-position]="tour.focus" alt="" loading="lazy" />
             </span>
-            <span class="question-body">
-              <span class="question-title">{{
-                t('start.questions.' + question.key + '.title')
-              }}</span>
-              <span class="question-text">{{
-                t('start.questions.' + question.key + '.text')
-              }}</span>
-              <span class="question-foot">
-                <span class="chip"
-                  ><ng-icon [name]="kindIcons[question.kind]" size="12" />{{
-                    t('start.kinds.' + question.kind)
-                  }}</span
-                >
-                <ng-icon name="lucideArrowRight" class="arrow" />
+            <span class="tour-body">
+              <span class="tour-title">{{ t('tours.' + tour.key + '.title') }}</span>
+              <span class="tour-text">{{ t('tours.' + tour.key + '.text') }}</span>
+              <span class="tour-foot">
+                <!-- The icons say which kind of view each step opens, before it is chosen. -->
+                <span class="chip">
+                  @for (step of tour.steps; track step.key) {
+                    <ng-icon
+                      [name]="step.kind ? kindIcons[step.kind] : 'lucideSparkles'"
+                      size="12"
+                      aria-hidden="true"
+                    />
+                  }
+                  {{ t('tours.stepCount', { count: tour.steps.length }) }}
+                </span>
+                <span class="go">
+                  {{ t(tours.tour()?.key === tour.key ? 'tours.resume' : 'tours.begin') }}
+                  <ng-icon name="lucideArrowRight" class="arrow" />
+                </span>
               </span>
             </span>
           </button>

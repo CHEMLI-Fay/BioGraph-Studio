@@ -8,52 +8,13 @@ import { LABEL_STYLES } from '../../core/labels';
 import { EntityRef } from '../../core/models';
 import { KIND_ICONS } from '../../core/navigation';
 import { Session } from '../../core/session';
-import { RecentItem, TabKind, Workspace } from '../../core/workspace';
+import { RecentItem, Workspace } from '../../core/workspace';
 import { CountUp } from '../../shared/count-up';
 import { EntityAvatar } from '../../shared/entity-avatar';
 import { Overlays } from '../../shared/overlay';
+import { Tour, Tours } from '../tours/tours';
 import { PickedHit, StartSearch } from './start-search';
 import { TypeSheet, TypeSheetData } from './type-sheet';
-
-/** A ready-made question: a photo, a short text (start.questions.<key>) and where it leads. */
-interface Question {
-  key: string;
-  image: string;
-  focus: string;
-  kind: TabKind;
-  url: string;
-}
-
-const QUESTIONS: Question[] = [
-  {
-    key: 'metformin',
-    image: '/images/types/compound.webp',
-    focus: '50% 50%',
-    kind: 'explore',
-    url: '/explore/Compound/DB00331',
-  },
-  {
-    key: 'repurposing',
-    image: '/images/scenes/cancer-cell.webp',
-    focus: '50% 45%',
-    kind: 'paths',
-    url: '/paths?from=Compound:DB00331&to=Disease:DOID:1612&hops=2',
-  },
-  {
-    key: 'brca1',
-    image: '/images/types/gene.webp',
-    focus: '40% 50%',
-    kind: 'explore',
-    url: '/explore/Gene/672?with=Gene',
-  },
-  {
-    key: 'alzheimer',
-    image: '/images/types/anatomy.webp',
-    focus: '50% 30%',
-    kind: 'explore',
-    url: '/explore/Disease/DOID:10652?with=Anatomy',
-  },
-];
 
 /** Entities suggested under the search box, all checked against the loaded graph. */
 const SUGGESTIONS: EntityRef[] = [
@@ -76,9 +37,9 @@ function wantsNewTab(event: MouseEvent): boolean {
 }
 
 /**
- * What a new tab shows: a search, the person's recent work, questions to start from and
- * the eleven kinds of entities. Choosing anything turns this tab into the view it opens,
- * as a browser's new-tab page does; with Ctrl or the middle button it opens beside it.
+ * What a new tab shows: a search, the person's recent work, the guided tours and the eleven
+ * kinds of entities. Choosing anything turns this tab into the view it opens, as a browser's
+ * new-tab page does; with Ctrl or the middle button it opens beside it.
  */
 @Component({
   selector: 'app-start-page',
@@ -92,8 +53,8 @@ export class StartPage {
   private readonly overlays = inject(Overlays);
   private readonly transloco = inject(TranslocoService);
 
+  protected readonly tours = inject(Tours);
   protected readonly firstName = inject(Session).profile.firstName;
-  protected readonly questions = QUESTIONS;
   protected readonly suggestions = SUGGESTIONS;
   protected readonly kindIcons = KIND_ICONS;
   protected readonly types = Object.entries(LABEL_STYLES).map(([label, style]) => ({
@@ -155,6 +116,11 @@ export class StartPage {
 
   protected openUrl(url: string, event: MouseEvent): void {
     this.workspace.open(url, { newTab: wantsNewTab(event) });
+  }
+
+  /** Starts a tour, or returns to where it was left if that tour is already running. */
+  protected startTour(tour: Tour): void {
+    this.tours.start(tour);
   }
 
   protected openType(label: string): void {

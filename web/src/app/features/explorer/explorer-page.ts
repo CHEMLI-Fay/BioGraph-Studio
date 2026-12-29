@@ -174,10 +174,12 @@ export class ExplorerPage {
       this.cy?.style(this.stylesheet());
     });
 
-    // Another entity shown in the same tab starts a new exploration.
+    // Another entity shown in the same tab starts a new exploration, and so does the same
+    // entity asked for with another label: a guided tour opens both that way.
     effect(() => {
       const key = nodeId({ label: this.label(), id: this.id() });
-      if (this.cy && untracked(this.rootId) !== key) {
+      const only = this.withLabel() ?? '';
+      if (this.cy && (untracked(this.rootId) !== key || untracked(this.expandLabel) !== only)) {
         untracked(() => this.start());
       }
     });

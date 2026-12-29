@@ -62,7 +62,8 @@
       "recent": "Recent",
       "views": "Views",
       "actions": "Actions",
-      "entities": "Entities"
+      "entities": "Entities",
+      "tours": "Guided tours"
     },
     "newTab": "New tab",
     "assistant": "Ask the assistant",
@@ -193,31 +194,154 @@
       "entity": "Entity details",
       "insights": "Insights",
       "atlas": "Body atlas",
-      "people": "People"
-    },
-    "questionsTitle": "Start from a question",
-    "questionsHint": "Each one opens a view already set up. Ctrl + click opens it in a new tab.",
-    "questions": {
-      "metformin": {
-        "title": "What does metformin act on?",
-        "text": "Start from the drug and expand its targets, the diseases it treats and its side effects."
-      },
-      "repurposing": {
-        "title": "Could metformin treat breast cancer?",
-        "text": "Find the short paths that link the drug to the disease through genes and similar drugs."
-      },
-      "brca1": {
-        "title": "Which genes interact with BRCA1?",
-        "text": "Explore the gene and its gene neighbours: interactions, regulation and covariation."
-      },
-      "alzheimer": {
-        "title": "Where does Alzheimer's disease localise?",
-        "text": "Explore the disease towards the anatomical structures it affects."
-      }
+      "people": "People",
+      "hypotheses": "Leads"
     },
     "typesTitle": "Browse by type",
     "typesHint": "Eleven kinds of entities, each from its own reference resource.",
     "credits": "Data from Hetionet v1.0 and its sources. Photo credits are listed in Settings, About."
+  },
+  "tours": {
+    "sectionTitle": "Guided tours",
+    "sectionHint": "Three steps each, on real entities of the graph. Every step opens a view already set up, says what to look at, and says what it does not prove.",
+    "stepCount": "{{count}} steps",
+    "stepOf": "{{current}} of {{total}}",
+    "begin": "Start",
+    "resume": "Resume",
+    "back": "Back",
+    "next": "Next",
+    "finish": "Finish",
+    "fold": "Fold the band",
+    "unfold": "Show the whole step",
+    "leave": "Leave the tour",
+    "limit": "What this does not prove:",
+    "metformin": {
+      "title": "From a drug to the diseases it treats",
+      "text": "Metformin, prescribed for type 2 diabetes. Read what the graph records about it, then look at the disease from the other side.",
+      "steps": {
+        "drug": {
+          "title": "Metformin and the diseases it treats",
+          "look": "Three diseases hang off the drug by a TREATS relationship: type 2 diabetes mellitus, polycystic ovary syndrome and metabolic syndrome X. Double-click a node to pull in its own neighbours.",
+          "limit": "A TREATS relationship records an approved indication in DrugBank. It says nothing about how well the drug works, or for whom."
+        },
+        "record": {
+          "title": "The whole record of the drug",
+          "look": "Relationships counted by type: the genes it binds, the body parts where it changes expression, the side effects reported with it.",
+          "limit": "How many relationships an entity has follows how much it has been studied. A well-known drug is better described, not better."
+        },
+        "disease": {
+          "title": "The disease from the other side",
+          "look": "Twenty-two compounds treat type 2 diabetes mellitus, metformin among them, and 275 genes are associated with it.",
+          "limit": "Those twenty-two are not ranked. The graph records that a link exists, never which treatment comes first."
+        }
+      }
+    },
+    "sharedGene": {
+      "title": "Two diseases linked by one gene",
+      "text": "Alzheimer's disease and type 2 diabetes share no direct link. The shortest chains between them turn on a single gene.",
+      "steps": {
+        "chains": {
+          "title": "The shortest chains between the two diseases",
+          "look": "Every chain found is two steps long and passes through one gene, associated with both diseases. Choose a chain to see it drawn.",
+          "limit": "These associations are signals gathered from the literature. Two diseases sharing a gene is not evidence that one leads to the other."
+        },
+        "gene": {
+          "title": "APOE, one of the shared genes",
+          "look": "APOE is associated with nineteen diseases, Alzheimer's disease and type 2 diabetes among them. It is the best known risk gene of the first.",
+          "limit": "A gene tied to nineteen diseases is usually a gene that has been studied a great deal, not a gene that causes nineteen diseases."
+        },
+        "record": {
+          "title": "What else APOE takes part in",
+          "look": "The record gathers the rest: the genes it interacts with, the biological processes it belongs to, the body parts that express it.",
+          "limit": "Hetionet was assembled from public resources as they stood in 2017. An association published since then is not here."
+        }
+      }
+    },
+    "centralGene": {
+      "title": "What makes a gene central",
+      "text": "BRCA1 is famous. See what the graph measures, and whether being famous and being central are the same thing.",
+      "steps": {
+        "neighbours": {
+          "title": "BRCA1 and the genes around it",
+          "look": "265 genes interact with BRCA1; the view loads the most connected first. The legend counts what is on the canvas by type.",
+          "limit": "An interaction is a measurement reported in a database, not a relation that holds in every cell at every moment."
+        },
+        "record": {
+          "title": "781 relationships, by type",
+          "look": "Interactions, regulation, biological processes, the body parts that express it, and five diseases.",
+          "limit": "Only five diseases. BRCA1's reputation rests on how strong those links are, not on how many it has."
+        },
+        "ranking": {
+          "title": "Central compared with what",
+          "look": "The ranking of genes puts UBC and APP first. BRCA1 comes 122nd by PageRank.",
+          "limit": "PageRank rewards the genes everything connects to, such as ubiquitin. Central in this graph is not important in biology."
+        }
+      }
+    },
+    "repurposing": {
+      "title": "Which drugs could serve elsewhere",
+      "text": "Multiple sclerosis. The graph can suggest compounds that are not linked to it yet, by counting the chains that would support them.",
+      "steps": {
+        "disease": {
+          "title": "What the graph knows about the disease",
+          "look": "The genes associated with multiple sclerosis. These are the footholds the chains of the next step start from.",
+          "limit": "An association is a statistical signal between a gene and a disease, not a cause."
+        },
+        "ranking": {
+          "title": "The candidates, ranked",
+          "look": "Each candidate carries the kind of chain that supports it: resembling a compound that treats the disease, binding a gene associated with it, raising a gene the disease lowers.",
+          "limit": "A high score means many chains and nothing else. None of it has been tested on a patient, and several candidates tie at the top."
+        },
+        "chains": {
+          "title": "The chains behind one candidate",
+          "look": "Calcidiol reaches multiple sclerosis through three genes of the vitamin D pathway: VDR, CYP27B1 and CYP24A1.",
+          "limit": "The graph found these chains; it did not weigh them. A ranking is where a study starts, never what it concludes."
+        }
+      }
+    },
+    "organ": {
+      "title": "An organ, its diseases, its genes",
+      "text": "Turn the body, choose the liver, and follow everything the graph attaches to that organ.",
+      "steps": {
+        "body": {
+          "title": "The liver in the body",
+          "look": "Drag to turn the body, click an organ to choose it; the panel lists what the graph attaches to the one selected.",
+          "limit": "The body is a drawing meant for navigating, with no anatomical accuracy. Only the organs Hetionet knows are placed on it."
+        },
+        "diseases": {
+          "title": "Twenty diseases localised in the liver",
+          "look": "Hepatitis B, bile duct cancer, celiac disease, alcohol dependence, and sixteen more.",
+          "limit": "LOCALIZES means the literature mentions the disease and the organ together, not that the disease begins there."
+        },
+        "record": {
+          "title": "11,246 genes expressed",
+          "look": "The record also holds the genes the liver raises or lowers, and the definition of the organ taken from its reference resource.",
+          "limit": "A gene expressed in the liver is usually expressed in other organs too. Expression here is not a liver signature."
+        }
+      }
+    },
+    "literature": {
+      "title": "What the publications say",
+      "text": "The graph holds relationships; the literature holds the sentences behind them. Compare the two on Alzheimer's disease.",
+      "steps": {
+        "passages": {
+          "title": "The record and its passages",
+          "look": "Under the relationships: the definition from the Disease Ontology, then abstracts from PubMed that mention the disease.",
+          "limit": "These passages were selected for this entity. They are a sample, not a review of the field."
+        },
+        "ask": {
+          "title": "Put the question to the assistant",
+          "look": "The assistant searches the graph and the literature on its own; its steps and the entities it cites appear as it works.",
+          "limit": "The answer is written by a language model from what its tools returned. Follow the citations before relying on it.",
+          "question": "Which compounds treat Alzheimer's disease, and which genes do they act on?"
+        },
+        "check": {
+          "title": "Check the answer against the graph",
+          "look": "Four compounds treat the disease and five palliate it. The assistant's answer should name the same ones.",
+          "limit": "Treating and palliating are different claims. The graph keeps them apart, and so should the reading."
+        }
+      }
+    }
   },
   "sheet": {
     "source": "Source",

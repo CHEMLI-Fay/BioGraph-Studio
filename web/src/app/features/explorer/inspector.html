@@ -4,7 +4,7 @@
     <figcaption>
       <span class="type"
         ><span class="dot" [style.background]="style().color"></span
-        >{{ t('types.' + node().label + '.title') }}</span
+        >{{ typeTitle(node().label) }}</span
       >
     </figcaption>
     <button
@@ -138,7 +138,7 @@
                     class="dot"
                     [style.background]="labelStyle(relation.neighbor_label).color"
                   ></span>
-                  {{ t('types.' + relation.neighbor_label + '.title') }}
+                  {{ typeTitle(relation.neighbor_label) }}
                 </span>
                 <span class="relation-count">{{ relation.count | count }}</span>
                 <span class="bar" aria-hidden="true"></span>

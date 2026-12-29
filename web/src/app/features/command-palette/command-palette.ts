@@ -21,6 +21,7 @@ import { EntityAvatar } from '../../shared/entity-avatar';
 import { MIN_QUERY, entitySearch } from '../../shared/entity-search';
 import { dismiss } from '../../shared/overlay';
 import { AssistantDock } from '../assistant/assistant-dock';
+import { Tours } from '../tours/tours';
 
 export interface PaletteData {
   /** `explore` lists entities only, to pick where an exploration starts. */
@@ -31,7 +32,7 @@ export interface PaletteData {
 export type PaletteResult = 'settings' | 'shortcuts' | 'glossary' | undefined;
 
 export interface PaletteItem {
-  group: 'recent' | 'views' | 'actions' | 'entities';
+  group: 'recent' | 'views' | 'tours' | 'actions' | 'entities';
   title: string;
   icon?: string;
   /** Node label, shown as its photograph. */
@@ -55,6 +56,7 @@ export class CommandPalette {
   private readonly session = inject(Session);
   private readonly transloco = inject(TranslocoService);
   private readonly assistant = inject(AssistantDock);
+  private readonly tours = inject(Tours);
 
   protected readonly mode =
     inject<PaletteData | null>(DIALOG_DATA, { optional: true })?.mode ?? 'all';
@@ -108,6 +110,14 @@ export class CommandPalette {
               ? this.workspace.newTab()
               : this.workspace.focusKind(item.kind, item.url),
         })),
+      // A tour reaches every space; starting one from the keyboard costs a single line.
+      ...this.tours.catalogue.map((tour): PaletteItem => ({
+        group: 'tours',
+        title: t(`tours.${tour.key}.title`),
+        icon: tour.steps[0].kind ? KIND_ICONS[tour.steps[0].kind] : 'lucideSparkles',
+        hint: this.transloco.translate('tours.stepCount', { count: tour.steps.length }),
+        run: () => this.tours.start(tour),
+      })),
       {
         group: 'actions',
         title: t('palette.newTab'),

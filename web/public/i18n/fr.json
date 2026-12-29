@@ -62,7 +62,8 @@
       "recent": "Récents",
       "views": "Vues",
       "actions": "Actions",
-      "entities": "Entités"
+      "entities": "Entités",
+      "tours": "Parcours guidés"
     },
     "newTab": "Nouvel onglet",
     "assistant": "Interroger l'assistant",
@@ -193,31 +194,154 @@
       "entity": "Fiche entité",
       "insights": "Analyses",
       "atlas": "Atlas du corps",
-      "people": "Personnes"
-    },
-    "questionsTitle": "Partir d'une question",
-    "questionsHint": "Chacune ouvre une vue déjà configurée. Ctrl + clic l'ouvre dans un nouvel onglet.",
-    "questions": {
-      "metformin": {
-        "title": "Sur quoi agit la metformine ?",
-        "text": "Partir du médicament et déployer ses cibles, les maladies qu'il traite et ses effets indésirables."
-      },
-      "repurposing": {
-        "title": "La metformine pourrait-elle traiter le cancer du sein ?",
-        "text": "Trouver les chemins courts qui relient le médicament à la maladie par des gènes et des médicaments proches."
-      },
-      "brca1": {
-        "title": "Quels gènes interagissent avec BRCA1 ?",
-        "text": "Explorer le gène et ses gènes voisins : interactions, régulation et covariation."
-      },
-      "alzheimer": {
-        "title": "Où se localise la maladie d'Alzheimer ?",
-        "text": "Explorer la maladie vers les structures anatomiques qu'elle touche."
-      }
+      "people": "Personnes",
+      "hypotheses": "Pistes"
     },
     "typesTitle": "Parcourir par type",
     "typesHint": "Onze types d'entités, chacun issu de sa propre ressource de référence.",
     "credits": "Données issues de Hetionet v1.0 et de ses sources. Les crédits photo figurent dans Paramètres, À propos."
+  },
+  "tours": {
+    "sectionTitle": "Parcours guidés",
+    "sectionHint": "Trois étapes chacun, sur de vraies entités du graphe. Chaque étape ouvre une vue déjà remplie, dit quoi regarder, et dit ce que cela ne prouve pas.",
+    "stepCount": "{{count}} étapes",
+    "stepOf": "{{current}} sur {{total}}",
+    "begin": "Commencer",
+    "resume": "Reprendre",
+    "back": "Précédent",
+    "next": "Suivant",
+    "finish": "Terminer",
+    "fold": "Replier le bandeau",
+    "unfold": "Afficher l'étape entière",
+    "leave": "Quitter le parcours",
+    "limit": "Ce que cela ne prouve pas :",
+    "metformin": {
+      "title": "D'un médicament aux maladies qu'il traite",
+      "text": "La metformine, prescrite dans le diabète de type 2. Lisez ce que le graphe retient d'elle, puis regardez la maladie depuis l'autre bout.",
+      "steps": {
+        "drug": {
+          "title": "La metformine et les maladies qu'elle traite",
+          "look": "Trois maladies tiennent au médicament par une relation TREATS : diabète de type 2, syndrome des ovaires polykystiques, syndrome métabolique X. Un double-clic sur un nœud ramène ses propres voisins.",
+          "limit": "Une relation TREATS enregistre une indication approuvée dans DrugBank. Elle ne dit rien de l'efficacité du médicament, ni pour qui."
+        },
+        "record": {
+          "title": "La fiche complète du médicament",
+          "look": "Les relations comptées par type : les gènes qu'il lie, les organes où il change l'expression, les effets indésirables rapportés avec lui.",
+          "limit": "Le nombre de relations d'une entité suit l'attention qu'elle a reçue. Un médicament connu est mieux décrit, pas meilleur."
+        },
+        "disease": {
+          "title": "La maladie depuis l'autre bout",
+          "look": "Vingt-deux composés traitent le diabète de type 2, dont la metformine, et 275 gènes lui sont associés.",
+          "limit": "Ces vingt-deux ne sont pas classés. Le graphe enregistre qu'un lien existe, jamais quel traitement vient en premier."
+        }
+      }
+    },
+    "sharedGene": {
+      "title": "Deux maladies reliées par un gène",
+      "text": "La maladie d'Alzheimer et le diabète de type 2 n'ont aucun lien direct. Les chaînes les plus courtes entre elles passent par un seul gène.",
+      "steps": {
+        "chains": {
+          "title": "Les chaînes les plus courtes entre les deux maladies",
+          "look": "Chaque chaîne trouvée fait deux pas et passe par un gène associé aux deux maladies. Choisissez une chaîne pour la voir dessinée.",
+          "limit": "Ces associations sont des signaux tirés de la littérature. Deux maladies qui partagent un gène ne prouvent pas que l'une mène à l'autre."
+        },
+        "gene": {
+          "title": "APOE, l'un des gènes partagés",
+          "look": "APOE est associé à dix-neuf maladies, dont Alzheimer et le diabète de type 2. C'est le gène de risque le mieux connu de la première.",
+          "limit": "Un gène relié à dix-neuf maladies est d'abord un gène très étudié, pas un gène qui cause dix-neuf maladies."
+        },
+        "record": {
+          "title": "Ce à quoi APOE participe par ailleurs",
+          "look": "La fiche rassemble le reste : les gènes avec lesquels il interagit, les processus biologiques auxquels il participe, les organes qui l'expriment.",
+          "limit": "Hetionet a été assemblé à partir des ressources publiques telles qu'elles étaient en 2017. Une association publiée depuis n'y figure pas."
+        }
+      }
+    },
+    "centralGene": {
+      "title": "Ce qui rend un gène central",
+      "text": "BRCA1 est célèbre. Voyez ce que le graphe mesure, et si être célèbre et être central sont la même chose.",
+      "steps": {
+        "neighbours": {
+          "title": "BRCA1 et les gènes autour de lui",
+          "look": "265 gènes interagissent avec BRCA1 ; la vue charge les plus connectés d'abord. La légende compte par type ce qui est sur le canevas.",
+          "limit": "Une interaction est une mesure rapportée dans une base, pas une relation vraie dans toutes les cellules à tout moment."
+        },
+        "record": {
+          "title": "781 relations, par type",
+          "look": "Interactions, régulation, processus biologiques, organes qui l'expriment, et cinq maladies.",
+          "limit": "Cinq maladies seulement. La réputation de BRCA1 tient à la force de ces liens, pas à leur nombre."
+        },
+        "ranking": {
+          "title": "Central par rapport à quoi",
+          "look": "Le classement des gènes place UBC et APP en tête. BRCA1 arrive 122e au PageRank.",
+          "limit": "Le PageRank récompense les gènes auxquels tout se rattache, comme l'ubiquitine. Central dans ce graphe n'est pas important en biologie."
+        }
+      }
+    },
+    "repurposing": {
+      "title": "Quels médicaments pourraient servir ailleurs",
+      "text": "La sclérose en plaques. Le graphe peut proposer des composés qui ne lui sont pas encore reliés, en comptant les chaînes qui les soutiendraient.",
+      "steps": {
+        "disease": {
+          "title": "Ce que le graphe sait de la maladie",
+          "look": "Les gènes associés à la sclérose en plaques. Ce sont les appuis d'où partent les chaînes de l'étape suivante.",
+          "limit": "Une association est un signal statistique entre un gène et une maladie, pas une cause."
+        },
+        "ranking": {
+          "title": "Les candidats, classés",
+          "look": "Chaque candidat porte le type de chaîne qui le soutient : ressembler à un composé qui traite la maladie, lier un gène qui lui est associé, élever un gène que la maladie abaisse.",
+          "limit": "Un score élevé signifie beaucoup de chaînes, rien d'autre. Rien n'a été testé chez un patient, et plusieurs candidats sont à égalité en tête."
+        },
+        "chains": {
+          "title": "Les chaînes derrière un candidat",
+          "look": "Le calcidiol atteint la sclérose en plaques par trois gènes de la voie de la vitamine D : VDR, CYP27B1 et CYP24A1.",
+          "limit": "Le graphe a trouvé ces chaînes, il ne les a pas pesées. Un classement est le début d'une étude, jamais sa conclusion."
+        }
+      }
+    },
+    "organ": {
+      "title": "Un organe, ses maladies, ses gènes",
+      "text": "Tournez le corps, choisissez le foie, et suivez tout ce que le graphe rattache à cet organe.",
+      "steps": {
+        "body": {
+          "title": "Le foie dans le corps",
+          "look": "Faites glisser pour tourner le corps, cliquez un organe pour le choisir ; le panneau liste ce que le graphe rattache à celui qui est sélectionné.",
+          "limit": "Le corps est un dessin fait pour naviguer, sans exactitude anatomique. Seuls les organes connus de Hetionet y sont placés."
+        },
+        "diseases": {
+          "title": "Vingt maladies localisées dans le foie",
+          "look": "Hépatite B, cancer des voies biliaires, maladie cœliaque, dépendance à l'alcool, et seize autres.",
+          "limit": "LOCALIZES signifie que la littérature mentionne ensemble la maladie et l'organe, pas que la maladie y commence."
+        },
+        "record": {
+          "title": "11 246 gènes exprimés",
+          "look": "La fiche garde aussi les gènes que le foie élève ou abaisse, et la définition de l'organe tirée de sa ressource de référence.",
+          "limit": "Un gène exprimé dans le foie l'est en général aussi ailleurs. L'expression n'est pas ici une signature du foie."
+        }
+      }
+    },
+    "literature": {
+      "title": "Ce que disent les publications",
+      "text": "Le graphe tient les relations ; la littérature tient les phrases qui les portent. Comparez les deux sur la maladie d'Alzheimer.",
+      "steps": {
+        "passages": {
+          "title": "La fiche et ses passages",
+          "look": "Sous les relations : la définition de la Disease Ontology, puis des résumés PubMed qui mentionnent la maladie.",
+          "limit": "Ces passages ont été retenus pour cette entité. C'est un échantillon, pas une revue du domaine."
+        },
+        "ask": {
+          "title": "Posez la question à l'assistant",
+          "look": "L'assistant cherche seul dans le graphe et dans la littérature ; ses étapes et les entités qu'il cite s'affichent à mesure.",
+          "limit": "La réponse est rédigée par un modèle de langage à partir de ce que ses outils ont renvoyé. Suivez les citations avant de vous y fier.",
+          "question": "Quels composés traitent la maladie d'Alzheimer, et sur quels gènes agissent-ils ?"
+        },
+        "check": {
+          "title": "Vérifier la réponse dans le graphe",
+          "look": "Quatre composés traitent la maladie et cinq la soulagent. La réponse de l'assistant devrait nommer les mêmes.",
+          "limit": "Traiter et soulager sont deux affirmations différentes. Le graphe les garde séparées, la lecture aussi."
+        }
+      }
+    }
   },
   "sheet": {
     "source": "Source",

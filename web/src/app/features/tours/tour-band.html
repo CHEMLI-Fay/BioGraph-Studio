@@ -1,0 +1,92 @@
+<div class="band" *transloco="let t" [class.folded]="tours.folded()">
+  <div class="head">
+    <span class="mark" aria-hidden="true">
+      <ng-icon [name]="step().kind ? kindIcons[step().kind!] : 'lucideSparkles'" size="17" />
+    </span>
+
+    <span class="names">
+      <span class="tour-name">{{ t('tours.' + tour().key + '.title') }}</span>
+      <span class="step-name">{{ t(texts() + '.title') }}</span>
+    </span>
+
+    <ol class="steps">
+      @for (step of tour().steps; track step.key; let i = $index) {
+        <li>
+          <button
+            class="segment"
+            type="button"
+            [class.done]="i < tours.index()"
+            [class.current]="i === tours.index()"
+            [attr.aria-current]="i === tours.index() ? 'step' : null"
+            [attr.aria-label]="t(titleKey(step))"
+            [matTooltip]="t(titleKey(step))"
+            matTooltipPosition="below"
+            (click)="tours.go(i)"
+          ></button>
+        </li>
+      }
+    </ol>
+
+    <span class="count numeric">
+      {{ t('tours.stepOf', { current: tours.index() + 1, total: tours.total() }) }}
+    </span>
+
+    <div class="actions">
+      <button
+        class="btn ghost sm"
+        type="button"
+        [disabled]="tours.index() === 0"
+        (click)="tours.back()"
+      >
+        <ng-icon name="lucideChevronLeft" size="14" />
+        {{ t('tours.back') }}
+      </button>
+      @if (tours.onLastStep()) {
+        <button class="btn primary sm" type="button" (click)="tours.stop()">
+          <ng-icon name="lucideCheck" size="14" />
+          {{ t('tours.finish') }}
+        </button>
+      } @else {
+        <button class="btn primary sm" type="button" (click)="tours.next()">
+          {{ t('tours.next') }}
+          <ng-icon name="lucideChevronRight" size="14" />
+        </button>
+      }
+    </div>
+
+    <button
+      class="icon-btn sm"
+      type="button"
+      [attr.aria-expanded]="!tours.folded()"
+      [attr.aria-label]="t(tours.folded() ? 'tours.unfold' : 'tours.fold')"
+      [matTooltip]="t(tours.folded() ? 'tours.unfold' : 'tours.fold')"
+      matTooltipPosition="below"
+      (click)="tours.toggleFold()"
+    >
+      <ng-icon [name]="tours.folded() ? 'lucideChevronDown' : 'lucideChevronUp'" size="15" />
+    </button>
+
+    <button
+      class="icon-btn sm"
+      type="button"
+      [attr.aria-label]="t('tours.leave')"
+      [matTooltip]="t('tours.leave')"
+      matTooltipPosition="below"
+      (click)="tours.stop()"
+    >
+      <ng-icon name="lucideX" size="15" />
+    </button>
+  </div>
+
+  @if (!tours.folded()) {
+    <div class="detail">
+      <p class="look">{{ t(texts() + '.look') }}</p>
+      <p class="limit">
+        <ng-icon name="lucideInfo" size="14" aria-hidden="true" />
+        <span
+          ><strong>{{ t('tours.limit') }}</strong> {{ t(texts() + '.limit') }}</span
+        >
+      </p>
+    </div>
+  }
+</div>

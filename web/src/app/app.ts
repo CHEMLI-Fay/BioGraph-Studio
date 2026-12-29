@@ -13,6 +13,8 @@ import { Workspace } from './core/workspace';
 import { AssistantDock } from './features/assistant/assistant-dock';
 import { AssistantWidget } from './features/assistant/assistant-widget';
 import { Glossary } from './features/glossary/glossary';
+import { TourBand } from './features/tours/tour-band';
+import { Tours } from './features/tours/tours';
 import { setNumberLocale } from './shared/numbers';
 import { AccountMenu } from './shell/account-menu';
 import { Shell } from './shell/shell';
@@ -29,7 +31,8 @@ function isTyping(target: EventTarget | null): boolean {
 /**
  * The application frame: a title bar with the tabs, the search and the account, a side rail
  * with the four spaces, the workspace showing the active tab, and the assistant docked in the
- * corner, which stays open across navigations because it lives here rather than in a view.
+ * corner, which stays open across navigations because it lives here rather than in a view. A
+ * guided tour adds its band above the workspace, for the same reason.
  */
 @Component({
   selector: 'app-root',
@@ -40,6 +43,7 @@ function isTyping(target: EventTarget | null): boolean {
     NgIcon,
     RouterOutlet,
     TabStrip,
+    TourBand,
     TranslocoDirective,
   ],
   templateUrl: './app.html',
@@ -51,6 +55,7 @@ export class App {
   protected readonly shell = inject(Shell);
   protected readonly glossary = inject(Glossary);
   protected readonly assistant = inject(AssistantDock);
+  protected readonly tours = inject(Tours);
   private readonly session = inject(Session);
   private readonly transloco = inject(TranslocoService);
 

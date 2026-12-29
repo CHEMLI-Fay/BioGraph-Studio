@@ -97,6 +97,11 @@
     </button>
   </nav>
 
+  <!-- A tour drives the workspace from above it, so it covers nothing a view draws. -->
+  @if (tours.tour(); as tour) {
+    <app-tour-band class="tour-band" [tour]="tour" />
+  }
+
   <main class="workspace">
     <router-outlet />
   </main>

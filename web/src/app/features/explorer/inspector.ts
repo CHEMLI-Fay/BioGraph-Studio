@@ -2,7 +2,7 @@ import { Clipboard } from '@angular/cdk/clipboard';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatTooltip } from '@angular/material/tooltip';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
 
 import { GraphApi } from '../../core/graph-api';
@@ -36,6 +36,7 @@ const HIDDEN_PROPERTIES = new Set(['id', 'name', 'component', 'community', 'page
 export class Inspector {
   private readonly api = inject(GraphApi);
   private readonly clipboard = inject(Clipboard);
+  private readonly transloco = inject(TranslocoService);
 
   readonly node = input.required<NodeData>();
   /** Relationships of the node drawn in the view. */
@@ -80,6 +81,14 @@ export class Inspector {
   });
 
   protected readonly copied = signal(false);
+
+  /**
+   * The name of a type. The template reads its texts under the `inspector` prefix, which a
+   * key of another section cannot escape, so it is translated here instead.
+   */
+  protected typeTitle(label: string): string {
+    return this.transloco.translate(`types.${label}.title`);
+  }
 
   protected copyId(): void {
     this.clipboard.copy(this.node().entityId);
