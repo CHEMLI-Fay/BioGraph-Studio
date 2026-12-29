@@ -11,10 +11,8 @@
       [value]="chosen()"
       (valueChange)="choose($event)"
     />
-    @if (result.hasValue()) {
-      <button class="btn ghost print-hidden" type="button" (click)="print()">
-        <ng-icon name="lucidePrinter" />{{ t('hypotheses.print') }}
-      </button>
+    @if (report(); as sheet) {
+      <app-download-report class="print-hidden" [report]="sheet" />
     }
   </form>
 

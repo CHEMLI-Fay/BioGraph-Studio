@@ -1,6 +1,11 @@
 <div class="page" *transloco="let t">
   <header class="intro rise">
-    <h1>{{ t('insights.title') }}</h1>
+    <div class="headline">
+      <h1>{{ t('insights.title') }}</h1>
+      @if (report(); as sheet) {
+        <app-download-report [report]="sheet" />
+      }
+    </div>
     <p class="lede">{{ t('insights.lede') }}</p>
   </header>
 

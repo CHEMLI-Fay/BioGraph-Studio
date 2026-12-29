@@ -35,6 +35,9 @@
           </p>
         </div>
         <div class="actions">
+          @if (report(); as sheet) {
+            <app-download-report [report]="sheet" />
+          }
           <a class="btn" routerLink="/paths" [queryParams]="pathsQuery()">
             <ng-icon name="lucideRoute" />
             {{ t('entity.findPaths') }}

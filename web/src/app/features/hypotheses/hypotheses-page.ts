@@ -1,16 +1,17 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
-import { TranslocoDirective } from '@jsverse/transloco';
-import { NgIcon } from '@ng-icons/core';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 
 import { GraphApi } from '../../core/graph-api';
 import { EntityRef } from '../../core/models';
 import { HypothesisFacts } from '../../shared/ai/insight';
 import { InsightCard } from '../../shared/ai/insight-card';
 import { EntityPicker } from '../../shared/entity-picker';
+import { DownloadReport } from '../../shared/report/download-report';
+import { Report } from '../../shared/report/report';
 
 const CANDIDATES = 10;
 
@@ -18,17 +19,18 @@ const CANDIDATES = 10;
  * Repurposing hypotheses for a disease: compounds the graph connects to it by paths that
  * carry a pharmacological argument, ranked by the evidence behind them.
  *
- * The chosen disease lives in the URL, so a tab comes back on the same question, and the
- * page prints as a report (the print stylesheet keeps the ranking and the evidence only).
+ * The chosen disease lives in the URL, so a tab comes back on the same question. The
+ * ranking downloads as a document, and the print stylesheet keeps the ranking and its
+ * evidence for anyone who prints the page instead.
  */
 @Component({
   selector: 'app-hypotheses-page',
   imports: [
     DecimalPipe,
+    DownloadReport,
     EntityPicker,
     InsightCard,
     MatProgressBarModule,
-    NgIcon,
     RouterLink,
     TranslocoDirective,
   ],
@@ -41,6 +43,10 @@ export class HypothesesPage {
 
   private readonly api = inject(GraphApi);
   private readonly router = inject(Router);
+  private readonly transloco = inject(TranslocoService);
+  private readonly lang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
+  });
 
   protected readonly result = rxResource({
     params: () => this.disease(),
@@ -72,6 +78,85 @@ export class HypothesesPage {
     }));
   });
 
+  /**
+   * The ranking as a document: the candidates, then every line of evidence behind them.
+   *
+   * The evidence is flattened into a second table rather than nested under each
+   * candidate, because that is the shape both formats can hold: a page of a PDF and a
+   * sheet of a workbook are both grids, and a reader who wants to sort by path shape or
+   * sum the paths can only do it on a flat table.
+   */
+  protected readonly report = computed<Report | null>(() => {
+    const result = this.result.value();
+    const rows = this.ranked();
+    if (!result || !rows.length) {
+      return null;
+    }
+    const column = (key: string, numeric = false) => ({
+      title: this.text(`hypotheses.columns.${key}`),
+      numeric,
+    });
+    return {
+      title: this.text('hypotheses.title'),
+      subject: result.disease.name,
+      summary: this.text('hypotheses.scope', {
+        disease: result.disease.name,
+        known: result.known_treatments,
+      }),
+      sections: [
+        {
+          title: this.text('hypotheses.columns.ranking'),
+          lead: this.text('hypotheses.lede'),
+          table: {
+            columns: [
+              column('rank', true),
+              column('compound'),
+              column('score', true),
+              column('shapes'),
+            ],
+            rows: rows.map(({ rank, candidate }) => [
+              rank,
+              candidate.compound.name,
+              candidate.score,
+              candidate.evidence.map((evidence) => evidence.metapath).join(' '),
+            ]),
+          },
+        },
+        {
+          title: this.text('hypotheses.columns.evidence'),
+          lead: this.text('hypotheses.columns.evidenceLead'),
+          table: {
+            columns: [
+              column('rank', true),
+              column('compound'),
+              column('shape'),
+              column('argument'),
+              column('through'),
+              column('paths', true),
+            ],
+            rows: rows.flatMap(({ rank, candidate }) =>
+              candidate.evidence.map((evidence) => [
+                rank,
+                candidate.compound.name,
+                evidence.metapath,
+                evidence.description,
+                evidence.examples.join(', '),
+                evidence.paths,
+              ]),
+            ),
+          },
+        },
+      ],
+      caveat: this.text('hypotheses.caveat'),
+    };
+  });
+
+  /** A text in the active language; reading `lang` makes the calling signal follow it. */
+  private text(key: string, params?: Record<string, unknown>): string {
+    this.lang();
+    return this.transloco.translate(key, params);
+  }
+
   protected choose(entity: EntityRef | null): void {
     void this.router.navigate([], { queryParams: entity ? { disease: entity.id } : {} });
   }
@@ -79,9 +164,5 @@ export class HypothesesPage {
   /** The share of the best candidate's score, for the bar behind each row. */
   protected share(score: number): number {
     return Math.round((score / this.best()) * 100);
-  }
-
-  protected print(): void {
-    window.print();
   }
 }

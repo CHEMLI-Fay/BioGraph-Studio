@@ -15,7 +15,17 @@
 .intro {
   display: grid;
   gap: 8px;
-  max-width: 720px;
+  max-width: 860px;
+}
+
+// The title and the download button on one row: the button belongs to the whole view,
+// not to a finding, so it sits beside what names the view.
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .lede {

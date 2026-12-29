@@ -24,12 +24,15 @@
     "@ng-icons/core": "^36.2.1",
     "@ng-icons/lucide": "^36.2.1",
     "cytoscape": "^3.35.0",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "keycloak-angular": "^22.0.0",
     "keycloak-js": "^26.2.5",
     "marked": "^18.4.4",
     "rxjs": "~7.8.0",
     "three": "^0.188.0",
-    "tslib": "^2.3.0"
+    "tslib": "^2.3.0",
+    "write-excel-file": "^4.1.24"
   },
   "devDependencies": {
     "@angular/build": "^22.3.0",
@@ -43,6 +46,7 @@
   },
   "allowScripts": {
     "@parcel/watcher": false,
+    "core-js": false,
     "esbuild": false,
     "lmdb": false,
     "msgpackr-extract": false

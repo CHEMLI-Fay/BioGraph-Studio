@@ -216,7 +216,8 @@ export class SimilarEntities {
     stream: ({ params }) => this.api.similar(params.label, params.id, params.limit),
   });
 
-  protected readonly rows = computed(() =>
+  /** Public: a host that writes a report of the entity needs what this card shows. */
+  readonly rows = computed(() =>
     (this.resource.hasValue() ? this.resource.value().items : []).map((item: SimilarEntity) => ({
       ...item,
       share: Math.max(0, (item.score - UNRELATED) / (1 - UNRELATED)),
@@ -225,7 +226,7 @@ export class SimilarEntities {
   );
 
   /** True when the page is not ordered by anything a reader should trust. */
-  protected readonly crowded = computed(() => {
+  readonly crowded = computed(() => {
     const items = this.resource.hasValue() ? this.resource.value().items : [];
     return items.length > 2 && items[0].score - items[items.length - 1].score < MEANINGFUL_SPREAD;
   });

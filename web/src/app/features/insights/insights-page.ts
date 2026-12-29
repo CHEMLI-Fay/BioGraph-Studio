@@ -25,6 +25,8 @@ import { formatCount, formatShare } from '../../shared/charts/chart-format';
 import { ColumnChart, ColumnItem } from '../../shared/charts/column-chart';
 import { LegendEntry, StackRow, StackedBars } from '../../shared/charts/stacked-bars';
 import { EntityAvatar } from '../../shared/entity-avatar';
+import { DownloadReport } from '../../shared/report/download-report';
+import { Report, ReportSection } from '../../shared/report/report';
 import { Term } from '../glossary/term';
 
 /** Label families without the selected type: a recessive grey, so the selection stands out. */
@@ -62,6 +64,7 @@ function latest<T>(resource: ResourceRef<T | undefined>) {
     BarList,
     ChartCard,
     ColumnChart,
+    DownloadReport,
     EntityAvatar,
     InsightCard,
     MatProgressBarModule,
@@ -424,6 +427,51 @@ export class InsightsPage {
       note: this.text('insights.families.note'),
     };
   });
+
+  /**
+   * The view as a document: every finding with its sentence and the figures behind it.
+   *
+   * The report is the findings themselves, not a second description of them. A section
+   * reuses the headline already on screen and the table already under each chart, so a
+   * downloaded file and the view can never say different things, and a finding added
+   * here appears in the report without being written twice.
+   */
+  protected readonly report = computed<Report | null>(() => {
+    if (!this.ready()) {
+      return null;
+    }
+    const sections = [
+      this.reportSection('degree', this.degree()),
+      this.reportSection('reach', this.reach()),
+      this.reportSection('links', this.links()),
+      this.reportSection('groups', this.groups()),
+      this.reportSection('families', this.families()),
+    ].filter((section): section is ReportSection => section !== null);
+    const scope = this.scope();
+    return {
+      title: this.text('insights.title'),
+      subject: scope ? this.text(`types.${scope}.plural`) : this.text('insights.wholeGraph'),
+      summary: this.text('insights.lede'),
+      sections,
+      caveat: this.text('insights.caveat'),
+    };
+  });
+
+  private reportSection(
+    key: string,
+    finding: { headline: string; note?: string; table: ChartTable } | null,
+  ): ReportSection | null {
+    return finding
+      ? {
+          title: this.text(`insights.${key}.eyebrow`),
+          lead: finding.headline,
+          // Two findings carry their note in the template rather than in the figures,
+          // because it never varies with the scope.
+          note: finding.note ?? this.text(`insights.${key}.note`),
+          table: finding.table,
+        }
+      : null;
+  }
 
   protected setScope(label: string): void {
     void this.router.navigate([], {

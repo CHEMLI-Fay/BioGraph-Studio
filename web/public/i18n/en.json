@@ -633,6 +633,24 @@
       "anyType": "Any kind",
       "direction": "Direction",
       "clear": "Clear filters"
+    },
+    "columns": {
+      "property": "Property",
+      "value": "Value",
+      "relationship": "Relationship",
+      "direction": "Direction",
+      "kind": "Kind",
+      "count": "Relationships",
+      "name": "Name",
+      "similarity": "Similarity",
+      "connection": "Direct link",
+      "importance": "PageRank"
+    },
+    "report": {
+      "title": "Entity record",
+      "summary": "{{kind}} {{id}}, with {{count}} relationships in the graph.",
+      "filtered": "The filters of the view were applied: this is not every neighbour.",
+      "caveat": "Hetionet assembles 29 public sources. A relationship is what one of them recorded, and its absence says as much about what has been studied as about the body. PageRank measures how much the graph holds about an entity, not how important it is."
     }
   },
   "paths": {
@@ -813,6 +831,17 @@
     "table": "Table",
     "legend": "Legend"
   },
+  "report": {
+    "download": "Download",
+    "pdf": "PDF report",
+    "excel": "Excel workbook",
+    "writing": "Preparing",
+    "failed": "The file could not be written.",
+    "by": "BioGraph Studio",
+    "generated": "Written on {{date}}",
+    "page": "Page {{page}} of {{total}}",
+    "sheet": "Report"
+  },
   "insights": {
     "title": "Graph insights",
     "lede": "What the structure of Hetionet shows: how connected its entities are, how much of it holds together, which kinds of links dominate and how it divides into communities. Choose a type to see where it stands.",
@@ -888,7 +917,8 @@
       "name": "Around {{member}}",
       "unnamed": "Family {{rank}}",
       "caption": "Types in each family"
-    }
+    },
+    "caveat": "These figures describe how Hetionet is put together, not what biology is true. A hub is an entity much has been written about, and a community is a group of entities more linked to each other than to the rest: neither is a claim about the body."
   },
   "hypotheses": {
     "title": "Repurposing hypotheses",
@@ -902,8 +932,20 @@
     "scope": "{{disease}}: {{known}} compounds already treat or palliate it and are left out of the ranking.",
     "score": "Score",
     "paths": "{{count}} paths",
-    "print": "Print the report",
-    "caveat": "Each shape is scored by a degree-weighted path count, normalized, then summed: a hub carries less than a specific neighbour, and several shapes outweigh one. Nothing here is evidence of efficacy."
+    "caveat": "Each shape is scored by a degree-weighted path count, normalized, then summed: a hub carries less than a specific neighbour, and several shapes outweigh one. Nothing here is evidence of efficacy.",
+    "columns": {
+      "ranking": "Ranking",
+      "evidence": "Evidence",
+      "evidenceLead": "One row per path shape behind a candidate: what it argues, the entities it goes through, and how many paths of that shape were counted.",
+      "rank": "Rank",
+      "compound": "Compound",
+      "score": "Score",
+      "shapes": "Path shapes",
+      "shape": "Path shape",
+      "argument": "Argument",
+      "through": "Through",
+      "paths": "Paths"
+    }
   },
   "insight": {
     "title": "Assistant reading",

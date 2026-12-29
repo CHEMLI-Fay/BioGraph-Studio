@@ -633,6 +633,24 @@
       "anyType": "Toutes les sortes",
       "direction": "Sens",
       "clear": "Effacer les filtres"
+    },
+    "columns": {
+      "property": "Propriété",
+      "value": "Valeur",
+      "relationship": "Relation",
+      "direction": "Sens",
+      "kind": "Type",
+      "count": "Relations",
+      "name": "Nom",
+      "similarity": "Similarité",
+      "connection": "Lien direct",
+      "importance": "PageRank"
+    },
+    "report": {
+      "title": "Fiche d'entité",
+      "summary": "{{kind}} {{id}}, avec {{count}} relations dans le graphe.",
+      "filtered": "Les filtres de la vue sont appliqués : ce ne sont pas tous les voisins.",
+      "caveat": "Hetionet rassemble 29 sources publiques. Une relation est ce que l'une d'elles a enregistré, et son absence en dit autant sur ce qui a été étudié que sur le corps. Le PageRank mesure ce que le graphe contient sur une entité, pas son importance."
     }
   },
   "paths": {
@@ -813,6 +831,17 @@
     "table": "Tableau",
     "legend": "Légende"
   },
+  "report": {
+    "download": "Télécharger",
+    "pdf": "Rapport PDF",
+    "excel": "Classeur Excel",
+    "writing": "Préparation",
+    "failed": "Le fichier n'a pas pu être écrit.",
+    "by": "BioGraph Studio",
+    "generated": "Écrit le {{date}}",
+    "page": "Page {{page}} sur {{total}}",
+    "sheet": "Rapport"
+  },
   "insights": {
     "title": "Analyses du graphe",
     "lede": "Ce que montre la structure de Hetionet : à quel point ses entités sont connectées, quelle part du graphe forme un seul ensemble, quels liens dominent et comment il se divise en communautés. Choisissez un type pour voir sa place.",
@@ -888,7 +917,8 @@
       "name": "Autour de {{member}}",
       "unnamed": "Famille {{rank}}",
       "caption": "Types dans chaque famille"
-    }
+    },
+    "caveat": "Ces chiffres décrivent la façon dont Hetionet est construit, pas ce qui est vrai en biologie. Un carrefour est une entité sur laquelle on a beaucoup écrit, et une communauté un groupe d'entités plus liées entre elles qu'au reste : ni l'un ni l'autre n'affirme quoi que ce soit sur le corps."
   },
   "hypotheses": {
     "title": "Hypothèses de repositionnement",
@@ -902,8 +932,20 @@
     "scope": "{{disease}} : {{known}} molécules la traitent ou la soulagent déjà et sont exclues du classement.",
     "score": "Score",
     "paths": "{{count}} chemins",
-    "print": "Imprimer le rapport",
-    "caveat": "Chaque forme est notée par un compte de chemins pondéré par les degrés, normalisé, puis additionné : un nœud très connecté pèse moins qu'un voisin spécifique, et plusieurs formes pèsent plus qu'une seule. Rien ici ne démontre une efficacité."
+    "caveat": "Chaque forme est notée par un compte de chemins pondéré par les degrés, normalisé, puis additionné : un nœud très connecté pèse moins qu'un voisin spécifique, et plusieurs formes pèsent plus qu'une seule. Rien ici ne démontre une efficacité.",
+    "columns": {
+      "ranking": "Classement",
+      "evidence": "Preuves",
+      "evidenceLead": "Une ligne par forme de chemin derrière un candidat : ce qu'elle soutient, les entités qu'elle traverse et le nombre de chemins de cette forme.",
+      "rank": "Rang",
+      "compound": "Composé",
+      "score": "Score",
+      "shapes": "Formes de chemin",
+      "shape": "Forme de chemin",
+      "argument": "Argument",
+      "through": "Via",
+      "paths": "Chemins"
+    }
   },
   "insight": {
     "title": "Lecture de l'assistant",

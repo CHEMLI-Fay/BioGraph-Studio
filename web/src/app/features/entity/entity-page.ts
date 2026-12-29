@@ -1,8 +1,8 @@
 import { KeyValuePipe } from '@angular/common';
-import { Component, computed, effect, inject, input, linkedSignal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { Component, computed, effect, inject, input, linkedSignal, viewChild } from '@angular/core';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
 
 import { GraphApi } from '../../core/graph-api';
@@ -21,6 +21,8 @@ import {
 } from '../../shared/format';
 import { nodeId } from '../../shared/graph/graph-elements';
 import { CountPipe } from '../../shared/numbers';
+import { DownloadReport } from '../../shared/report/download-report';
+import { Report, ReportSection } from '../../shared/report/report';
 import { SimilarEntities } from '../../shared/similar-entities';
 
 const PAGE_SIZE = 25;
@@ -34,6 +36,7 @@ const PAGE_SIZE = 25;
   selector: 'app-entity-page',
   imports: [
     CountPipe,
+    DownloadReport,
     EntityAvatar,
     InsightCard,
     KeyValuePipe,
@@ -48,6 +51,12 @@ const PAGE_SIZE = 25;
 export class EntityPage {
   private readonly api = inject(GraphApi);
   private readonly workspace = inject(Workspace);
+  private readonly transloco = inject(TranslocoService);
+  private readonly lang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
+  });
+  /** The similarity card owns its own request; the report reads what it found. */
+  private readonly similar = viewChild(SimilarEntities);
   private readonly tabId = this.workspace.activeId();
 
   /** Route parameters, bound by the router. */
@@ -146,6 +155,115 @@ export class EntityPage {
         this.workspace.describe(this.tabId, { title: item.name, label: item.label });
       }
     });
+  }
+
+  /**
+   * The record as a document: what the entity is, what it is wired to, what resembles it
+   * and the neighbours currently listed.
+   *
+   * The neighbours are the page on screen, filters included, rather than all of them: a
+   * record can have 24,000, and a report of a filtered view that quietly reported
+   * something else would be worse than useless. The section says which page it holds.
+   */
+  protected readonly report = computed<Report | null>(() => {
+    const item = this.entity.value();
+    if (!item) {
+      return null;
+    }
+    const column = (key: string, numeric = false) => ({
+      title: this.text(`entity.columns.${key}`),
+      numeric,
+    });
+    const page = this.neighbors.value();
+    const range = this.range();
+    const similar = this.similar()?.rows() ?? [];
+    const sections: ReportSection[] = [
+      {
+        title: this.text('entity.properties'),
+        table: {
+          columns: [column('property'), column('value')],
+          rows: Object.entries(this.properties()).map(([name, value]) => [
+            name,
+            formatValue(value),
+          ]),
+        },
+      },
+      {
+        title: this.text('entity.connections'),
+        lead: this.text('entity.connectionsHint'),
+        table: {
+          columns: [
+            column('relationship'),
+            column('direction'),
+            column('kind'),
+            column('count', true),
+          ],
+          rows: this.summary().map((row) => [
+            row.type,
+            this.text(`entity.directions.${row.direction}`),
+            this.text(`types.${row.neighbor_label}.plural`),
+            row.count,
+          ]),
+        },
+      },
+    ];
+    if (similar.length) {
+      sections.push({
+        title: this.text('similar.title'),
+        lead: this.text('similar.hint'),
+        note: this.similar()?.crowded() ? this.text('similar.crowded') : undefined,
+        table: {
+          columns: [column('name'), column('similarity', true), column('connection')],
+          rows: similar.map((row) => [
+            row.entity.name,
+            row.score,
+            row.connections.length
+              ? this.text('similar.connectedBy', { types: row.connections.join(', ') })
+              : this.text('similar.unconnected'),
+          ]),
+        },
+      });
+    }
+    if (page?.items.length) {
+      sections.push({
+        title: this.text('entity.neighbours'),
+        lead: this.text('entity.range', range),
+        note: this.filtered() ? this.text('entity.report.filtered') : undefined,
+        table: {
+          columns: [
+            column('relationship'),
+            column('direction'),
+            column('name'),
+            column('kind'),
+            column('importance', true),
+          ],
+          rows: page.items.map((neighbor) => [
+            neighbor.relationship_type,
+            this.text(`entity.directions.${neighbor.direction}`),
+            neighbor.entity.name,
+            this.text(`types.${neighbor.entity.label}.title`),
+            neighbor.importance,
+          ]),
+        },
+      });
+    }
+    return {
+      title: this.text('entity.report.title'),
+      subject: item.name,
+      summary: this.text('entity.report.summary', {
+        kind: this.text(`types.${item.label}.title`),
+        id: item.id,
+        count: item.degree,
+      }),
+      sections,
+      caveat: this.text('entity.report.caveat'),
+    };
+  });
+
+  /** A text in the active language; reading `lang` makes the calling signal follow it. */
+  private text(key: string, params?: Record<string, unknown>): string {
+    this.lang();
+    return this.transloco.translate(key, params);
   }
 
   /** Opens another entity's record in this tab, which keeps the back button meaningful. */
