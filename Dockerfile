@@ -3,7 +3,7 @@
 #
 # Debian 13 rather than 12: the same Python, with 33 fewer high-severity findings in the
 # packages around it. What is left is perl, which Debian has no fix for and which nothing
-# in this image runs; see the security notes in the README.
+# in this image runs.
 
 FROM python:3.12.16-slim-trixie AS build
 
